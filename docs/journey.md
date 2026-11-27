@@ -11,3 +11,11 @@
   código é gerado rápido.
 - **Problema:** —
 - **Número:** 0 testes → 1 teste de fumaça; CI verde.
+
+## Mudança de escopo (2026-11-27)
+
+- **O que mudou:** de "tutor que responde só sobre lei" para "tutor sobre o material de estudo
+  do aluno, multi-matéria, citando a fonte".
+- **Por quê:** só lei era nichado; o problema real de um cursinho é um acervo grande de PDFs e
+  aulas de todas as matérias. Ver [decisions/0002-escopo.md](decisions/0002-escopo.md).
+- **Impacto:** um chunker por tipo de documento e metadados genéricos (`subject`, `doc_type`, `reference`).

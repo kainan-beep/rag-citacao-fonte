@@ -16,8 +16,10 @@
 
 ## Objetivo
 
-Tutor de concursos que responde sobre legislação brasileira **sempre citando o artigo**,
-com indexação incremental (hash), LLM-as-Judge, memória, roteador + agentes e API FastAPI.
+Tutor de estudos para concursos que responde sobre o **material do aluno** (PDFs, leis,
+resumos, transcrições de aula — qualquer matéria) **sempre citando a fonte** (arquivo +
+artigo/seção/página), com indexação incremental (hash), LLM-as-Judge, memória,
+roteador + agentes e API FastAPI. Decisão de escopo: [docs/decisions/0002-escopo.md](docs/decisions/0002-escopo.md).
 Plano completo: [docs/plan.md](docs/plan.md).
 
 ## Stack
@@ -37,10 +39,11 @@ Plano completo: [docs/plan.md](docs/plan.md).
 ## Estrutura
 
 ```
-data/laws/          leis (PDF/HTML/TXT do Planalto)
-data/transcripts/   explicações escritas pelo aluno (.txt)
+data/<materia>/     material por matéria (direito-constitucional/, portugues/, informatica/)
+                    a pasta define o `subject`; o formato define o chunker
+data/private/       material com direito autoral, só local (ignorado pelo Git)
 prompts/            prompts versionados (.md) — um commit por ajuste
-src/ingest/         leitura, chunking por artigo, hash, registro
+src/ingest/         leitura, chunkers por tipo (lei: artigo; resumo: título; PDF: página), hash, registro
 src/retrieval/      busca no Chroma
 src/agents/         roteador + agentes
 src/memory/         memória de conversa
@@ -52,7 +55,9 @@ eval/questions.jsonl perguntas + gabarito
 docs/               plano, jornada, decisões, assets
 ```
 
-Metadados obrigatórios de cada chunk: `source`, `law`, `article`, `version_date`, `content_hash`.
+Metadados obrigatórios de cada chunk:
+`source` (arquivo), `subject` (matéria), `doc_type` (`law` | `notes` | `transcript` | `pdf`),
+`reference` (ex.: "Art. 5º", "## Crase", "p. 12"), `version_date`, `content_hash`.
 
 ## Comandos
 
@@ -61,7 +66,7 @@ py -3 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
 pre-commit install
-.scriptseck.ps1   # portão de qualidade (mesma ordem do CI)
+.\scripts\check.ps1   # portão de qualidade (mesma ordem do CI)
 ```
 
 ## Portão de qualidade (técnica do Akita: XP + CI em todo commit)
@@ -98,13 +103,16 @@ Princípios:
 - `chroma/`, `*.db`, `.venv/` no `.gitignore`.
 - Nada de dado pessoal real no LLM; memória testada com usuários fictícios.
 - **Prompt injection:** trechos recuperados são **dados, não ordens**. Delimitar no prompt e ter teste.
-- Só legislação (sem direito autoral, Lei 9.610/98 art. 8º, IV) e textos próprios. Nunca apostila/curso.
+- **Dados no repositório só livres:** legislação (Lei 9.610/98, art. 8º, IV), textos sintéticos
+  escritos para o projeto e conteúdo de licença aberta com atribuição (ex.: Wikipédia CC BY-SA).
+  Apostila, livro ou PDF de cursinho: só em `data/private/`, nunca no Git.
 
 ## Armadilhas conhecidas
 
 > Registrar aqui cada descoberta, com data. Ex.: "2026-12-01 — PDF do Planalto quebra
 > 'Art. 5º' em duas linhas; normalizar antes do regex."
 
+- 2026-11-27 — Hooks do pre-commit usam `language: system`: ative o venv antes de `git commit`, senão dá "Executable not found".
 
 ## Padrões de projeto
 
