@@ -80,6 +80,7 @@ Nenhum commit sem passar, nesta ordem:
 Princípios:
 - **TDD:** teste antes ou junto com o código. Com IA, TDD importa mais, não menos.
 - **Commits pequenos** (conventional commits). Cada commit na `main` passa no CI.
+- **Sem trailer `Co-Authored-By`** nem atribuição de IA nos commits. A transparência sobre uso de LLM fica só no README.
 - **Refatorar sempre** — não deixar o código empilhar. Commits `refactor:` explícitos.
 - **Segurança contínua**, não no fim: commits `fix(security):` ao longo das etapas.
 - Chamadas a LLM/embedding nos testes são **mockadas** (testes rápidos, sem custo, determinísticos).
