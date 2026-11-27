@@ -1,0 +1,20 @@
+[project]
+name = "tutor-concursos-rag"
+version = "0.0.1"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+# E/F: erros básicos, I: ordem de imports, B: bugs comuns, UP: sintaxe moderna, S: segurança
+select = ["E", "F", "I", "B", "UP", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]  # assert é normal em testes
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --cov=src --cov-report=term-missing -m 'not live'"
+markers = ["live: chama API real de LLM (fora do CI)"]
