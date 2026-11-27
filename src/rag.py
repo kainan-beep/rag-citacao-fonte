@@ -3,7 +3,6 @@
 from dataclasses import dataclass
 from pathlib import Path
 
-from src.ingest.loader import load_chunks
 from src.llm_client import LLMClient
 from src.retrieval.store import SearchResult, VectorStore
 
@@ -18,13 +17,6 @@ MAX_DISTANCE = 0.35
 class Answer:
     text: str
     sources: list[dict]  # metadados dos trechos usados (para citar)
-
-
-def index_directory(data_dir: Path, llm: LLMClient, store: VectorStore) -> int:
-    chunks = load_chunks(data_dir)
-    embeddings = llm.embed_documents([c.text for c in chunks])
-    store.upsert(chunks, embeddings)
-    return len(chunks)
 
 
 def format_context(results: list[SearchResult]) -> str:

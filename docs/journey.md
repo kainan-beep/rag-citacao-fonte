@@ -36,3 +36,37 @@
   de distância e perguntas fora do tema em 0,39–0,43. Limite fixado em **0,35**.
 - **Resultado:** 3/3 perguntas (direito, português, informática) com citação correta;
   3/3 perguntas fora do tema → "não sei" sem chamar o LLM.
+
+## Etapa 2 — Indexação incremental + monitor (2026-11-27)
+
+- **O que fiz:** SHA-256 do texto normalizado por chunk, registro em SQLite
+  (`chunk_id, source, content_hash, version_date, indexed_at`) e sincronização que compara
+  disco × registro: insere, atualiza, ignora ou remove. Monitor com watchdog e debounce de 1 s.
+- **Decisão de segurança:** grava primeiro no Chroma e só depois no registro. Se cair no meio,
+  o registro fica no estado antigo e a próxima execução refaz o trabalho; o upsert por ID
+  garante que refazer não duplica (teste `test_failure_in_the_middle_is_safe_to_rerun`).
+- **Problema:** um "salvar" no editor gera vários eventos de arquivo. Sem debounce, seriam
+  várias sincronizações por edição. Com debounce: uma só (teste com relógio falso, sem sleep).
+- **Números (dados reais, Gemini):**
+  - 1ª indexação: 18 inseridos → 18 embeddings.
+  - Reindexação sem mudança: **18 ignorados → 0 embeddings** (100% de economia).
+  - Edição de uma seção com o monitor ligado: **1 atualizado, 17 ignorados**, e a pergunta
+    seguinte já respondeu com o texto novo, sem reiniciar nada.
+- **Testes:** 21 (arquivo novo, edição, arquivo igual com 0 embeddings, remoção de trecho e de
+  arquivo, falha no meio, idempotência, debounce).
+
+### Troca de banco vetorial: Chroma → sqlite-vec
+
+- **Problema:** o `pip-audit` encontrou 4 vulnerabilidades no `chromadb 1.5.9`, sem versão
+  corrigida, e o CI estava vermelho desde a etapa 1. O pre-commit não rodava o `pip-audit`,
+  então o problema só aparecia no CI. Corrigido: agora o pre-commit também audita.
+- **Primeira ideia (descartada):** documentar que o risco não se aplicava ao modo embutido e
+  ignorar os IDs. Resolver é eliminar a vulnerabilidade, não conviver com ela.
+- **Solução:** auditei três alternativas embutidas (sqlite-vec, LanceDB, FAISS: as três sem
+  vulnerabilidades) e escolhi o sqlite-vec: menor, menos dependências e usa o SQLite que o
+  projeto já usa. Ver [decisions/0003](decisions/0003-chromadb-server-vulns.md).
+- **Custo da troca:** um arquivo (`src/retrieval/store.py`), porque o resto do código só
+  conhecia a interface `VectorStore`. Os 21 testes passaram sem mudar a lógica.
+- **Bônus:** o `bandit` apontou SQL montado com f-string. O nome da tabela era constante (sem
+  risco real), mas reescrevi as consultas sem f-string em vez de silenciar o alerta.
+- **Números:** 4 → **0 vulnerabilidades**, 0 ignores; mesmas respostas e o mesmo limite de 0,35.

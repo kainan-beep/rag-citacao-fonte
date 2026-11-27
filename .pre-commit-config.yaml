@@ -11,6 +11,12 @@ repos:
         entry: ruff format
         language: system
         types: [python]
+      - id: pip-audit
+        name: pip-audit
+        entry: pip-audit -r requirements.txt
+        language: system
+        pass_filenames: false
+        files: ^requirements.*\.txt$
       - id: bandit
         name: bandit
         entry: bandit -q -r src

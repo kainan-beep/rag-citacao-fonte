@@ -13,7 +13,7 @@ Escopo decidido em [decisions/0002-escopo.md](decisions/0002-escopo.md).
 | LLM-as-a-Judge | 30 perguntas com gabarito, de várias matérias, + juiz com nota 1–5 |
 | Memória de conversa | Tutor lembra erros e o que já foi estudado, por matéria |
 | Vários agentes + roteador | Explicador, gerador de questões, corretor |
-| Banco vetorial | Chroma local |
+| Banco vetorial | sqlite-vec local (embutido, sem servidor) |
 | APIs e contratos | FastAPI + Pydantic (`/docs`) |
 | Prompt engineering | Prompts versionados em `prompts/`, um commit por ajuste |
 | Qualidade de engenharia | TDD, CI em todo commit, lint, auditoria de segurança |
@@ -42,17 +42,17 @@ Cada etapa termina com: código funcionando + testes + `scripts/check.ps1` verde
 ### Etapa 1 — RAG simples, sem framework ✅ (`v0.1-rag-simples`)
 - Duas fontes de tipos diferentes: CF arts. 1º–17 (**por artigo**) e um resumo de português (**por título**).
 - Um chunker por tipo, todos devolvendo o mesmo formato `Chunk(text, metadata)`.
-- Embeddings → Chroma → top-k=3.
+- Embeddings → banco vetorial → top-k=3.
 - Prompt: responder só com os trechos; senão "não sei"; citar a fonte (`reference` + `source`).
 - Pronto quando:
   - "quais são os fundamentos da República?" cita o art. 1º;
   - uma pergunta de português cita a seção certa do resumo.
 - Testes: cada chunker separa as partes certas; pergunta fora do material → "não sei".
 
-### Etapa 2 — Indexação incremental + monitor (`v0.2-incremental`)
+### Etapa 2 — Indexação incremental + monitor ✅ (`v0.2-incremental`)
 - SHA-256 do texto normalizado; registro SQLite `(chunk_id, source, content_hash, version_date, indexed_at)`.
 - Novo → insere; mudou → troca; igual → nada; sumiu → apaga.
-- watchdog em `data/`. Registro só atualiza **depois** do Chroma confirmar (idempotente).
+- watchdog em `data/`. Registro só atualiza **depois** do banco vetorial confirmar (idempotente).
 - Log: inseridos / atualizados / ignorados / removidos.
 - Pronto: editar uma seção do resumo → próxima pergunta usa texto novo; log "1 atualizado, N ignorados".
 - Testes: novo, edição, igual (0 embeddings), remoção, falha no meio.
@@ -103,3 +103,5 @@ Cada etapa termina com: código funcionando + testes + `scripts/check.ps1` verde
 | 2026-11-27 | 0 | Estrutura de pastas, CLAUDE.md, docs, portão de qualidade (ruff, bandit, pip-audit, pytest, CI) | |
 | 2026-11-27 | 0 | Escopo ampliado: de "só lei" para material de estudo multi-matéria com citação de fonte | |
 | 2026-11-27 | 1 | RAG simples: chunkers por estrutura, Gemini, Chroma, citação; limite calibrado em 0,35 | |
+| 2026-11-27 | 2 | Indexação incremental (SHA-256 + SQLite) e watchdog; reindex sem mudança = 0 embeddings | |
+| 2026-11-27 | 2 | Chroma trocado por sqlite-vec: 0 vulnerabilidades no pip-audit, sem ignores | |

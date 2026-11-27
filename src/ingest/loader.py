@@ -25,10 +25,14 @@ def load_file(path: Path, data_dir: Path) -> list[Chunk]:
     return CHUNKERS[detect_doc_type(path, text)](text, source, subject)
 
 
+def source_files(data_dir: Path) -> list[Path]:
+    # só arquivos de texto dentro de uma pasta de matéria (ignora data/README.md)
+    return [
+        p
+        for p in sorted(data_dir.rglob("*"))
+        if p.suffix in (".md", ".txt") and p.parent != data_dir
+    ]
+
+
 def load_chunks(data_dir: Path) -> list[Chunk]:
-    chunks = []
-    for path in sorted(data_dir.rglob("*")):
-        # só arquivos de texto dentro de uma pasta de matéria (ignora data/README.md)
-        if path.suffix in (".md", ".txt") and path.parent != data_dir:
-            chunks.extend(load_file(path, data_dir))
-    return chunks
+    return [chunk for path in source_files(data_dir) for chunk in load_file(path, data_dir)]

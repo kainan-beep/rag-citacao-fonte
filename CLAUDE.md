@@ -29,7 +29,7 @@ Plano completo: [docs/plan.md](docs/plan.md).
 | Linguagem | Python 3.12+ (máquina atual tem 3.13), venv, `requirements.txt` com versões fixadas |
 | LLM | Gemini (cota grátis) atrás de `LLMClient` (trocável por Claude) |
 | Embeddings | Decidir na etapa 1 (Gemini vs sentence-transformers local) |
-| Vetores | Chroma persistido em disco (`chroma/`) |
+| Vetores | sqlite-vec (extensão do SQLite), arquivo `vectors.db` — trocou o Chroma, ver decisão 0003 |
 | Registro de hashes | SQLite (`index_registry.db`) |
 | Monitor | watchdog |
 | Framework | LangChain (a partir da etapa 3) |
@@ -44,7 +44,7 @@ data/<materia>/     material por matéria (direito-constitucional/, portugues/, 
 data/private/       material com direito autoral, só local (ignorado pelo Git)
 prompts/            prompts versionados (.md) — um commit por ajuste
 src/ingest/         leitura, chunkers por tipo (lei: artigo; resumo: título; PDF: página), hash, registro
-src/retrieval/      busca no Chroma
+src/retrieval/      banco vetorial (sqlite-vec) e busca
 src/agents/         roteador + agentes
 src/memory/         memória de conversa
 src/eval/           LLM-as-Judge
@@ -101,7 +101,7 @@ Princípios:
 ## Segurança
 
 - `.env` nunca no Git; manter `.env.example` sem valores.
-- `chroma/`, `*.db`, `.venv/` no `.gitignore`.
+- `*.db` (vetores e registro), `.venv/` no `.gitignore`.
 - Nada de dado pessoal real no LLM; memória testada com usuários fictícios.
 - **Prompt injection:** trechos recuperados são **dados, não ordens**. Delimitar no prompt e ter teste.
 - **Dados no repositório só livres:** legislação (Lei 9.610/98, art. 8º, IV), textos sintéticos
@@ -113,8 +113,16 @@ Princípios:
 > Registrar aqui cada descoberta, com data. Ex.: "2026-12-01 — PDF do Planalto quebra
 > 'Art. 5º' em duas linhas; normalizar antes do regex."
 
+- 2026-11-27 — Nomes de modelo Gemini mudam: `gemini-2.5-flash` deu 404 para usuário novo. Listar com `client.models.list()` e configurar no `.env`.
+- 2026-11-27 — Um "salvar" no editor gera vários eventos no watchdog: usar debounce.
+- 2026-11-27 — chromadb 1.5.9 tinha 4 vulnerabilidades sem correção: trocado por sqlite-vec (decisão 0003). Resolver = eliminar, não ignorar.
+- 2026-11-27 — PowerShell 5.1: `2>&1` em comando nativo vira erro (ex.: pip-audit escreve no stderr). Rodar o check sem redirecionar.
 - 2026-11-27 — Hooks do pre-commit usam `language: system`: ative o venv antes de `git commit`, senão dá "Executable not found".
 
 ## Padrões de projeto
 
-> Registrar padrões adotados (ex.: interface `LLMClient`, ingestão idempotente).
+- **`LLMClient` (Protocol):** o código só conhece a interface; Gemini é uma implementação.
+- **ID estável `arquivo::referência`:** base do upsert e da indexação incremental.
+- **Banco vetorial antes do registro:** o registro só marca como indexado depois que o banco vetorial confirmou.
+- **Banco atrás de interface pequena (`VectorStore`):** trocar Chroma por sqlite-vec mexeu em um arquivo só.
+- **Dublês nos testes:** `tests/fakes.py` (LLM falso) e relógio injetável no watcher.

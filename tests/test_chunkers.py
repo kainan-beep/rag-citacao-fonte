@@ -60,5 +60,5 @@ def test_real_data_loads_every_subject_with_right_chunker():
     assert by_type == {"law", "notes", "transcript"}
     refs = [c.metadata["reference"] for c in chunks if c.metadata["doc_type"] == "law"]
     assert refs == ["Art. 1º", "Art. 2º", "Art. 3º", "Art. 4º", "Art. 5º", "Art. 6º"]
-    # IDs únicos: requisito para guardar no Chroma
+    # IDs únicos: requisito para guardar no banco vetorial
     assert len({c.id for c in chunks}) == len(chunks)
