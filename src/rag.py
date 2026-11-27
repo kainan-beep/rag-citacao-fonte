@@ -10,8 +10,8 @@ from src.retrieval.store import SearchResult, VectorStore
 PROMPT_PATH = Path(__file__).parent.parent / "prompts" / "answer.md"
 NOT_FOUND = "Não sei com base no material."
 # Acima desta distância, o trecho é considerado sem relação com a pergunta.
-# Valor inicial; vamos calibrar olhando distâncias reais (anotar em docs/journey.md).
-MAX_DISTANCE = 0.5
+# Calibrado com Gemini (2026-11-27): melhor trecho relevante 0.20–0.28; fora do tema 0.39–0.43.
+MAX_DISTANCE = 0.35
 
 
 @dataclass

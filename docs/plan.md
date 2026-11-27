@@ -39,7 +39,7 @@ Cada etapa termina com: código funcionando + testes + `scripts/check.ps1` verde
 
 ### Etapa 0 — Fundação e qualidade ✅ (`v0.0-fundacao`)
 
-### Etapa 1 — RAG simples, sem framework (`v0.1-rag-simples`)
+### Etapa 1 — RAG simples, sem framework ✅ (`v0.1-rag-simples`)
 - Duas fontes de tipos diferentes: CF arts. 1º–17 (**por artigo**) e um resumo de português (**por título**).
 - Um chunker por tipo, todos devolvendo o mesmo formato `Chunk(text, metadata)`.
 - Embeddings → Chroma → top-k=3.
@@ -102,3 +102,4 @@ Cada etapa termina com: código funcionando + testes + `scripts/check.ps1` verde
 |------|-------|-----------|---------|
 | 2026-11-27 | 0 | Estrutura de pastas, CLAUDE.md, docs, portão de qualidade (ruff, bandit, pip-audit, pytest, CI) | |
 | 2026-11-27 | 0 | Escopo ampliado: de "só lei" para material de estudo multi-matéria com citação de fonte | |
+| 2026-11-27 | 1 | RAG simples: chunkers por estrutura, Gemini, Chroma, citação; limite calibrado em 0,35 | |

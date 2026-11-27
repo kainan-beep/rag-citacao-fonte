@@ -28,7 +28,7 @@ class GeminiClient:
             raise RuntimeError("GEMINI_API_KEY não definida. Copie .env.example para .env.")
         self._client = genai.Client(api_key=api_key)
         # nomes de modelo no .env: mudam com o tempo, confira na documentação do Gemini
-        self.chat_model = os.environ.get("GEMINI_CHAT_MODEL", "gemini-2.5-flash")
+        self.chat_model = os.environ.get("GEMINI_CHAT_MODEL", "gemini-3.5-flash")
         self.embed_model = os.environ.get("GEMINI_EMBED_MODEL", "gemini-embedding-001")
 
     def generate(self, prompt: str) -> str:

@@ -29,3 +29,10 @@
 - **Problema 2:** nos testes, o embedding falso (bag of words) dá distâncias maiores que um real.
   O limite de "não sei" virou parâmetro; o valor para o Gemini será calibrado com perguntas reais.
 - **Número:** 12 testes, 100% de cobertura em chunkers, loader e rag.
+- **Problema 3:** o modelo padrão (`gemini-2.5-flash`) já não aceitava usuários novos (404), e os
+  mais novos (3.7/3.8) estavam sobrecarregados (503). Listei os modelos pela API e fixei
+  `gemini-3.5-flash` no `.env`. Lição: nome de modelo é configuração, não código.
+- **Calibração do "não sei":** com embeddings Gemini, o melhor trecho relevante ficou em 0,20–0,28
+  de distância e perguntas fora do tema em 0,39–0,43. Limite fixado em **0,35**.
+- **Resultado:** 3/3 perguntas (direito, português, informática) com citação correta;
+  3/3 perguntas fora do tema → "não sei" sem chamar o LLM.
