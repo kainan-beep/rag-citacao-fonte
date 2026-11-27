@@ -1,1 +1,4 @@
 # Dependências de runtime — adicionadas etapa por etapa, com versão fixada.
+chromadb==1.5.9
+google-genai==3.6.1
+python-dotenv==1.2.4

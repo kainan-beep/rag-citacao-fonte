@@ -19,3 +19,13 @@
 - **Por quê:** só lei era nichado; o problema real de um cursinho é um acervo grande de PDFs e
   aulas de todas as matérias. Ver [decisions/0002-escopo.md](decisions/0002-escopo.md).
 - **Impacto:** um chunker por tipo de documento e metadados genéricos (`subject`, `doc_type`, `reference`).
+
+## Etapa 1 — RAG simples (2026-11-27)
+
+- **O que fiz:** chunkers por estrutura (lei: por artigo; resumo: por `##`; aula: por parágrafo),
+  embeddings Gemini, Chroma com distância de cosseno, top-k=3 e prompt com citação obrigatória.
+- **Problema 1:** o Planalto recusou o download pelo terminal (conexão resetada). Peguei o texto
+  pelo navegador e conferi com SHA-256 que o arquivo local é idêntico à página.
+- **Problema 2:** nos testes, o embedding falso (bag of words) dá distâncias maiores que um real.
+  O limite de "não sei" virou parâmetro; o valor para o Gemini será calibrado com perguntas reais.
+- **Número:** 12 testes, 100% de cobertura em chunkers, loader e rag.
