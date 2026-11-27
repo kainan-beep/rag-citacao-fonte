@@ -1,10 +1,13 @@
 """Indexação incremental: compara o que está no disco com o registro e só mexe no que mudou.
 
 Para cada arquivo:
-  id novo                  → gera embedding e insere   (inserted)
-  id existe, hash mudou    → gera embedding e troca    (updated)
-  id existe, hash igual    → não faz nada              (skipped)  ← economia de API
-  id no registro, sumiu    → apaga do banco vetorial e do registro (removed)
+  id novo                     → gera embedding e insere   (inserted)
+  id existe, estado mudou     → gera embedding e troca    (updated)
+  id existe, estado igual     → não faz nada              (skipped)  ← economia de API
+  id no registro, sumiu       → apaga do banco vetorial e do registro (removed)
+  arquivo não pôde ser lido   → não mexe em nada dele     (failed)
+
+"Estado" = hash do texto + version_date + modelo de embedding. Mudou qualquer um, reindexa.
 
 Ordem de segurança: primeiro o banco vetorial, DEPOIS o registro. Se cair no meio, o registro
 continua com o estado antigo e a próxima execução refaz o trabalho. Como o banco vetorial faz
@@ -12,13 +15,13 @@ upsert pelo id, refazer não duplica nada (idempotente).
 """
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from pathlib import Path
 
 from src.ingest.chunkers import Chunk
 from src.ingest.hashing import content_hash
 from src.ingest.loader import load_file, source_files
-from src.ingest.registry import Registry
+from src.ingest.registry import IndexedState, Registry
 from src.llm_client import LLMClient
 from src.retrieval.store import VectorStore
 
@@ -31,35 +34,40 @@ class SyncReport:
     updated: int = 0
     skipped: int = 0
     removed: int = 0
+    failed: int = 0  # arquivos que não puderam ser lidos
+
+    def add(self, other: "SyncReport") -> None:
+        for f in fields(self):
+            setattr(self, f.name, getattr(self, f.name) + getattr(other, f.name))
 
     def __str__(self) -> str:
-        return (
+        text = (
             f"{self.inserted} inseridos, {self.updated} atualizados, "
             f"{self.skipped} ignorados, {self.removed} removidos"
         )
+        return text + (f", {self.failed} arquivos com erro" if self.failed else "")
 
 
-def with_hash(chunk: Chunk) -> Chunk:
-    # o hash também vai para os metadados do banco vetorial (requisito do projeto)
-    return Chunk(chunk.text, {**chunk.metadata, "content_hash": content_hash(chunk.text)})
+def state_of(chunk: Chunk, embed_model: str) -> IndexedState:
+    return IndexedState(content_hash(chunk.text), chunk.metadata["version_date"], embed_model)
 
 
 def sync_source(
     source: str, chunks: list[Chunk], llm: LLMClient, store: VectorStore, registry: Registry
 ) -> SyncReport:
     report = SyncReport()
-    previous = registry.hashes_for(source)  # {chunk_id: hash} da última indexação
-    current = {c.id: with_hash(c) for c in chunks}
+    previous = registry.indexed_for(source)  # {chunk_id: estado} da última indexação
+    current = {c.id: (c, state_of(c, llm.embed_model)) for c in chunks}
 
-    to_embed = []
-    for chunk_id, chunk in current.items():
-        old_hash = previous.get(chunk_id)
-        if old_hash is None:
+    to_embed: list[tuple[Chunk, IndexedState]] = []
+    for chunk_id, (chunk, state) in current.items():
+        old = previous.get(chunk_id)
+        if old is None:
             report.inserted += 1
-            to_embed.append(chunk)
-        elif old_hash != chunk.metadata["content_hash"]:
+            to_embed.append((chunk, state))
+        elif old != state:  # texto, data ou modelo de embedding mudou
             report.updated += 1
-            to_embed.append(chunk)
+            to_embed.append((chunk, state))
         else:
             report.skipped += 1
 
@@ -67,14 +75,13 @@ def sync_source(
     report.removed = len(removed_ids)
 
     if to_embed:
-        embeddings = llm.embed_documents([c.text for c in to_embed])
-        store.upsert(to_embed, embeddings)  # 1º o banco vetorial...
-        registry.save(  # ...2º o registro, só se o banco vetorial não deu erro
-            [
-                (c.id, source, c.metadata["content_hash"], c.metadata["version_date"])
-                for c in to_embed
-            ]
-        )
+        # o hash também vai para os metadados do banco vetorial (requisito do projeto)
+        chunks_to_save = [
+            Chunk(c.text, {**c.metadata, "content_hash": s.content_hash}) for c, s in to_embed
+        ]
+        embeddings = llm.embed_documents([c.text for c in chunks_to_save])
+        store.upsert(chunks_to_save, embeddings)  # 1º o banco vetorial...
+        registry.save(source, [(c.id, s) for c, s in to_embed])  # ...2º o registro
     if removed_ids:
         store.delete(removed_ids)
         registry.delete(removed_ids)
@@ -88,14 +95,20 @@ def sync_directory(
     seen = set()
     for path in source_files(data_dir):
         source = path.relative_to(data_dir).as_posix()
+        # marcado como "visto" ANTES de ler: se a leitura falhar, o arquivo não pode
+        # ser confundido com um arquivo apagado (o que removeria os chunks dele)
         seen.add(source)
-        r = sync_source(source, load_file(path, data_dir), llm, store, registry)
-        for field in ("inserted", "updated", "skipped", "removed"):
-            setattr(total, field, getattr(total, field) + getattr(r, field))
+        try:
+            chunks = load_file(path, data_dir)
+        except (OSError, UnicodeDecodeError):
+            log.exception("não consegui ler %s; mantendo o que já estava indexado", source)
+            total.failed += 1
+            continue
+        total.add(sync_source(source, chunks, llm, store, registry))
 
     # arquivos que estavam no registro e foram apagados do disco
     for source in registry.sources() - seen:
-        total.removed += sync_source(source, [], llm, store, registry).removed
+        total.add(sync_source(source, [], llm, store, registry))
 
     log.info("sync: %s", total)
     return total

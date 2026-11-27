@@ -117,6 +117,9 @@ Princípios:
 - 2026-11-27 — Um "salvar" no editor gera vários eventos no watchdog: usar debounce.
 - 2026-11-27 — chromadb 1.5.9 tinha 4 vulnerabilidades sem correção: trocado por sqlite-vec (decisão 0003). Resolver = eliminar, não ignorar.
 - 2026-11-27 — PowerShell 5.1: `2>&1` em comando nativo vira erro (ex.: pip-audit escreve no stderr). Rodar o check sem redirecionar.
+- 2026-11-27 — Unicode: "ç" pode vir como 1 ou 2 caracteres (NFC/NFD). Normalizar com NFC antes de hash.
+- 2026-11-27 — Trocar o modelo de embedding exige reindexar tudo: vetores de modelos diferentes não se comparam.
+- 2026-11-27 — Arquivo ilegível deve contar como "visto" na sincronização, senão é tratado como apagado.
 - 2026-11-27 — Hooks do pre-commit usam `language: system`: ative o venv antes de `git commit`, senão dá "Executable not found".
 
 ## Padrões de projeto

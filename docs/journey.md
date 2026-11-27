@@ -70,3 +70,29 @@
 - **Bônus:** o `bandit` apontou SQL montado com f-string. O nome da tabela era constante (sem
   risco real), mas reescrevi as consultas sem f-string em vez de silenciar o alerta.
 - **Números:** 4 → **0 vulnerabilidades**, 0 ignores; mesmas respostas e o mesmo limite de 0,35.
+
+### Revisão de pontos fracos da indexação
+
+Perguntei "os nossos hashes estão seguros de erros?" e revisei tudo que podia falhar em silêncio.
+
+**Colisão de hash:** com SHA-256, a chance de dois textos diferentes darem o mesmo hash é
+desprezível: menor do que a de um meteoro cair no seu PC durante a indexação. O risco real
+estava em volta do hash:
+
+| # | Ponto fraco | O que acontecia | Correção |
+|---|---|---|---|
+| 1 | Acentos em duas codificações Unicode | "ç" como 1 ou 2 caracteres gerava hash diferente: reindexação à toa | `unicodedata.normalize("NFC")` antes do hash |
+| 2 | Hash só do texto | Mudar só o `version_date` não atualizava os metadados | Estado = hash + `version_date` + modelo |
+| 3 | Trocar o modelo de embedding | Vetores velhos e novos misturados: busca errada **sem nenhum erro** | Modelo gravado no registro; trocou, reindexa tudo |
+| 4 | Duas seções com o mesmo título | Mesmo ID: uma sobrescrevia a outra em silêncio | Segunda vira "## Título (2)" |
+| 5 | Arquivo ilegível (ex.: salvo em Latin-1) | Erro derrubava a sincronização inteira | Pula o arquivo, mantém o que já estava indexado, reporta `failed` |
+| 6 | Falha no monitor (API fora do ar) | Só tentava de novo na próxima edição, que podia levar dias | Nova tentativa automática em 30 s |
+
+- **Detalhe do ponto 5:** o arquivo ilegível precisa contar como "visto". Senão, a sincronização
+  o confundiria com um arquivo apagado e removeria os chunks dele do banco.
+- **Migração:** o registro antigo não tinha a coluna do modelo. Adicionei com valor vazio, que é
+  diferente do modelo atual: na primeira execução, **18 atualizados** (uma vez só); na
+  seguinte, **18 ignorados**.
+- **Decisão consciente (não corrigido):** renomear um título vira "1 removido + 1 inserido" em
+  vez de "1 atualizado", porque o ID depende do título. O resultado final fica correto.
+- **Testes:** 21 → 27, um por ponto fraco.

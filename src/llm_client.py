@@ -10,6 +10,10 @@ from dotenv import load_dotenv
 
 
 class LLMClient(Protocol):
+    # nome do modelo de embedding: se mudar, todos os vetores precisam ser refeitos,
+    # porque vetores de modelos diferentes não são comparáveis entre si
+    embed_model: str
+
     def generate(self, prompt: str) -> str: ...
 
     def embed_documents(self, texts: list[str]) -> list[list[float]]: ...

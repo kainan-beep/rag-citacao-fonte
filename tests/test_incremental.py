@@ -105,6 +105,73 @@ def test_failure_in_the_middle_is_safe_to_rerun(env, tmp_path):
 def test_running_twice_gives_same_result_as_once(env):
     data, _, store, registry = env
     sync(env)
-    snapshot = (store.count(), registry.hashes_for("direito/lei.txt"))
+    snapshot = (store.count(), registry.indexed_for("direito/lei.txt"))
     sync(env)
-    assert (store.count(), registry.hashes_for("direito/lei.txt")) == snapshot
+    assert (store.count(), registry.indexed_for("direito/lei.txt")) == snapshot
+
+
+# --- Pontos fracos encontrados na revisão (um teste por ponto) ---
+
+
+def test_hash_treats_both_unicode_forms_of_accents_as_equal():
+    composed = "Constituição, Art. 1º"  # "ç" e "ã" como um caractere só
+    decomposed = "Constituição, Art. 1º"  # letra + acento separado
+    assert composed != decomposed  # bytes diferentes...
+    assert content_hash(composed) == content_hash(decomposed)  # ...mesmo conteúdo
+
+
+def test_changing_only_version_date_reindexes(env):
+    data, llm, _, _ = env
+    sync(env)
+    path = data / "direito" / "lei.txt"
+    path.write_text(LAW.replace("2026-01-01", "2026-06-01"), "utf-8")
+    report = sync(env)
+    assert report.updated == 3  # texto igual, mas a data da redação mudou
+
+
+def test_changing_embedding_model_reindexes_everything(env):
+    data, _, store, registry = env
+    sync(env)
+    # vetores de modelos diferentes não são comparáveis: tudo precisa ser refeito
+    report = sync_directory(data, FakeLLM(embed_model="fake-bow-v2"), store, registry)
+    assert (report.updated, report.skipped) == (3, 0)
+
+
+def test_duplicate_section_titles_do_not_overwrite_each_other(tmp_path):
+    data = tmp_path / "data"
+    (data / "portugues").mkdir(parents=True)
+    (data / "portugues" / "r.md").write_text(
+        "## Exemplos\nExemplo de crase.\n\n## Exemplos\nExemplo de regência.\n", "utf-8"
+    )
+    store = VectorStore(str(tmp_path / "vectors.db"))
+    report = sync_directory(data, FakeLLM(), store, Registry(str(tmp_path / "reg.db")))
+    assert report.inserted == 2
+    assert store.count() == 2  # sem a correção, um sobrescrevia o outro: count == 1
+
+
+def test_unreadable_file_keeps_its_indexed_chunks(env):
+    data, _, store, _ = env
+    sync(env)
+    # arquivo salvo em outra codificação (ex.: Latin-1): não é UTF-8 válido
+    (data / "direito" / "lei.txt").write_bytes("Art. 1º Ação".encode("latin-1"))
+    report = sync(env)
+    assert report.failed == 1
+    assert report.removed == 0  # não confundiu "não consegui ler" com "arquivo apagado"
+    assert store.count() == 3
+
+
+def test_old_registry_without_model_column_is_migrated(tmp_path):
+    import sqlite3
+
+    path = str(tmp_path / "old.db")
+    conn = sqlite3.connect(path)
+    conn.execute(
+        "CREATE TABLE chunks (chunk_id TEXT PRIMARY KEY, source TEXT NOT NULL, "
+        "content_hash TEXT NOT NULL, version_date TEXT NOT NULL, indexed_at TEXT NOT NULL)"
+    )
+    conn.execute("INSERT INTO chunks VALUES ('a.txt::Art. 1º', 'a.txt', 'h', 'd', 'now')")
+    conn.commit()
+    conn.close()
+
+    state = Registry(path).indexed_for("a.txt")["a.txt::Art. 1º"]
+    assert state.embed_model == ""  # vazio ≠ modelo atual → será reindexado uma vez

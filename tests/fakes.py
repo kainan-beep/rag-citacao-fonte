@@ -24,7 +24,8 @@ def fake_embedding(text: str) -> list[float]:
 
 
 class FakeLLM:
-    def __init__(self) -> None:
+    def __init__(self, embed_model: str = "fake-bow-v1") -> None:
+        self.embed_model = embed_model
         self.prompts: list[str] = []
         self.embedded = 0
 

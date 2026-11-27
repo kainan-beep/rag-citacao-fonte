@@ -22,13 +22,15 @@ class DebouncedSync(FileSystemEventHandler):
         self,
         on_change: Callable[[], None],
         delay: float = 1.0,
+        retry_delay: float = 30.0,
         clock: Callable[[], float] = time.monotonic,  # injetável para testar sem esperar
     ) -> None:
         self.on_change = on_change
         self.delay = delay
+        self.retry_delay = retry_delay
         self.clock = clock
         self.pending = False
-        self.last_event = 0.0
+        self.next_run = 0.0  # momento a partir do qual pode sincronizar
 
     def on_any_event(self, event: FileSystemEvent) -> None:
         # roda na thread do watchdog: só marca que algo mudou, não faz o trabalho pesado aqui
@@ -36,17 +38,21 @@ class DebouncedSync(FileSystemEventHandler):
         if event.is_directory or not any(p.endswith(WATCHED_SUFFIXES) for p in paths):
             return
         self.pending = True
-        self.last_event = self.clock()
+        self.next_run = self.clock() + self.delay  # cada evento novo empurra a espera
 
     def tick(self) -> None:
         """Chamado em loop: sincroniza se houve mudança e a pasta está quieta."""
-        if self.pending and self.clock() - self.last_event >= self.delay:
+        if self.pending and self.clock() >= self.next_run:
             self.pending = False
             try:
                 self.on_change()
             except Exception:
-                # não derruba o monitor por um erro (ex.: API fora do ar), mas registra tudo
-                log.exception("falha na sincronização; tentará de novo na próxima mudança")
+                # Não derruba o monitor por um erro (ex.: API fora do ar), mas registra tudo
+                # e agenda nova tentativa. Sem isso, o banco ficaria desatualizado até a
+                # próxima edição de arquivo, que pode demorar dias.
+                log.exception("falha na sincronização; nova tentativa em %ss", self.retry_delay)
+                self.pending = True
+                self.next_run = self.clock() + self.retry_delay
 
 
 def watch(data_dir: Path, on_change: Callable[[], None]) -> None:

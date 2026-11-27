@@ -43,14 +43,22 @@ def test_ignores_directories_and_other_file_types():
     assert calls == []
 
 
-def test_error_in_sync_does_not_kill_the_watcher():
+def test_failed_sync_is_retried_later_without_new_file_events():
     clock = FakeClock()
+    attempts = []
 
-    def boom():
-        raise ConnectionError("API fora do ar")
+    def flaky():
+        attempts.append(clock.now)
+        if len(attempts) == 1:
+            raise ConnectionError("API fora do ar")
 
-    handler = DebouncedSync(boom, delay=1.0, clock=clock)
+    handler = DebouncedSync(flaky, delay=1.0, retry_delay=30.0, clock=clock)
     handler.on_any_event(FileModifiedEvent("data/x/a.txt"))
     clock.now = 2.0
-    handler.tick()  # não pode levantar exceção
+    handler.tick()  # 1ª tentativa falha, mas não pode levantar exceção
+    clock.now = 20.0
+    handler.tick()  # ainda dentro dos 30s de espera: não tenta
+    clock.now = 33.0
+    handler.tick()  # tenta de novo sozinho, sem ninguém editar arquivo
+    assert attempts == [2.0, 33.0]
     assert handler.pending is False

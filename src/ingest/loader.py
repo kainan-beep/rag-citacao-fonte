@@ -18,11 +18,25 @@ def detect_doc_type(path: Path, text: str) -> str:
 CHUNKERS = {"law": chunk_law, "notes": chunk_notes, "transcript": chunk_transcript}
 
 
+def make_ids_unique(chunks: list[Chunk]) -> list[Chunk]:
+    """Duas seções com o mesmo título ("## Exemplos") gerariam o mesmo ID, e uma
+    sobrescreveria a outra em silêncio. Aqui a segunda vira "## Exemplos (2)"."""
+    seen: dict[str, int] = {}
+    result = []
+    for chunk in chunks:
+        ref = chunk.metadata["reference"]
+        seen[ref] = seen.get(ref, 0) + 1
+        if seen[ref] > 1:
+            chunk = Chunk(chunk.text, {**chunk.metadata, "reference": f"{ref} ({seen[ref]})"})
+        result.append(chunk)
+    return result
+
+
 def load_file(path: Path, data_dir: Path) -> list[Chunk]:
     text = path.read_text(encoding="utf-8")
     subject = path.relative_to(data_dir).parts[0]  # nome da pasta = matéria
     source = path.relative_to(data_dir).as_posix()  # caminho relativo, igual em Windows e Linux
-    return CHUNKERS[detect_doc_type(path, text)](text, source, subject)
+    return make_ids_unique(CHUNKERS[detect_doc_type(path, text)](text, source, subject))
 
 
 def source_files(data_dir: Path) -> list[Path]:
