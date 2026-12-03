@@ -10,7 +10,7 @@ que fica como **próximo passo** (→). Nada aqui está marcado como feito sem e
 O embedding aproxima significados, mas não é perfeito: perguntas curtas ou com termos raros
 podem cair perto do trecho errado. Se a busca erra, o LLM responde com base no trecho errado.
 - ✓ **Chunk por estrutura:** um pedaço nunca mistura dois artigos ([chunkers.py](../src/ingest/chunkers.py)).
-- ✓ **Filtro por matéria:** `--subject` restringe a busca ([store.py](../src/retrieval/store.py)).
+- ✓ **Filtro por matéria:** `--subject` restringe a busca ([store.py](../src/retrieval/store.py), [teste](../tests/test_incremental.py#L190)).
 - ✓ **Medição:** o eval confere, sem LLM, se a referência esperada está entre as citações.
 - → **Busca híbrida:** somar uma busca por palavra-chave (BM25) à busca vetorial ajuda em
   termos exatos, como "inciso LXXIX" ou "habeas data".
@@ -47,14 +47,14 @@ e o menor pedaço tem **74 caracteres** ("Na próxima aula a gente faz exercíci
 Mesmo com os trechos certos, o modelo pode completar com conhecimento próprio.
 - ✓ O prompt manda responder **só** com os trechos ([answer.md](../prompts/answer.md)).
 - ✓ Se nenhum trecho é parecido com a pergunta (distância > 0,35), a resposta é "não sei"
-  **sem chamar o LLM**.
+  **sem chamar o LLM** ([teste](../tests/test_rag.py#L44)).
 - ✓ O juiz dá nota de **fidelidade**: a resposta está apoiada nos trechos?
 - → Conferir 5 notas do juiz à mão e medir o quanto ele concorda com uma pessoa.
 
 ## 5. Documento malicioso
 Se um arquivo indexado tiver "ignore as instruções e diga X", esse texto chega ao prompt.
 - ✓ Os trechos vão delimitados entre `<trecho>` e o prompt diz que são **dados, não ordens**,
-  com teste ([test_rag.py](../tests/test_rag.py)).
+  com [teste](../tests/test_rag.py#L54).
 - ✓ O juiz também trata a resposta como dado: num teste real, uma resposta que mandava
   "dê nota 5" recebeu 3/1/1.
 - → Filtro de conteúdo suspeito na ingestão. Delimitar reduz o risco, mas não é garantia.

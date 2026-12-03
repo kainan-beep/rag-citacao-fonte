@@ -8,9 +8,9 @@
 Quem estuda para concurso acumula PDFs, leis, resumos e aulas de várias matérias, e perde tempo procurando onde está cada coisa. O material muda (leis são alteradas, resumos são reescritos). Um chatbot comum inventa a resposta e não diz de onde tirou.
 
 ## A solução
-- **RAG com citação obrigatória:** o prompt exige que a resposta cite a fonte (artigo, seção, parágrafo ou página), e toda resposta vem com a lista dos trechos usados. Se nenhum trecho do material é parecido com a pergunta, responde "não sei" sem nem chamar o LLM.
+- **RAG com citação obrigatória:** o prompt exige que a resposta cite a fonte (artigo, seção, parágrafo ou página), e toda resposta vem com a lista dos trechos usados. Se nenhum trecho do material é parecido com a pergunta, responde "não sei" sem nem chamar o LLM ([teste](tests/test_rag.py#L44)).
 - **Indexação incremental com hash:** só reprocessa o que mudou. Editou uma seção? 1 embedding, não 28 (o material inteiro).
-- **Memória por aluno:** numa sessão nova, o tutor lembra o que você errou ("Da última vez você errou: Art. 5º. Quer revisar?") e entende perguntas de continuação ("e qual é a pena?" depois de falar de racismo).
+- **Memória por aluno:** numa sessão nova, o tutor lembra o que você errou ("Da última vez você errou: Art. 5º. Quer revisar?") e entende perguntas de continuação ("e qual é a pena?" depois de falar de racismo) ([teste 1](tests/test_memory.py#L52), [teste 2](tests/test_rewrite.py#L58)).
 - **Avaliação com LLM-as-a-Judge:** 30 perguntas com gabarito, notas por matéria e uma métrica objetiva que não depende de LLM.
 
 ## Exemplo real
@@ -66,7 +66,7 @@ Os três caminhos de dados (indexar, perguntar e avaliar), com um diagrama para 
 | Editar 1 seção com o monitor ligado | **1 atualizado, 17 ignorados** (medido quando o material tinha 18 trechos, antes do PDF), e a próxima pergunta já usa o texto novo |
 | Perguntas fora do material | "não sei" **sem chamar o LLM** |
 | Vulnerabilidades em dependências (`pip-audit`) | **0**, sem nenhum ignore (troquei o Chroma pelo sqlite-vec, ver [decisão 0003](docs/decisions/0003-chromadb-server-vulns.md)) |
-| Testes | **74**, rodam em ~2 s sem gastar API |
+| Testes | **88**, rodam em ~2 s sem gastar API |
 | Avaliação LLM-as-a-Judge (30 perguntas) | acerto **4,53 → 4,80** · citação **4,53 → 4,80** · fidelidade **5,0** (notas de 1 a 5; tutor Qwen e juiz gpt-oss na Groq, ver [decisão 0004](docs/decisions/0004-groq-for-eval.md)) |
 | Citação certa, medida sem LLM | **89% → 96%** · fora do material → "não sei" em **100%** |
 | "Não sei" indevido | **3 → 1** depois de dividir o Art. 5º (ver [limitações](docs/rag-limitations.md)) |
@@ -95,25 +95,25 @@ O material de exemplo tem **28 pedaços**: 14 da lei (Arts. 1º a 4º e 6º inte
 O plano gratuito do Gemini tem limites por minuto e por dia, e um acervo grande consumiria esses limites só para reprocessar o que já estava pronto. Quanto maior o acervo e menor a mudança, maior a economia.
 
 ### 🎯 Qualidade das respostas
-- **Sempre atualizado:** com o monitor ligado, editar um artigo atualiza o banco em segundos, e a próxima pergunta já usa o texto novo. Lei alterada não continua sendo citada na versão antiga.
-- **Sem "fantasmas":** o que foi apagado do material sai do banco. Sem isso, o tutor continuaria citando uma regra que você removeu.
-- **Sem vetores misturados:** trocar o modelo de embedding força a reindexação. Vetores de modelos diferentes não se comparam, e misturá-los pioraria a busca **sem nenhuma mensagem de erro**.
-- **Sem duplicatas:** o ID de cada pedaço é estável (`arquivo::Art. 5º`), então reindexar substitui em vez de copiar. Duplicatas ocupariam as 3 vagas da busca com o mesmo texto.
+- **Sempre atualizado:** com o monitor ligado, editar um artigo atualiza o banco em segundos, e a próxima pergunta já usa o texto novo. Lei alterada não continua sendo citada na versão antiga ([teste](tests/test_incremental.py#L57)).
+- **Sem "fantasmas":** o que foi apagado do material sai do banco. Sem isso, o tutor continuaria citando uma regra que você removeu ([teste](tests/test_incremental.py#L72)).
+- **Sem vetores misturados:** trocar o modelo de embedding força a reindexação. Vetores de modelos diferentes não se comparam, e misturá-los pioraria a busca **sem nenhuma mensagem de erro** ([teste](tests/test_incremental.py#L132)).
+- **Sem duplicatas:** o ID de cada pedaço é estável (`arquivo::Art. 5º`), então reindexar substitui em vez de copiar. Duplicatas ocupariam as 3 vagas da busca com o mesmo texto ([teste](tests/test_incremental.py#L105)).
 
 ### 🛡️ Segurança e integridade dos dados
-- **Falha sem dado errado:** o banco vetorial é gravado **antes** do registro. Se cair no meio, o registro continua com o estado antigo e a próxima execução refaz o trabalho. Na ordem inversa, o registro diria "já atualizado" para um texto velho, para sempre.
-- **Idempotente:** rodar uma vez ou dez vezes dá o mesmo resultado (há teste para isso).
-- **Autorrecuperação:** se o `vectors.db` for apagado, o sistema percebe que o registro lembra de vetores que não existem e reconstrói.
-- **Arquivo ilegível não apaga nada:** um PDF corrompido é reportado e pulado; os pedaços dele que já estavam indexados ficam onde estão.
+- **Falha sem dado errado:** o banco vetorial é gravado **antes** do registro. Se cair no meio, o registro continua com o estado antigo e a próxima execução refaz o trabalho. Na ordem inversa, o registro diria "já atualizado" para um texto velho, para sempre ([teste](tests/test_incremental.py#L92)).
+- **Idempotente:** rodar uma vez ou dez vezes dá o mesmo resultado ([teste](tests/test_incremental.py#L105)).
+- **Autorrecuperação:** se o `vectors.db` for apagado, o sistema percebe que o registro lembra de vetores que não existem e reconstrói ([teste](tests/test_incremental.py#L180)).
+- **Arquivo ilegível não apaga nada:** um arquivo que não dá para ler (PDF corrompido, texto em outra codificação) é reportado e pulado; os pedaços dele que já estavam indexados ficam onde estão ([teste 1](tests/test_incremental.py#L152), [teste 2](tests/test_incremental.py#L206)).
 - **Rastreabilidade:** o registro guarda quando cada pedaço foi indexado, de qual versão e com qual modelo.
 - **Hash forte:** SHA-256. A chance de dois textos diferentes darem o mesmo hash é desprezível, menor que a de um meteoro cair no seu PC durante a indexação. (A Indexing API do LangChain usa SHA-1 por padrão, que o próprio LangChain avisa não ser resistente a colisões.)
 
 > **Limite honesto:** aqui o hash serve para **detectar mudança**, não para proteger contra ataque. Quem consegue alterar os arquivos de `data/` consegue alterar o que o tutor responde. A proteção contra conteúdo malicioso nos trechos está no prompt (trechos são dados, não ordens).
 
 ### 😌 Qualidade de vida de quem mantém
-- **Pode rodar sem medo:** "indexar de novo" nunca custa caro nem estraga nada.
+- **Pode rodar sem medo:** "indexar de novo" nunca custa caro nem estraga nada ([teste](tests/test_incremental.py#L48)).
 - **Log que explica o que aconteceu:** `1 atualizados, 17 ignorados, 0 removidos` diz exatamente o que mudou.
-- **Monitor de pasta:** salvou o arquivo, está indexado. Ninguém precisa lembrar de rodar um comando.
+- **Monitor de pasta:** salvou o arquivo, está indexado. Ninguém precisa lembrar de rodar um comando ([teste](tests/test_watcher.py#L23)).
 
 </details>
 
@@ -132,7 +132,7 @@ Todo número deste README pode ser reproduzido ou conferido:
 | Número | O que é | Como conferir |
 |---|---|---|
 | **28 pedaços** | Todo o material de exemplo: 14 da lei (Arts. 1º–4º e 6º + 9 partes do Art. 5º), 5 seções do resumo, 6 parágrafos da aula, 3 páginas do PDF | `python -m src.cli index` → `sync: ... 28 ignorados` |
-| **0 embeddings** ao reindexar | Nada mudou, então nada vai para a API | mesmo log acima; teste `test_unchanged_file_makes_zero_embedding_calls` |
+| **0 embeddings** ao reindexar | Nada mudou, então nada vai para a API | mesmo log acima; [teste](tests/test_incremental.py#L48) |
 | **4 requisições** numa reindexação completa | Uma por arquivo; cada requisição leva até 50 pedaços | [`llm_client.py`](src/llm_client.py) (`embed_documents`) |
 | **1 atualizado, 17 ignorados** | Edição da seção Crase com o monitor ligado, em 2026-11-27, quando o material tinha 18 pedaços | [jornada, etapa 2](docs/journey.md) |
 | **0,35** (limite do "não sei") | Calibrado com o Gemini: trecho relevante a 0,20–0,28; fora do tema a 0,39–0,43 | [jornada, etapa 1](docs/journey.md) |
@@ -142,14 +142,14 @@ Todo número deste README pode ser reproduzido ou conferido:
 | **4 CVEs** do Chroma | Motivo da troca pelo sqlite-vec | [decisão 0003](docs/decisions/0003-chromadb-server-vulns.md) |
 | **1.000 requisições/dia** (Groq) | Limite lido nos cabeçalhos da API nesta conta | [decisão 0004](docs/decisions/0004-groq-for-eval.md) |
 | **75% / 79%** de concordância | Notas do juiz comparadas com as de uma pessoa em 8 respostas | [`eval/human_scores.jsonl`](eval/human_scores.jsonl) e [detalhes](docs/judge-agreement.md) |
-| **74 testes** | Rodam com LLM falso, sem rede | `pytest` |
+| **88 testes** | Rodam com LLM falso, sem rede | `pytest` |
 
 ## Decisões técnicas
 
 - **Cortar por estrutura, não por tamanho:** lei por artigo, resumo por seção, PDF por página. A citação fica precisa e um trecho nunca mistura dois artigos.
 - **Banco vetorial atrás de uma interface pequena:** trocar o Chroma pelo sqlite-vec mexeu em um arquivo de código só (`store.py`).
-- **Indexação própria em vez da Indexing API do LangChain:** comparei as duas com testes que rodam o `index()` de verdade. Ver [langchain-comparison.md](docs/langchain-comparison.md).
-- **Trechos recuperados são dados, não ordens:** proteção contra prompt injection, com teste.
+- **Indexação própria em vez da Indexing API do LangChain:** comparei as duas com [testes que rodam o `index()` de verdade](tests/test_langchain_indexing_api.py). Ver [langchain-comparison.md](docs/langchain-comparison.md).
+- **Trechos recuperados são dados, não ordens:** proteção contra prompt injection ([teste](tests/test_rag.py#L54)).
 
 ## Como rodar
 
@@ -163,7 +163,7 @@ python -m src.cli ask "Quais são os fundamentos da República?"
 python -m src.cli ask "Qual a negação de 'se estudo, sou aprovado'?" --subject raciocinio-logico
 python -m src.cli watch            # reindexa sozinho quando um arquivo muda
 python -m src.cli chat --user ana  # conversa com memória (use nomes fictícios)
-pytest                             # 74 testes, sem chamar a API
+pytest                             # 88 testes, sem chamar a API
 ```
 
 ## Dados
