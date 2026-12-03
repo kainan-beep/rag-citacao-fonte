@@ -42,7 +42,9 @@ Plano completo: [docs/plan.md](docs/plan.md).
 data/<materia>/     material por matéria (direito-constitucional/, portugues/, informatica/)
                     a pasta define o `subject`; o formato define o chunker
 data/private/       material com direito autoral, só local (ignorado pelo Git)
-prompts/            prompts versionados (.md) — um commit por ajuste
+prompts/            prompts versionados (.md) — ajuste de prompt existente = commit próprio;
+                    prompt novo vai no mesmo commit do código que o usa (o hook de testes
+                    roda com o resto da árvore guardado e falharia num commit só do prompt)
 src/ingest/         leitura, chunkers por tipo (lei: artigo; resumo: título; PDF: página), hash, registro
 src/retrieval/      banco vetorial (sqlite-vec) e busca
 src/lc/             camada LangChain: retriever sobre o nosso banco + cadeia LCEL com citações
