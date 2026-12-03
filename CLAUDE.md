@@ -47,7 +47,7 @@ src/ingest/         leitura, chunkers por tipo (lei: artigo; resumo: título; PD
 src/retrieval/      banco vetorial (sqlite-vec) e busca
 src/lc/             camada LangChain: retriever sobre o nosso banco + cadeia LCEL com citações
 src/agents/         roteador + agentes
-src/memory/         memória por aluno: store.py (SQLite), history.py (interface LangChain), personalize.py, session.py
+src/memory/         memória por aluno: store.py (SQLite), history.py (interface LangChain), personalize.py, session.py, rewrite.py (pergunta de continuação)
 src/eval/           LLM-as-Judge: judge.py (notas 1–5 em JSON validado) e run_eval.py (relatório)
 src/api/            FastAPI
 src/llm_client.py   interface do LLM
@@ -131,6 +131,7 @@ Princípios:
 ` dentro de strings viram caracteres reais. Preferir a ferramenta Edit.
 - 2026-12-03 — Cota grátis do Gemini também tem limite DIÁRIO (20 requisições/modelo). Juiz do eval foi para a Groq (`gpt-oss-120b`: 1.000/dia, 8.000 tokens/min). Groq ≠ Grok (xAI).
 - 2026-12-03 — Valor padrão de parâmetro é fixado na definição: `sleep=time.sleep` não é trocável por monkeypatch. Usar `None` e resolver na chamada.
+- 2026-12-03 — Nunca nomear script auxiliar como módulo da biblioteca padrão (`numbers.py` quebrou outro script). Rodar scripts de pasta temporária com `python -I`.
 - 2026-11-27 — Hooks do pre-commit usam `language: system`: ative o venv antes de `git commit`, senão dá "Executable not found".
 
 ## Padrões de projeto

@@ -177,8 +177,16 @@ estava em volta do hash:
 - **Decisões:** não usei o `SQLChatMessageHistory` pronto porque ele mora no `langchain-community`,
   em descontinuação. Erros entram por comando (`/errei`) por enquanto; na etapa 6, o agente
   corretor vai registrar sozinho.
-- **Limite conhecido:** a busca usa só a pergunta atual. "E o inciso seguinte?" não funciona, porque
-  a memória entra no prompt, não na busca. Reescrever a pergunta com o histórico custaria mais
-  uma chamada de LLM por pergunta.
-- **Testes:** 62 → 69 (histórico na interface do LangChain, janela de mensagens, isolamento entre
+- **Limite encontrado e resolvido:** a busca usava só a pergunta atual, então "E qual é a pena?"
+  não tinha nada de "racismo". Agora, quando há conversa, um LLM reescreve a pergunta para ela se
+  entender sozinha ("Qual é a pena prevista para a prática do racismo?") e é essa versão que vai à
+  busca. Medido: o trecho certo (Art. 5º, incisos XXXII a XLII) saiu do **3º para o 1º lugar**.
+  Custo: 1 chamada de LLM a mais por pergunta, só quando já existe conversa. É o padrão
+  `create_history_aware_retriever` do LangChain, montado com o núcleo (o pacote dele está em
+  descontinuação). O histórico guarda o que o aluno digitou; a versão reescrita aparece no chat
+  como "(entendi como: ...)", por transparência.
+- **Tropeço:** um script temporário meu chamado `numbers.py` sobrepôs o módulo `numbers` da
+  biblioteca padrão e fez outro script rodar o código errado. Scripts auxiliares agora rodam com
+  `python -I` (modo isolado).
+- **Testes:** 62 → 74 (reescrita da pergunta; histórico na interface do LangChain, janela de mensagens, isolamento entre
   alunos, erro em aberto, sessão nova lembrando o erro, prompt com `<aluno>` antes dos trechos).

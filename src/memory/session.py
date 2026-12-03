@@ -1,6 +1,7 @@
 """Uma sessão de estudo: junta a memória, o perfil e a resposta do tutor.
 
 Fluxo de cada pergunta:
+  pergunta de continuação → reescrita com o histórico (se houver conversa) →
   perfil + conversa recente → bloco <aluno> → tutor responde (RAG) →
   salva pergunta e resposta no histórico → registra as referências citadas como "estudadas"
 
@@ -10,7 +11,7 @@ sozinho; por enquanto o aluno informa no chat (/errei, /acertei).
 
 from collections.abc import Callable
 
-from langchain_core.messages import AIMessage, HumanMessage
+from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
 
 from src.lc.chain import TutorAnswer
 from src.memory.history import SQLiteChatHistory
@@ -19,22 +20,36 @@ from src.memory.store import MemoryStore
 
 # (pergunta, bloco <aluno>) → resposta do tutor
 AnswerFn = Callable[[str, str], TutorAnswer]
+# (pergunta, histórico) → pergunta que se entende sozinha (ver rewrite.py)
+RewriteFn = Callable[[str, list[BaseMessage]], str]
 
 
 class TutorSession:
-    def __init__(self, store: MemoryStore, user_id: str, answer_fn: AnswerFn) -> None:
+    def __init__(
+        self,
+        store: MemoryStore,
+        user_id: str,
+        answer_fn: AnswerFn,
+        rewrite_fn: RewriteFn | None = None,
+    ) -> None:
         self.store = store
         self.user_id = user_id
         self.answer_fn = answer_fn
+        self.rewrite_fn = rewrite_fn
         self.history = SQLiteChatHistory(store, user_id)
         self.last_citations: list[dict] = []
+        self.last_standalone: str = ""  # como a última pergunta foi entendida (transparência)
 
     def start(self) -> str | None:
         return greeting(self.store.profile(self.user_id))
 
     def ask(self, question: str) -> TutorAnswer:
-        context = student_context(self.store.profile(self.user_id), self.history.messages)
-        result = self.answer_fn(question, context)
+        history = self.history.messages
+        context = student_context(self.store.profile(self.user_id), history)
+        # "e qual é a pena?" → "qual é a pena prevista para o racismo?": é isso que vai à busca
+        standalone = self.rewrite_fn(question, history) if self.rewrite_fn else question
+        self.last_standalone = standalone
+        result = self.answer_fn(standalone, context)
         self.history.add_messages([HumanMessage(question), AIMessage(result.answer)])
         for c in result.citations:
             self.store.log_study(self.user_id, c["subject"], c["reference"], "asked")

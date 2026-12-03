@@ -108,4 +108,4 @@ Cada etapa termina com: código funcionando + testes + `scripts/check.ps1` verde
 | 2026-12-03 | 3 | LangChain (retriever + LCEL), PDF por página, filtro por matéria, citações de várias fontes; comparação executável com a Indexing API | |
 | 2026-12-03 | 4 | Eval de 30 perguntas (juiz na Groq), Art. 5º dividido: citação 89% → 96%; concordância juiz × pessoa 75% em 8 respostas | Régua do juiz ambígua em 3 pontos |
 | 2026-12-03 | 4 | Calibrar o juiz fica para depois de juntar mais notas humanas (8 é pouco para separar calibração e teste) | |
-| 2026-12-03 | 5 | Memória por aluno (SQLite + interface do LangChain), saudação com erros em aberto, bloco <aluno> no prompt | Follow-up ("e o seguinte?") ainda não usa o histórico na busca |
+| 2026-12-03 | 5 | Memória por aluno (SQLite + interface do LangChain), saudação com erros em aberto, bloco <aluno> no prompt | Follow-up resolvido: pergunta reescrita com o histórico antes da busca (trecho certo do 3º ao 1º lugar) |

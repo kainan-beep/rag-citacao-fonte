@@ -88,10 +88,13 @@ def run_chat(llm: GeminiClient, store: VectorStore, user_id: str) -> None:
 
     retriever = StudyRetriever(store=store, embed_query=llm.embed_query)
     chat, model = tutor_chat()
+    from src.memory.rewrite import rewrite_question
+
     session = TutorSession(
         MemoryStore(),
         user_id,
         lambda q, student: retry_on_quota(lambda: lc_ask(q, retriever, chat, student)),
+        rewrite_fn=lambda q, history: rewrite_question(q, history, chat),
     )
     print(f"Tutor ({model}) · aluno: {user_id}. {CHAT_HELP}")
     hello = session.start()
@@ -111,6 +114,8 @@ def run_chat(llm: GeminiClient, store: VectorStore, user_id: str) -> None:
             print("Tutor: " + session.record_result(reference.strip(), command == "/acertei"))
             continue
         result = session.ask(line)
+        if session.last_standalone != line:
+            print(f"(entendi como: {session.last_standalone})")
         print(f"Tutor: {result.answer}")
         if result.citations:
             print("Citações: " + ", ".join(c["reference"] for c in result.citations))
