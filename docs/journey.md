@@ -96,3 +96,28 @@ estava em volta do hash:
 - **Decisão consciente (não corrigido):** renomear um título vira "1 removido + 1 inserido" em
   vez de "1 atualizado", porque o ID depende do título. O resultado final fica correto.
 - **Testes:** 21 → 27, um por ponto fraco.
+
+## Etapa 3 — LangChain + PDFs + várias fontes (2026-12-03)
+
+- **O que fiz:** camada LangChain (`src/lc/`): um `BaseRetriever` em cima do nosso banco
+  vetorial, prompt com `ChatPromptTemplate`, cadeia LCEL `prompt | llm | parser` com o Gemini
+  via `langchain-google-genai`, e resposta com lista de citações (matéria, referência, arquivo).
+  Novo tipo de fonte: PDF, um chunk por página. Filtro por matéria dentro da busca vetorial.
+- **Problema 1 (a integração pronta não servia):** antes de usar, conferi o código instalado.
+  O `langchain-community` está sendo descontinuado, e o `SQLiteVec` dele não implementa
+  `delete()`, ignora ids e não filtra. Usei só o núcleo mantido (`langchain-core`) e mantive o
+  nosso banco por trás de um retriever: uma classe de 15 linhas.
+- **Problema 2 (comparar com a Indexing API):** em vez de comparar lendo documentação, escrevi
+  testes que rodam o `index()` do LangChain nos mesmos cenários da etapa 2. Descobertas:
+  edição vira "apagado + adicionado"; arquivo apagado continua no banco sem `cleanup="full"`;
+  troca de modelo passa em silêncio; e o hash padrão é **SHA-1**, que o próprio LangChain avisa
+  não ser resistente a colisões. Ver [langchain-comparison.md](langchain-comparison.md).
+- **Problema 3 (o banco mudou de formato):** a tabela vetorial ganhou a coluna `subject`. Em vez
+  de um script de migração, a sincronização agora confere registro × banco: o que o registro
+  lembra mas o banco não tem é reindexado. Isso também cobre alguém apagar o `vectors.db`.
+- **Resultado com o Gemini:**
+  - "Como a Constituição protege os dados pessoais e qual princípio garante que só quem tem
+    autorização acesse a informação?" → cita **Art. 5º** (CF) **e** parágrafo 2 (aula). ✅
+  - Filtro `--subject raciocinio-logico` → cita só o PDF, pela página (**p. 3**). ✅
+  - Fora do tema → "não sei", sem chamar o LLM. ✅
+- **Números:** 4 matérias, 4 tipos de documento, 21 chunks; testes 27 → 37.

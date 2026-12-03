@@ -57,7 +57,7 @@ Cada etapa termina com: código funcionando + testes + `scripts/check.ps1` verde
 - Pronto: editar uma seção do resumo → próxima pergunta usa texto novo; log "1 atualizado, N ignorados".
 - Testes: novo, edição, igual (0 embeddings), remoção, falha no meio.
 
-### Etapa 3 — LangChain + PDFs + transcrições (`v0.3-langchain`)
+### Etapa 3 — LangChain + PDFs + transcrições ✅ (`v0.3-langchain`)
 - Refazer etapa 1 com loaders/splitter/vector store/retriever.
 - Adicionar PDF (chunk por página) e transcrição de informática.
 - Comparar com Indexing API (`index()` + `RecordManager`, `cleanup="incremental"`) no README.
@@ -105,3 +105,4 @@ Cada etapa termina com: código funcionando + testes + `scripts/check.ps1` verde
 | 2026-11-27 | 1 | RAG simples: chunkers por estrutura, Gemini, Chroma, citação; limite calibrado em 0,35 | |
 | 2026-11-27 | 2 | Indexação incremental (SHA-256 + SQLite) e watchdog; reindex sem mudança = 0 embeddings | |
 | 2026-11-27 | 2 | Chroma trocado por sqlite-vec: 0 vulnerabilidades no pip-audit, sem ignores | |
+| 2026-12-03 | 3 | LangChain (retriever + LCEL), PDF por página, filtro por matéria, citações de várias fontes; comparação executável com a Indexing API | |

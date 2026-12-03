@@ -6,6 +6,7 @@ Para cada arquivo:
   id existe, estado igual     → não faz nada              (skipped)  ← economia de API
   id no registro, sumiu       → apaga do banco vetorial e do registro (removed)
   arquivo não pôde ser lido   → não mexe em nada dele     (failed)
+  no registro, mas sem vetor  → reindexa (o banco foi apagado ou recriado)
 
 "Estado" = hash do texto + version_date + modelo de embedding. Mudou qualquer um, reindexa.
 
@@ -17,6 +18,8 @@ upsert pelo id, refazer não duplica nada (idempotente).
 import logging
 from dataclasses import dataclass, fields
 from pathlib import Path
+
+from pypdf.errors import PdfReadError
 
 from src.ingest.chunkers import Chunk
 from src.ingest.hashing import content_hash
@@ -57,6 +60,14 @@ def sync_source(
 ) -> SyncReport:
     report = SyncReport()
     previous = registry.indexed_for(source)  # {chunk_id: estado} da última indexação
+    # Confere o registro com o banco: se alguém apagou o vectors.db (ou a tabela mudou),
+    # o registro diria "já indexado" para vetores que não existem mais, e a busca ficaria
+    # vazia para sempre. O que o registro lembra mas o banco não tem é tratado como novo.
+    in_store = store.existing_ids(list(previous))
+    lost = [i for i in previous if i not in in_store]
+    if lost:
+        log.warning("%s: %d chunks no registro sem vetor no banco; reindexando", source, len(lost))
+        previous = {i: s for i, s in previous.items() if i in in_store}
     current = {c.id: (c, state_of(c, llm.embed_model)) for c in chunks}
 
     to_embed: list[tuple[Chunk, IndexedState]] = []
@@ -100,7 +111,7 @@ def sync_directory(
         seen.add(source)
         try:
             chunks = load_file(path, data_dir)
-        except (OSError, UnicodeDecodeError):
+        except (OSError, UnicodeDecodeError, PdfReadError):
             log.exception("não consegui ler %s; mantendo o que já estava indexado", source)
             total.failed += 1
             continue

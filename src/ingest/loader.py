@@ -2,7 +2,18 @@
 
 from pathlib import Path
 
-from src.ingest.chunkers import Chunk, chunk_law, chunk_notes, chunk_transcript
+from pypdf import PdfReader
+
+from src.ingest.chunkers import (
+    Chunk,
+    chunk_law,
+    chunk_notes,
+    chunk_pdf,
+    chunk_transcript,
+    read_version_date,
+)
+
+SUFFIXES = (".md", ".txt", ".pdf")
 
 
 def detect_doc_type(path: Path, text: str) -> str:
@@ -32,20 +43,26 @@ def make_ids_unique(chunks: list[Chunk]) -> list[Chunk]:
     return result
 
 
+def load_pdf(path: Path, source: str, subject: str) -> list[Chunk]:
+    reader = PdfReader(path)
+    # version_date vem do campo "assunto" do PDF, no mesmo formato do cabeçalho dos .txt
+    info_subject = (reader.metadata.subject if reader.metadata else None) or ""
+    pages = [page.extract_text() or "" for page in reader.pages]
+    return chunk_pdf(pages, source, subject, read_version_date(info_subject))
+
+
 def load_file(path: Path, data_dir: Path) -> list[Chunk]:
-    text = path.read_text(encoding="utf-8")
     subject = path.relative_to(data_dir).parts[0]  # nome da pasta = matéria
     source = path.relative_to(data_dir).as_posix()  # caminho relativo, igual em Windows e Linux
+    if path.suffix == ".pdf":
+        return make_ids_unique(load_pdf(path, source, subject))
+    text = path.read_text(encoding="utf-8")
     return make_ids_unique(CHUNKERS[detect_doc_type(path, text)](text, source, subject))
 
 
 def source_files(data_dir: Path) -> list[Path]:
     # só arquivos de texto dentro de uma pasta de matéria (ignora data/README.md)
-    return [
-        p
-        for p in sorted(data_dir.rglob("*"))
-        if p.suffix in (".md", ".txt") and p.parent != data_dir
-    ]
+    return [p for p in sorted(data_dir.rglob("*")) if p.suffix in SUFFIXES and p.parent != data_dir]
 
 
 def load_chunks(data_dir: Path) -> list[Chunk]:

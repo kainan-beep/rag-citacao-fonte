@@ -57,7 +57,7 @@ def test_transcript_skips_header_and_splits_paragraphs():
 def test_real_data_loads_every_subject_with_right_chunker():
     chunks = load_chunks(DATA)
     by_type = {c.metadata["doc_type"] for c in chunks}
-    assert by_type == {"law", "notes", "transcript"}
+    assert by_type == {"law", "notes", "transcript", "pdf"}
     refs = [c.metadata["reference"] for c in chunks if c.metadata["doc_type"] == "law"]
     assert refs == ["Art. 1º", "Art. 2º", "Art. 3º", "Art. 4º", "Art. 5º", "Art. 6º"]
     # IDs únicos: requisito para guardar no banco vetorial

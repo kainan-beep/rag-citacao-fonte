@@ -14,7 +14,7 @@ from watchdog.events import FileSystemEvent, FileSystemEventHandler
 from watchdog.observers import Observer
 
 log = logging.getLogger(__name__)
-WATCHED_SUFFIXES = (".md", ".txt")
+WATCHED_SUFFIXES = (".md", ".txt", ".pdf")
 
 
 class DebouncedSync(FileSystemEventHandler):

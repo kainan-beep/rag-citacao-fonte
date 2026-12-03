@@ -5,3 +5,4 @@ ruff
 bandit
 pip-audit
 pre-commit
+fpdf2  # só para gerar o PDF de exemplo (scripts/make_sample_pdf.py)

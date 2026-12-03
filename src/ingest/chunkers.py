@@ -81,3 +81,13 @@ def chunk_transcript(text: str, source: str, subject: str) -> list[Chunk]:
         Chunk(p, _meta(source, subject, "transcript", f"parágrafo {n}", version_date))
         for n, p in enumerate(paragraphs, start=1)
     ]
+
+
+def chunk_pdf(pages: list[str], source: str, subject: str, version_date: str) -> list[Chunk]:
+    """Um chunk por página. PDF não tem estrutura confiável de títulos para extrair,
+    mas a página é o que o aluno usa para se localizar ("está na p. 12")."""
+    return [
+        Chunk(text.strip(), _meta(source, subject, "pdf", f"p. {n}", version_date))
+        for n, text in enumerate(pages, start=1)
+        if text.strip()  # página em branco (ou só imagem) não vira chunk
+    ]

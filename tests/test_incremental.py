@@ -175,3 +175,48 @@ def test_old_registry_without_model_column_is_migrated(tmp_path):
 
     state = Registry(path).indexed_for("a.txt")["a.txt::Art. 1º"]
     assert state.embed_model == ""  # vazio ≠ modelo atual → será reindexado uma vez
+
+
+def test_deleted_vector_db_is_detected_and_rebuilt(env, tmp_path):
+    data, llm, _, registry = env
+    sync(env)
+    # alguém apagou o vectors.db: banco novo e vazio, registro antigo intacto
+    fresh_store = VectorStore(str(tmp_path / "novo-vectors.db"))
+    report = sync_directory(data, llm, fresh_store, registry)
+    assert report.inserted == 3  # sem a conferência, seriam 3 "ignorados" e busca vazia
+    assert fresh_store.count() == 3
+
+
+def test_search_can_be_filtered_by_subject(tmp_path):
+    data = tmp_path / "data"
+    for subject in ("direito", "logica"):
+        (data / subject).mkdir(parents=True)
+    (data / "direito" / "lei.txt").write_text("Art. 1º Soberania e cidadania.\n", "utf-8")
+    (data / "logica" / "resumo.md").write_text("## Conectivos\nSoberania lógica.\n", "utf-8")
+    llm = FakeLLM()
+    store = VectorStore(str(tmp_path / "vectors.db"))
+    sync_directory(data, llm, store, Registry(str(tmp_path / "reg.db")))
+
+    query = llm.embed_query("soberania")
+    assert {r.metadata["subject"] for r in store.search(query, k=5)} == {"direito", "logica"}
+    only = store.search(query, k=5, subject="logica")
+    assert [r.metadata["subject"] for r in only] == ["logica"]
+
+
+def test_pdf_is_chunked_by_page_and_corrupt_pdf_is_skipped(tmp_path):
+    from pathlib import Path
+
+    from src.ingest.loader import load_file
+
+    real = Path(__file__).parent.parent / "data"
+    chunks = load_file(real / "raciocinio-logico" / "apostila-logica.pdf", real)
+    assert [c.metadata["reference"] for c in chunks] == ["p. 1", "p. 2", "p. 3"]
+    assert chunks[0].metadata["version_date"] == "2026-12-03"
+    assert "Proposição" in chunks[0].text
+
+    data = tmp_path / "data"
+    (data / "logica").mkdir(parents=True)
+    (data / "logica" / "quebrado.pdf").write_bytes(b"isto nao e um pdf")
+    store = VectorStore(str(tmp_path / "vectors.db"))
+    report = sync_directory(data, FakeLLM(), store, Registry(str(tmp_path / "reg.db")))
+    assert report.failed == 1

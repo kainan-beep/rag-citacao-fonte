@@ -32,7 +32,7 @@ Plano completo: [docs/plan.md](docs/plan.md).
 | Vetores | sqlite-vec (extensão do SQLite), arquivo `vectors.db` — trocou o Chroma, ver decisão 0003 |
 | Registro de hashes | SQLite (`index_registry.db`) |
 | Monitor | watchdog |
-| Framework | LangChain (a partir da etapa 3) |
+| Framework | LangChain: só `langchain-core` + `langchain-google-genai` (o `langchain-community` está em descontinuação) |
 | API | FastAPI + Pydantic |
 | Qualidade | pytest, pytest-cov, ruff, pip-audit, bandit, pre-commit, GitHub Actions |
 
@@ -45,6 +45,7 @@ data/private/       material com direito autoral, só local (ignorado pelo Git)
 prompts/            prompts versionados (.md) — um commit por ajuste
 src/ingest/         leitura, chunkers por tipo (lei: artigo; resumo: título; PDF: página), hash, registro
 src/retrieval/      banco vetorial (sqlite-vec) e busca
+src/lc/             camada LangChain: retriever sobre o nosso banco + cadeia LCEL com citações
 src/agents/         roteador + agentes
 src/memory/         memória de conversa
 src/eval/           LLM-as-Judge
@@ -120,6 +121,9 @@ Princípios:
 - 2026-11-27 — Unicode: "ç" pode vir como 1 ou 2 caracteres (NFC/NFD). Normalizar com NFC antes de hash.
 - 2026-11-27 — Trocar o modelo de embedding exige reindexar tudo: vetores de modelos diferentes não se comparam.
 - 2026-11-27 — Arquivo ilegível deve contar como "visto" na sincronização, senão é tratado como apagado.
+- 2026-12-03 — `langchain-community` está sendo descontinuado; o `SQLiteVec` dele não tem `delete()`. Não usar.
+- 2026-12-03 — O `index()` do LangChain usa SHA-1 por padrão; ver docs/langchain-comparison.md.
+- 2026-12-03 — Embedding de brinquedo nos testes só casa palavras iguais: perguntas de teste precisam repetir termos da fonte.
 - 2026-11-27 — Hooks do pre-commit usam `language: system`: ative o venv antes de `git commit`, senão dá "Executable not found".
 
 ## Padrões de projeto

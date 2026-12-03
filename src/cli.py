@@ -1,8 +1,9 @@
 """Linha de comando.
 
-python -m src.cli index            sincroniza data/ (só o que mudou)
-python -m src.cli watch            fica observando data/ e sincroniza a cada mudança
-python -m src.cli ask "pergunta"   responde citando a fonte
+python -m src.cli index                          sincroniza data/ (só o que mudou)
+python -m src.cli watch                          observa data/ e sincroniza a cada mudança
+python -m src.cli ask "pergunta"                 responde citando as fontes (LangChain)
+python -m src.cli ask "pergunta" --subject X     só busca na matéria X (nome da pasta)
 """
 
 import argparse
@@ -13,7 +14,6 @@ from src.ingest.incremental import sync_directory
 from src.ingest.registry import Registry
 from src.ingest.watcher import watch
 from src.llm_client import GeminiClient
-from src.rag import answer
 from src.retrieval.store import VectorStore
 
 DATA_DIR = Path("data")
@@ -22,7 +22,7 @@ DATA_DIR = Path("data")
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     # bibliotecas barulhentas: só avisos
-    for noisy in ("httpx", "google_genai"):
+    for noisy in ("httpx", "google_genai", "langchain_google_genai"):
         logging.getLogger(noisy).setLevel(logging.WARNING)
 
     parser = argparse.ArgumentParser(description="Tutor de estudos com RAG")
@@ -31,25 +31,29 @@ def main() -> None:
     sub.add_parser("watch", help="observa data/ e sincroniza a cada mudança")
     ask = sub.add_parser("ask", help="faz uma pergunta")
     ask.add_argument("question")
+    ask.add_argument("--subject", help="filtra por matéria (nome da pasta em data/)")
     args = parser.parse_args()
 
     llm = GeminiClient()
     store = VectorStore.persistent()
 
     if args.command == "ask":
-        result = answer(args.question, llm, store)
-        print(result.text)
-        print("\nFontes recuperadas:")
-        for s in result.sources:
-            print(f"  - {s['reference']} — {s['source']}")
+        from src.lc.chain import ask as lc_ask
+        from src.lc.chain import gemini_chat
+        from src.lc.retriever import StudyRetriever
+
+        retriever = StudyRetriever(store=store, embed_query=llm.embed_query, subject=args.subject)
+        result = lc_ask(args.question, retriever, gemini_chat())
+        print(result.answer)
+        print("\nCitações:")
+        for c in result.citations:
+            print(f"  - [{c['subject']}] {c['reference']} — {c['source']}")
         return
 
     registry = Registry()
     try:
-        if args.command == "index":
-            sync_directory(DATA_DIR, llm, store, registry)
-        else:
-            sync_directory(DATA_DIR, llm, store, registry)  # alinha antes de começar a observar
+        sync_directory(DATA_DIR, llm, store, registry)  # alinha antes de qualquer coisa
+        if args.command == "watch":
             watch(DATA_DIR, lambda: sync_directory(DATA_DIR, llm, store, registry))
     finally:
         registry.close()

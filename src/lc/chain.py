@@ -1,0 +1,71 @@
+"""A resposta com LangChain: retriever → prompt → LLM → texto, mais a lista de citações.
+
+O pedaço "prompt | llm | parser" é LCEL (LangChain Expression Language): o operador |
+liga etapas como um cano, a saída de uma vira a entrada da próxima.
+"""
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+from dotenv import load_dotenv
+from langchain_core.documents import Document
+from langchain_core.language_models import BaseChatModel
+from langchain_core.output_parsers import StrOutputParser
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.retrievers import BaseRetriever
+from langchain_core.runnables import Runnable
+
+from src.rag import NOT_FOUND
+
+PROMPT_PATH = Path(__file__).parent.parent.parent / "prompts" / "answer.md"
+
+
+@dataclass
+class TutorAnswer:
+    answer: str
+    citations: list[dict]  # [{subject, reference, source}], sem repetição
+
+
+def format_docs(docs: list[Document]) -> str:
+    return "\n\n".join(
+        f'<trecho referencia="{d.metadata["reference"]}" arquivo="{d.metadata["source"]}">\n'
+        f"{d.page_content}\n</trecho>"
+        for d in docs
+    )
+
+
+def citations_of(docs: list[Document]) -> list[dict]:
+    seen, result = set(), []
+    for d in docs:
+        key = (d.metadata["subject"], d.metadata["reference"], d.metadata["source"])
+        if key not in seen:
+            seen.add(key)
+            result.append(dict(zip(("subject", "reference", "source"), key, strict=True)))
+    return result
+
+
+def build_answer_chain(llm: BaseChatModel | Runnable) -> Runnable:
+    prompt = ChatPromptTemplate.from_template(PROMPT_PATH.read_text(encoding="utf-8"))
+    return prompt | llm | StrOutputParser()
+
+
+def ask(question: str, retriever: BaseRetriever, llm: BaseChatModel | Runnable) -> TutorAnswer:
+    docs = retriever.invoke(question)
+    if not docs:
+        # nenhum trecho relevante: não chama o LLM (economia + não inventa resposta)
+        return TutorAnswer(NOT_FOUND, [])
+    answer = build_answer_chain(llm).invoke({"context": format_docs(docs), "question": question})
+    return TutorAnswer(answer, citations_of(docs))
+
+
+def gemini_chat() -> BaseChatModel:
+    # import aqui dentro: os testes usam um LLM falso e não precisam deste pacote
+    from langchain_google_genai import ChatGoogleGenerativeAI
+
+    load_dotenv()
+    return ChatGoogleGenerativeAI(
+        model=os.environ.get("GEMINI_CHAT_MODEL", "gemini-3.5-flash"),
+        api_key=os.environ["GEMINI_API_KEY"],
+        temperature=0,
+    )

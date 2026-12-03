@@ -14,7 +14,10 @@ import sqlite_vec
 
 from src.ingest.chunkers import Chunk
 
-TABLE = "study_material"
+# v2: ganhou a coluna "subject" para filtrar por matéria dentro da busca (etapa 3).
+# Tabela nova em vez de alterar a antiga: a sincronização percebe que os vetores sumiram
+# e reindexa sozinha (ver existing_ids e incremental.sync_source).
+TABLE = "study_material_v2"
 
 
 @dataclass
@@ -45,12 +48,14 @@ class VectorStore:
     def _create_table(self, dimensions: int) -> None:
         # vec0 = tabela vetorial do sqlite-vec. O tamanho do vetor é fixo na criação,
         # por isso a tabela nasce no primeiro upsert, quando já sabemos a dimensão.
-        # Colunas com "+" são só guardadas (texto e metadados em JSON), não indexadas.
+        # "subject" (sem +) é coluna de metadado: dá para filtrar DENTRO da busca KNN.
+        # Colunas com "+" são só guardadas (texto e metadados em JSON), não filtráveis.
         dimensions = int(dimensions)  # só aceita número: nada de texto entrando no SQL
         self._conn.execute(
-            "CREATE VIRTUAL TABLE study_material USING vec0("
+            "CREATE VIRTUAL TABLE study_material_v2 USING vec0("
             "chunk_id TEXT PRIMARY KEY, "
             "embedding FLOAT[" + str(dimensions) + "] distance_metric=cosine, "
+            "subject TEXT, "
             "+document TEXT, +metadata TEXT)"
         )
 
@@ -63,40 +68,70 @@ class VectorStore:
         # Rodar duas vezes não duplica nada (idempotente).
         with self._conn:
             self._conn.executemany(
-                "DELETE FROM study_material WHERE chunk_id = ?",
+                "DELETE FROM study_material_v2 WHERE chunk_id = ?",
                 [(c.id,) for c in chunks],
             )
             self._conn.executemany(
-                "INSERT INTO study_material(chunk_id, embedding, document, metadata) "
-                "VALUES (?, ?, ?, ?)",
+                "INSERT INTO study_material_v2"
+                "(chunk_id, embedding, subject, document, metadata) VALUES (?, ?, ?, ?, ?)",
                 [
-                    (c.id, sqlite_vec.serialize_float32(e), c.text, json.dumps(c.metadata))
+                    (
+                        c.id,
+                        sqlite_vec.serialize_float32(e),
+                        c.metadata["subject"],
+                        c.text,
+                        json.dumps(c.metadata),
+                    )
                     for c, e in zip(chunks, embeddings, strict=True)
                 ],
             )
 
-    def search(self, query_embedding: list[float], k: int = 3) -> list[SearchResult]:
+    def search(
+        self, query_embedding: list[float], k: int = 3, subject: str | None = None
+    ) -> list[SearchResult]:
+        """Os k trechos mais próximos. Com `subject`, só daquela matéria."""
         if not self._table_exists():
             return []
-        rows = self._conn.execute(
-            "SELECT document, metadata, distance FROM study_material "
-            "WHERE embedding MATCH ? AND k = ? ORDER BY distance",
-            (sqlite_vec.serialize_float32(query_embedding), k),
-        ).fetchall()
+        query = sqlite_vec.serialize_float32(query_embedding)
+        if subject is None:
+            rows = self._conn.execute(
+                "SELECT document, metadata, distance FROM study_material_v2 "
+                "WHERE embedding MATCH ? AND k = ? ORDER BY distance",
+                (query, k),
+            ).fetchall()
+        else:
+            rows = self._conn.execute(
+                "SELECT document, metadata, distance FROM study_material_v2 "
+                "WHERE embedding MATCH ? AND k = ? AND subject = ? ORDER BY distance",
+                (query, k, subject),
+            ).fetchall()
         return [SearchResult(doc, json.loads(meta), dist) for doc, meta, dist in rows]
+
+    def existing_ids(self, ids: list[str]) -> set[str]:
+        """Quais destes ids estão de fato no banco (para conferir com o registro)."""
+        if not ids or not self._table_exists():
+            return set()
+        found = set()
+        for chunk_id in ids:
+            row = self._conn.execute(
+                "SELECT 1 FROM study_material_v2 WHERE chunk_id = ?", (chunk_id,)
+            ).fetchone()
+            if row:
+                found.add(chunk_id)
+        return found
 
     def delete(self, ids: list[str]) -> None:
         if ids and self._table_exists():
             with self._conn:
                 self._conn.executemany(
-                    "DELETE FROM study_material WHERE chunk_id = ?",
+                    "DELETE FROM study_material_v2 WHERE chunk_id = ?",
                     [(i,) for i in ids],
                 )
 
     def count(self) -> int:
         if not self._table_exists():
             return 0
-        return self._conn.execute("SELECT COUNT(*) FROM study_material").fetchone()[0]
+        return self._conn.execute("SELECT COUNT(*) FROM study_material_v2").fetchone()[0]
 
     def close(self) -> None:
         self._conn.close()
