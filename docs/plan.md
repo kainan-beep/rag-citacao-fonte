@@ -65,7 +65,7 @@ Cada etapa termina com: código funcionando + testes + `scripts/check.ps1` verde
 - Resposta com lista de citações (`subject`, `reference`, `source`).
 - Pronto: uma pergunta usa trechos de duas fontes e mostra as duas citações.
 
-### Etapa 4 — LLM-as-a-Judge (`v0.4-eval`)
+### Etapa 4 — LLM-as-a-Judge ✅ (`v0.4-eval`)
 - `eval/questions.jsonl`: 30 × `{question, subject, expected_answer, expected_reference}`, das 3 matérias.
 - Notas 1–5: fidelidade, acerto, citação (JSON). Relatório com médias **por matéria** + 5 piores.
 - Conferir 5 notas à mão e registrar concordância.
@@ -106,3 +106,4 @@ Cada etapa termina com: código funcionando + testes + `scripts/check.ps1` verde
 | 2026-11-27 | 2 | Indexação incremental (SHA-256 + SQLite) e watchdog; reindex sem mudança = 0 embeddings | |
 | 2026-11-27 | 2 | Chroma trocado por sqlite-vec: 0 vulnerabilidades no pip-audit, sem ignores | |
 | 2026-12-03 | 3 | LangChain (retriever + LCEL), PDF por página, filtro por matéria, citações de várias fontes; comparação executável com a Indexing API | |
+| 2026-12-03 | 4 | Eval de 30 perguntas (juiz na Groq), Art. 5º dividido: citação 89% → 96%; concordância juiz × pessoa 75% em 8 respostas | Régua do juiz ambígua em 3 pontos |

@@ -155,4 +155,8 @@ estava em volta do hash:
 - **Antes → depois (mesmas 30 perguntas, mesmo limite):** acerto 4,53 → **4,80**, citação
   4,53 → **4,80**, citação certa sem LLM 89% → **96%**, "não sei" indevido 3 → **1**.
   Não mexi no limite de 0,35 para a última pergunta passar: seria ajustar o sistema para a prova.
-- **Pendente:** conferir 5 notas do juiz à mão.
+- **Conferência humana do juiz:** avaliei 8 respostas à mão, sem ver as notas do juiz. Concordância:
+  **75%** das notas iguais e **79%** com até 1 ponto. As discordâncias vieram de ambiguidades da
+  régua (fidelidade de um "não sei", onde entra a falta de conteúdo, peso de uma citação com rótulo
+  inventado), não de respostas boas julgadas como ruins. Ver [judge-agreement.md](judge-agreement.md).
+- **Lição:** um juiz automático é tão bom quanto a régua; discordar dele mostra onde ela está ambígua.

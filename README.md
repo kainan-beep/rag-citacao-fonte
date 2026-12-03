@@ -2,7 +2,7 @@
 
 > Tutor com IA para quem estuda para concurso: responde sobre o seu material de estudo, de qualquer matéria, sempre citando a fonte, e se atualiza sozinho quando o material muda.
 
-🚧 **Em construção** (etapa 4 de 7: avaliação feita, falta a conferência humana do juiz). Acompanhe a [jornada](docs/journey.md) e o [plano](docs/plan.md).
+🚧 **Em construção** (etapas 1 a 4 concluídas; próximas: memória, agentes e API). Acompanhe a [jornada](docs/journey.md) e o [plano](docs/plan.md).
 
 ## O problema
 Quem estuda para concurso acumula PDFs, leis, resumos e aulas de várias matérias, e perde tempo procurando onde está cada coisa. O material muda (leis são alteradas, resumos são reescritos). Um chatbot comum inventa a resposta e não diz de onde tirou.
@@ -69,6 +69,7 @@ Os três caminhos de dados (indexar, perguntar e avaliar), com um diagrama para 
 | Avaliação LLM-as-a-Judge (30 perguntas) | acerto **4,53 → 4,80** · citação **4,53 → 4,80** · fidelidade **5,0** (notas de 1 a 5; tutor Qwen e juiz gpt-oss na Groq, ver [decisão 0004](docs/decisions/0004-groq-for-eval.md)) |
 | Citação certa, medida sem LLM | **89% → 96%** · fora do material → "não sei" em **100%** |
 | "Não sei" indevido | **3 → 1** depois de dividir o Art. 5º (ver [limitações](docs/rag-limitations.md)) |
+| Concordância juiz × pessoa | **75%** das notas iguais e **79%** com até 1 ponto de diferença, **em 8 respostas** avaliadas à mão ([detalhes](docs/judge-agreement.md)) |
 
 ## Por que indexação incremental com hash?
 
@@ -139,6 +140,7 @@ Todo número deste README pode ser reproduzido ou conferido:
 | **0 vulnerabilidades** | `pip-audit` nas dependências, sem nenhum ignore | CI do GitHub em todo commit |
 | **4 CVEs** do Chroma | Motivo da troca pelo sqlite-vec | [decisão 0003](docs/decisions/0003-chromadb-server-vulns.md) |
 | **1.000 requisições/dia** (Groq) | Limite lido nos cabeçalhos da API nesta conta | [decisão 0004](docs/decisions/0004-groq-for-eval.md) |
+| **75% / 79%** de concordância | Notas do juiz comparadas com as de uma pessoa em 8 respostas | [`eval/human_scores.jsonl`](eval/human_scores.jsonl) e [detalhes](docs/judge-agreement.md) |
 | **62 testes** | Rodam com LLM falso, sem rede | `pytest` |
 
 ## Decisões técnicas
