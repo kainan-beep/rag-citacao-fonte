@@ -68,6 +68,40 @@ Os três caminhos de dados (indexar, perguntar e avaliar), com um diagrama para 
 | Testes | **52**, rodam em ~2 s sem gastar API |
 | Avaliação LLM-as-a-Judge | ⏳ em andamento (limitada pela cota grátis do Gemini) |
 
+## Por que indexação incremental com hash?
+
+Cada pedaço do material ganha uma **impressão digital**: o SHA-256 do texto, junto com a data da redação e o modelo de embedding. Antes de processar, o sistema compara essa impressão com a da última vez. Se for igual, pula; se mudou, refaz só aquele pedaço; se sumiu, apaga.
+
+### 💰 Economia
+| Sem hash (reindexa tudo) | Com hash (só o que mudou) |
+|---|---|
+| Editou 1 artigo → 21 embeddings | Editou 1 artigo → **1 embedding** |
+| Rodar de novo sem mudanças → 21 chamadas | Rodar de novo sem mudanças → **0 chamadas** |
+| Custo cresce com o **tamanho** do acervo | Custo cresce com o tamanho da **mudança** |
+
+Na cota gratuita do Gemini (20 requisições de geração por dia), isso é a diferença entre o projeto funcionar ou não. Num cursinho com milhares de PDFs, é a diferença entre reindexar em segundos ou em horas.
+
+### 🎯 Qualidade das respostas
+- **Sempre atualizado:** com o monitor ligado, editar um artigo atualiza o banco em segundos, e a próxima pergunta já usa o texto novo. Lei alterada não continua sendo citada na versão antiga.
+- **Sem "fantasmas":** o que foi apagado do material sai do banco. Sem isso, o tutor continuaria citando uma regra que você removeu.
+- **Sem vetores misturados:** trocar o modelo de embedding força a reindexação. Vetores de modelos diferentes não se comparam, e misturá-los pioraria a busca **sem nenhuma mensagem de erro**.
+- **Sem duplicatas:** o ID de cada pedaço é estável (`arquivo::Art. 5º`), então reindexar substitui em vez de copiar. Duplicatas ocupariam as 3 vagas da busca com o mesmo texto.
+
+### 🛡️ Segurança e integridade dos dados
+- **Falha sem dado errado:** o banco vetorial é gravado **antes** do registro. Se cair no meio, o registro continua com o estado antigo e a próxima execução refaz o trabalho. Na ordem inversa, o registro diria "já atualizado" para um texto velho, para sempre.
+- **Idempotente:** rodar uma vez ou dez vezes dá o mesmo resultado (há teste para isso).
+- **Autorrecuperação:** se o `vectors.db` for apagado, o sistema percebe que o registro lembra de vetores que não existem e reconstrói.
+- **Arquivo ilegível não apaga nada:** um PDF corrompido é reportado e pulado; os pedaços dele que já estavam indexados ficam onde estão.
+- **Rastreabilidade:** o registro guarda quando cada pedaço foi indexado, de qual versão e com qual modelo.
+- **Hash forte:** SHA-256. A chance de dois textos diferentes darem o mesmo hash é desprezível, menor que a de um meteoro cair no seu PC durante a indexação. (A Indexing API do LangChain usa SHA-1 por padrão, que o próprio LangChain avisa não ser resistente a colisões.)
+
+> **Limite honesto:** aqui o hash serve para **detectar mudança**, não para proteger contra ataque. Quem consegue alterar os arquivos de `data/` consegue alterar o que o tutor responde. A proteção contra conteúdo malicioso nos trechos está no prompt (trechos são dados, não ordens).
+
+### 😌 Qualidade de vida de quem mantém
+- **Pode rodar sem medo:** "indexar de novo" nunca custa caro nem estraga nada.
+- **Log que explica o que aconteceu:** `1 atualizado, 17 ignorados, 0 removidos` diz exatamente o que mudou.
+- **Monitor de pasta:** salvou o arquivo, está indexado. Ninguém precisa lembrar de rodar um comando.
+
 ## Decisões técnicas
 
 - **Cortar por estrutura, não por tamanho:** lei por artigo, resumo por seção, PDF por página. A citação fica precisa e um trecho nunca mistura dois artigos.
