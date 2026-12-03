@@ -34,16 +34,19 @@ Uma pergunta, **duas fontes de tipos diferentes** (lei e transcrição de aula),
 
 ## Arquitetura
 
+O sistema faz duas coisas, em dois momentos diferentes:
+
 ```mermaid
 flowchart LR
-    D["Material<br/>lei · resumo · aula · PDF"] --> I["Indexação incremental<br/>chunk por estrutura + SHA-256"]
-    I -- "só o que mudou" --> G(("Gemini"))
-    I --> V[("Banco vetorial<br/>sqlite-vec")]
-    U(["Aluno"]) -- pergunta --> R["Retriever<br/>top-3 + filtro por matéria"]
-    R --> V
-    R --> C["Cadeia LangChain<br/>prompt com regras"]
-    C --> G
-    C -- "resposta + citações" --> U
+    subgraph P["① PREPARAR — quando o material muda"]
+        direction LR
+        P1["📄 Material<br/>lei, resumo, aula, PDF"] --> P2["✂️ Corta em pedaços<br/>por artigo ou seção"] --> P3["🔢 Transforma em vetor<br/>só o que mudou"] --> DB[("🗄️ Banco<br/>vetorial")]
+    end
+    subgraph R["② RESPONDER — quando o aluno pergunta"]
+        direction LR
+        R1["❓ Pergunta"] --> R2["🔎 Busca os 3 pedaços<br/>mais parecidos"] --> R3["🤖 Gemini responde<br/>só com esses pedaços"] --> R4["✅ Resposta<br/>+ citação"]
+    end
+    DB -. "consulta" .-> R2
 ```
 
 Os três caminhos de dados (indexar, perguntar e avaliar), com um diagrama para cada um, estão em **[docs/architecture.md](docs/architecture.md)**.
