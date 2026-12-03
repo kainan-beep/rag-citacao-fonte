@@ -1,42 +1,65 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1064" height="256" viewBox="0 0 1064 256" font-family="Segoe UI, Helvetica, Arial, sans-serif">
-<rect width="1064" height="256" rx="16" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1228" height="388" viewBox="0 0 1228 388" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="1228" height="388" rx="16" fill="#ffffff"/>
 <text x="24" y="40" font-size="20" font-weight="700" fill="#059669">② RAG — responder quando o aluno pergunta</text>
-<rect x="24" y="64" width="176" height="168" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
-<circle cx="112.0" cy="90" r="14" fill="#059669"/>
-<text x="112.0" y="95" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">1</text>
-<text x="112.0" y="126" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">Query</text>
-<text x="112.0" y="152" text-anchor="middle" font-size="12.5" fill="#374151">A pergunta do aluno</text>
-<text x="112.0" y="169" text-anchor="middle" font-size="12.5" fill="#374151">também vira números</text>
-<line x1="206" y1="148.0" x2="220" y2="148.0" stroke="#059669" stroke-width="3"/><polygon points="228,148.0 218,142.0 218,154.0" fill="#059669"/>
-<rect x="234" y="64" width="176" height="168" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
-<circle cx="322.0" cy="90" r="14" fill="#059669"/>
-<text x="322.0" y="95" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">2</text>
-<text x="322.0" y="126" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">Retrieval</text>
-<text x="322.0" y="152" text-anchor="middle" font-size="12.5" fill="#374151">Busca no banco</text>
-<text x="322.0" y="169" text-anchor="middle" font-size="12.5" fill="#374151">vetorial os 3 pedaços</text>
-<text x="322.0" y="186" text-anchor="middle" font-size="12.5" fill="#374151">mais parecidos</text>
-<line x1="416" y1="148.0" x2="430" y2="148.0" stroke="#059669" stroke-width="3"/><polygon points="438,148.0 428,142.0 428,154.0" fill="#059669"/>
-<rect x="444" y="64" width="176" height="168" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
-<circle cx="532.0" cy="90" r="14" fill="#059669"/>
-<text x="532.0" y="95" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">3</text>
-<text x="532.0" y="126" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">Prompt</text>
-<text x="532.0" y="152" text-anchor="middle" font-size="12.5" fill="#374151">Entrega ao modelo só</text>
-<text x="532.0" y="169" text-anchor="middle" font-size="12.5" fill="#374151">esses pedaços, com as</text>
-<text x="532.0" y="186" text-anchor="middle" font-size="12.5" fill="#374151">regras</text>
-<line x1="626" y1="148.0" x2="640" y2="148.0" stroke="#059669" stroke-width="3"/><polygon points="648,148.0 638,142.0 638,154.0" fill="#059669"/>
-<rect x="654" y="64" width="176" height="168" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
-<circle cx="742.0" cy="90" r="14" fill="#059669"/>
-<text x="742.0" y="95" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">4</text>
-<text x="742.0" y="126" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">LLM (Gemini)</text>
-<text x="742.0" y="152" text-anchor="middle" font-size="12.5" fill="#374151">Escreve a resposta</text>
-<text x="742.0" y="169" text-anchor="middle" font-size="12.5" fill="#374151">usando só os pedaços</text>
-<text x="742.0" y="186" text-anchor="middle" font-size="12.5" fill="#374151">recebidos</text>
-<line x1="836" y1="148.0" x2="850" y2="148.0" stroke="#059669" stroke-width="3"/><polygon points="858,148.0 848,142.0 848,154.0" fill="#059669"/>
-<rect x="864" y="64" width="176" height="168" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
-<circle cx="952.0" cy="90" r="14" fill="#059669"/>
-<text x="952.0" y="95" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">5</text>
-<text x="952.0" y="126" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">Grounding</text>
-<text x="952.0" y="152" text-anchor="middle" font-size="12.5" fill="#374151">Mostra a fonte de cada</text>
-<text x="952.0" y="169" text-anchor="middle" font-size="12.5" fill="#374151">afirmação, para</text>
-<text x="952.0" y="186" text-anchor="middle" font-size="12.5" fill="#374151">conferir</text>
+<rect x="24" y="64" width="212" height="300" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+<circle cx="130.0" cy="90" r="14" fill="#059669"/>
+<text x="130.0" y="95" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">1</text>
+<text x="130.0" y="128" text-anchor="middle" font-size="17" font-weight="700" fill="#111827">Query</text>
+<text x="130.0" y="155" text-anchor="middle" font-size="13" font-weight="400" fill="#374151">A pergunta do aluno</text>
+<text x="130.0" y="173" text-anchor="middle" font-size="13" font-weight="400" fill="#374151">também vira números</text>
+<rect x="32" y="250" width="196" height="106" rx="8" fill="#ffffff" stroke="#059669" stroke-opacity="0.35"/>
+<text x="130.0" y="270" text-anchor="middle" font-size="10.5" font-weight="700" fill="#059669">NO PROJETO</text>
+<text x="130.0" y="290" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">mesmo modelo dos pedaços</text>
+<text x="130.0" y="306" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">para poder comparar</text>
+<line x1="241" y1="214.0" x2="253" y2="214.0" stroke="#059669" stroke-width="3"/><polygon points="261,214.0 251,208.0 251,220.0" fill="#059669"/>
+<rect x="266" y="64" width="212" height="300" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+<circle cx="372.0" cy="90" r="14" fill="#059669"/>
+<text x="372.0" y="95" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">2</text>
+<text x="372.0" y="128" text-anchor="middle" font-size="17" font-weight="700" fill="#111827">Retrieval</text>
+<text x="372.0" y="155" text-anchor="middle" font-size="13" font-weight="400" fill="#374151">Busca no banco vetorial</text>
+<text x="372.0" y="173" text-anchor="middle" font-size="13" font-weight="400" fill="#374151">os 3 pedaços mais</text>
+<text x="372.0" y="191" text-anchor="middle" font-size="13" font-weight="400" fill="#374151">parecidos</text>
+<rect x="274" y="250" width="196" height="106" rx="8" fill="#ffffff" stroke="#059669" stroke-opacity="0.35"/>
+<text x="372.0" y="270" text-anchor="middle" font-size="10.5" font-weight="700" fill="#059669">NO PROJETO</text>
+<text x="372.0" y="290" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">filtro por matéria opcional</text>
+<text x="372.0" y="306" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">distância &gt; 0,35 →</text>
+<text x="372.0" y="322" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">"não sei", sem chamar o LLM</text>
+<line x1="483" y1="214.0" x2="495" y2="214.0" stroke="#059669" stroke-width="3"/><polygon points="503,214.0 493,208.0 493,220.0" fill="#059669"/>
+<rect x="508" y="64" width="212" height="300" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+<circle cx="614.0" cy="90" r="14" fill="#059669"/>
+<text x="614.0" y="95" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">3</text>
+<text x="614.0" y="128" text-anchor="middle" font-size="17" font-weight="700" fill="#111827">Prompt</text>
+<text x="614.0" y="155" text-anchor="middle" font-size="13" font-weight="400" fill="#374151">Entrega ao modelo só</text>
+<text x="614.0" y="173" text-anchor="middle" font-size="13" font-weight="400" fill="#374151">esses pedaços, com as</text>
+<text x="614.0" y="191" text-anchor="middle" font-size="13" font-weight="400" fill="#374151">regras</text>
+<rect x="516" y="250" width="196" height="106" rx="8" fill="#ffffff" stroke="#059669" stroke-opacity="0.35"/>
+<text x="614.0" y="270" text-anchor="middle" font-size="10.5" font-weight="700" fill="#059669">NO PROJETO</text>
+<text x="614.0" y="290" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">responda só com os trechos</text>
+<text x="614.0" y="306" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">trechos são dados, não</text>
+<text x="614.0" y="322" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">ordens</text>
+<text x="614.0" y="338" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">(contra prompt injection)</text>
+<line x1="725" y1="214.0" x2="737" y2="214.0" stroke="#059669" stroke-width="3"/><polygon points="745,214.0 735,208.0 735,220.0" fill="#059669"/>
+<rect x="750" y="64" width="212" height="300" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+<circle cx="856.0" cy="90" r="14" fill="#059669"/>
+<text x="856.0" y="95" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">4</text>
+<text x="856.0" y="128" text-anchor="middle" font-size="17" font-weight="700" fill="#111827">LLM (Gemini)</text>
+<text x="856.0" y="155" text-anchor="middle" font-size="13" font-weight="400" fill="#374151">Escreve a resposta usando</text>
+<text x="856.0" y="173" text-anchor="middle" font-size="13" font-weight="400" fill="#374151">só os pedaços recebidos</text>
+<rect x="758" y="250" width="196" height="106" rx="8" fill="#ffffff" stroke="#059669" stroke-opacity="0.35"/>
+<text x="856.0" y="270" text-anchor="middle" font-size="10.5" font-weight="700" fill="#059669">NO PROJETO</text>
+<text x="856.0" y="290" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">gemini-3.5-flash</text>
+<text x="856.0" y="306" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">temperatura 0</text>
+<text x="856.0" y="322" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">retentativa em 429 / 503</text>
+<line x1="967" y1="214.0" x2="979" y2="214.0" stroke="#059669" stroke-width="3"/><polygon points="987,214.0 977,208.0 977,220.0" fill="#059669"/>
+<rect x="992" y="64" width="212" height="300" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+<circle cx="1098.0" cy="90" r="14" fill="#059669"/>
+<text x="1098.0" y="95" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">5</text>
+<text x="1098.0" y="128" text-anchor="middle" font-size="17" font-weight="700" fill="#111827">Grounding</text>
+<text x="1098.0" y="155" text-anchor="middle" font-size="13" font-weight="400" fill="#374151">Mostra a fonte de cada</text>
+<text x="1098.0" y="173" text-anchor="middle" font-size="13" font-weight="400" fill="#374151">afirmação, para conferir</text>
+<rect x="1000" y="250" width="196" height="106" rx="8" fill="#ffffff" stroke="#059669" stroke-opacity="0.35"/>
+<text x="1098.0" y="270" text-anchor="middle" font-size="10.5" font-weight="700" fill="#059669">NO PROJETO</text>
+<text x="1098.0" y="290" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">[Art. 5º — arquivo]</text>
+<text x="1098.0" y="306" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">+ lista de citações</text>
+<text x="1098.0" y="322" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">lei e aula na mesma resposta</text>
 </svg>
