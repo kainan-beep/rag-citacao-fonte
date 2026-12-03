@@ -82,6 +82,7 @@ Princípios:
 - **TDD:** teste antes ou junto com o código. Com IA, TDD importa mais, não menos.
 - **Commits pequenos** (conventional commits). Cada commit na `main` passa no CI.
 - **Sem trailer `Co-Authored-By`** nem atribuição de IA nos commits. A transparência sobre uso de LLM fica só no README.
+- **Autor dos commits:** e-mail noreply do GitHub (`270157999+kainan-beep@users.noreply.github.com`), já configurado no repositório. Nunca o e-mail pessoal.
 - **Refatorar sempre** — não deixar o código empilhar. Commits `refactor:` explícitos.
 - **Segurança contínua**, não no fim: commits `fix(security):` ao longo das etapas.
 - Chamadas a LLM/embedding nos testes são **mockadas** (testes rápidos, sem custo, determinísticos).
