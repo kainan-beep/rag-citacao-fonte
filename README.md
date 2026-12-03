@@ -65,7 +65,7 @@ Os três caminhos de dados (indexar, perguntar e avaliar), com um diagrama para 
 | Editar 1 seção com o monitor ligado | **1 atualizado, 17 ignorados** (medido quando o material tinha 18 trechos, antes do PDF), e a próxima pergunta já usa o texto novo |
 | Perguntas fora do material | "não sei" **sem chamar o LLM** |
 | Vulnerabilidades em dependências (`pip-audit`) | **0**, sem nenhum ignore (troquei o Chroma pelo sqlite-vec, ver [decisão 0003](docs/decisions/0003-chromadb-server-vulns.md)) |
-| Testes | **54**, rodam em ~2 s sem gastar API |
+| Testes | **58**, rodam em ~2 s sem gastar API |
 | Avaliação LLM-as-a-Judge | ⏳ em andamento (limitada pela cota grátis do Gemini) |
 
 ## Por que indexação incremental com hash?
@@ -124,7 +124,7 @@ python -m src.cli index            # indexa data/
 python -m src.cli ask "Quais são os fundamentos da República?"
 python -m src.cli ask "Qual a negação de 'se estudo, sou aprovado'?" --subject raciocinio-logico
 python -m src.cli watch            # reindexa sozinho quando um arquivo muda
-pytest                             # 54 testes, sem chamar a API
+pytest                             # 58 testes, sem chamar a API
 ```
 
 ## Dados

@@ -93,11 +93,22 @@ def run_eval_command(llm: GeminiClient, store: VectorStore, limit: int | None, p
         print(f"Retomando de {checkpoint} (apague o arquivo para recomeçar do zero)")
     retriever = StudyRetriever(store=store, embed_query=llm.embed_query)
     chat = gemini_chat()
+
+    # juiz: Groq (outra família de modelo, mais cota) se houver chave; senão, o Gemini
+    from src.eval.groq_client import GroqJudgeClient
+
+    groq = GroqJudgeClient.from_env()
+    if groq:
+        judge_generate, judge_model = groq.generate_json, f"groq:{groq.model}"
+    else:
+        judge_generate = llm.generate_json
+        judge_model = os.environ.get("GEMINI_JUDGE_MODEL", llm.chat_model)
+    print(f"Tutor: {llm.chat_model} · Juiz: {judge_model}")
     rows = evaluate(
         items,
         # a cadeia do LangChain também pode receber 429/503: mesma retentativa
         answer_fn=lambda q: retry_on_quota(lambda: lc_ask(q, retriever, chat)),
-        judge_fn=lambda item, answer, ctx: judge(item, answer, ctx, llm.generate_json),
+        judge_fn=lambda item, answer, ctx: judge(item, answer, ctx, judge_generate),
         pause=pause,
         on_progress=lambda n, total: print(f"  pergunta {n}/{total}", flush=True),
         checkpoint=checkpoint,
@@ -107,7 +118,7 @@ def run_eval_command(llm: GeminiClient, store: VectorStore, limit: int | None, p
     meta = {
         "date": datetime.now().strftime("%Y-%m-%d %H:%M"),
         "chat_model": llm.chat_model,
-        "judge_model": os.environ.get("GEMINI_JUDGE_MODEL", llm.chat_model),
+        "judge_model": judge_model,
         "prompts_hash": file_fingerprint(PROMPT_PATH, JUDGE_PROMPT),
     }
     json_path = save(rows, summary, meta, Path("eval/results"))

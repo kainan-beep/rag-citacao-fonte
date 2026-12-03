@@ -30,7 +30,7 @@ def _status_code(e: Exception) -> int | None:
 
 
 def retry_on_quota[T](
-    call: Callable[[], T], max_tries: int = 6, sleep: Callable[[float], None] = time.sleep
+    call: Callable[[], T], max_tries: int = 6, sleep: Callable[[float], None] | None = None
 ) -> T:
     """Repete a chamada quando a API falha por motivo passageiro.
 
@@ -52,14 +52,16 @@ def retry_on_quota[T](
             if code not in (429, 503) or attempt == max_tries:
                 raise
             if code == 429:
-                match = re.search(r"retry in ([\d.]+)s", str(e))
+                # Gemini: "retry in 30.5s" · Groq: "try again in 7.5s"
+                match = re.search(r"(?:retry|try again) in ([\d.]+)s", str(e))
                 wait = float(match.group(1)) + 1 if match else 30.0
             else:
                 wait = 10.0 * 2 ** (attempt - 1)
             log.warning(
                 "API indisponível (%s); esperando %.0fs (tentativa %d)", code, wait, attempt
             )
-            sleep(wait)
+            # time.sleep buscado aqui (e não como valor padrão) para os testes poderem trocá-lo
+            (sleep or time.sleep)(wait)
     raise AssertionError("inalcançável")
 
 

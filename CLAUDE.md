@@ -129,6 +129,8 @@ Princípios:
 - 2026-12-03 — Ao editar arquivos via heredoc + Python, `
 ` e `
 ` dentro de strings viram caracteres reais. Preferir a ferramenta Edit.
+- 2026-12-03 — Cota grátis do Gemini também tem limite DIÁRIO (20 requisições/modelo). Juiz do eval foi para a Groq (`gpt-oss-120b`: 1.000/dia, 8.000 tokens/min). Groq ≠ Grok (xAI).
+- 2026-12-03 — Valor padrão de parâmetro é fixado na definição: `sleep=time.sleep` não é trocável por monkeypatch. Usar `None` e resolver na chamada.
 - 2026-11-27 — Hooks do pre-commit usam `language: system`: ative o venv antes de `git commit`, senão dá "Executable not found".
 
 ## Padrões de projeto

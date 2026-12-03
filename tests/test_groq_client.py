@@ -1,0 +1,54 @@
+"""Testes do juiz na Groq com respostas HTTP simuladas (MockTransport): sem rede, sem cota."""
+
+import json
+
+import httpx
+import pytest
+
+from src.eval.groq_client import GroqError, GroqJudgeClient
+
+
+def client_with(handler) -> GroqJudgeClient:
+    return GroqJudgeClient("chave-falsa", "modelo-x", transport=httpx.MockTransport(handler))
+
+
+def ok(content: str) -> httpx.Response:
+    return httpx.Response(200, json={"choices": [{"message": {"content": content}}]})
+
+
+def test_sends_json_mode_and_returns_content():
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["body"] = json.loads(request.content)
+        seen["auth"] = request.headers["Authorization"]
+        return ok('{"fidelity": 5}')
+
+    assert client_with(handler).generate_json("avalie") == '{"fidelity": 5}'
+    assert seen["auth"] == "Bearer chave-falsa"
+    assert seen["body"]["model"] == "modelo-x"
+    assert seen["body"]["response_format"] == {"type": "json_object"}
+    assert seen["body"]["temperature"] == 0
+
+
+def test_429_waits_the_time_groq_asks_then_succeeds(monkeypatch):
+    waits = []
+    monkeypatch.setattr("src.llm_client.time.sleep", waits.append)
+    replies = iter(
+        [
+            httpx.Response(429, text='{"error": {"message": "Please try again in 7.5s."}}'),
+            ok("{}"),
+        ]
+    )
+    assert client_with(lambda r: next(replies)).generate_json("x") == "{}"
+    assert waits == [8.5]  # 7.5s pedidos pela Groq + 1s de folga
+
+
+def test_other_http_errors_fail_loudly():
+    with pytest.raises(GroqError, match="401"):
+        client_with(lambda r: httpx.Response(401, text="invalid api key")).generate_json("x")
+
+
+def test_from_env_returns_none_without_key(monkeypatch):
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    assert GroqJudgeClient.from_env() is None
