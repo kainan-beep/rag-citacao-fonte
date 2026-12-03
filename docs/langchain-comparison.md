@@ -1,8 +1,9 @@
 # Indexação incremental: a nossa × a Indexing API do LangChain
 
-Conferido em 2026-12-03 com `langchain-core 1.9.0`. Cada linha da tabela é verificada por
-um teste em [tests/test_langchain_indexing_api.py](../tests/test_langchain_indexing_api.py),
-que roda o `index()` de verdade nos mesmos cenários da etapa 2.
+Conferido em 2026-12-03 com `langchain-core 1.9.0`. As linhas de **comportamento** (da 1ª execução até o banco recriado) são verificadas por
+testes em [tests/test_langchain_indexing_api.py](../tests/test_langchain_indexing_api.py),
+que rodam o `index()` de verdade nos mesmos cenários da etapa 2. As linhas de hash,
+registro e requisitos vêm do aviso emitido pelo LangChain e da inspeção do código instalado.
 
 | Cenário | Nosso (`src/ingest/incremental.py`) | LangChain `index(cleanup="incremental")` |
 |---|---|---|
@@ -11,7 +12,7 @@ que roda o `index()` de verdade nos mesmos cenários da etapa 2.
 | Editei 1 artigo | **1 atualizado**, 2 ignorados | **1 adicionado + 1 apagado**, 2 ignorados |
 | Mudou só a `version_date` | 3 atualizados | 3 adicionados + 3 apagados |
 | Arquivo apagado do disco | **removido automaticamente** | **continua no banco**; precisa de `cleanup="full"` |
-| Trocou o modelo de embedding | reindexa tudo (modelo fica no registro) | **não percebe**: vetores de modelos diferentes misturados |
+| Trocou o modelo de embedding | reindexa tudo (modelo fica no registro) | **não percebe**: tudo "ignorado", vetores do modelo antigo continuam no banco |
 | Banco vetorial apagado/recriado | percebe e reindexa (confere registro × banco) | não percebe: registro diz "já indexado" |
 | Algoritmo de hash | SHA-256 | **SHA-1 por padrão** (o próprio LangChain avisa que não resiste a colisões; dá para trocar com `key_encoder`) |
 | Registro persistente | SQLite, sem dependência extra | `InMemoryRecordManager` (perde tudo ao fechar) ou `SQLRecordManager`, que exige SQLAlchemy e mora no `langchain-classic` |

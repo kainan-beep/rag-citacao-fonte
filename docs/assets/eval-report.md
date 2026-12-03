@@ -1,5 +1,8 @@
 # Relatório de avaliação
 
+> ⚠️ **Teste rápido com 3 perguntas, não é o resultado da avaliação.** A rodada completa
+> (30 perguntas) foi interrompida pela cota diária gratuita do Gemini e será refeita.
+
 - Data: 2026-12-03 14:10 · modelo: `gemini-3.5-flash` · juiz: `gemini-3.5-flash`
 - Versão dos prompts (hash): `f1258a45` · perguntas: 3
 

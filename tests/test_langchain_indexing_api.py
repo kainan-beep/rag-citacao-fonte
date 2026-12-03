@@ -53,6 +53,28 @@ def test_metadata_change_also_reindexes():
     assert run(law(version="2026-06-01"), rm, vs) == (3, 0, 0, 3)
 
 
+def test_changing_embedding_model_goes_unnoticed():
+    # Diferença 3: o registro do index() não guarda o modelo de embedding.
+    # Trocar de modelo → tudo "ignorado" → vetores do modelo velho ficam no banco.
+    # O nosso guarda o modelo no registro e reindexa tudo.
+    rm = InMemoryRecordManager(namespace="comparacao")
+    rm.create_schema()
+    vs_old = InMemoryVectorStore(DeterministicFakeEmbedding(size=8))
+    run(law(), rm, vs_old)
+    vs_new_model = InMemoryVectorStore(DeterministicFakeEmbedding(size=16))
+    assert run(law(), rm, vs_new_model) == (0, 0, 3, 0)
+
+
+def test_recreated_vector_store_goes_unnoticed():
+    # Diferença 4: se o banco vetorial for apagado/recriado, o registro continua dizendo
+    # "já indexado" → nada é reinserido → banco vazio. O nosso confere registro × banco.
+    rm, vs = setup()
+    run(law(), rm, vs)
+    empty_store = InMemoryVectorStore(DeterministicFakeEmbedding(size=8))
+    assert run(law(), rm, empty_store) == (0, 0, 3, 0)
+    assert empty_store.similarity_search("artigo", k=5) == []
+
+
 def test_file_deleted_needs_explicit_full_cleanup():
     # Diferença 2: com cleanup="incremental", só limpa fontes que aparecem no lote.
     # Arquivo apagado do disco não aparece no lote → seus documentos ficam no banco.

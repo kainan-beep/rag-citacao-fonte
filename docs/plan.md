@@ -24,9 +24,9 @@ Material de demonstração (no repositório, só fontes livres):
 
 | Matéria | Tipo | Fonte | Chunker |
 |---|---|---|---|
-| Direito Constitucional | `law` | CF arts. 1º–17 (Planalto) | por artigo |
-| Português | `notes` | resumo escrito pelo aluno (.md) | por título (`##`) |
-| Informática | `transcript` | "aula" escrita pelo aluno (.txt) | por parágrafo/tamanho |
+| Direito Constitucional | `law` | CF arts. 1º–6º (Planalto) | por artigo |
+| Português | `notes` | resumo sintético escrito para o projeto (.md) | por título (`##`) |
+| Informática | `transcript` | "aula" sintética escrita para o projeto (.txt) | por parágrafo |
 | (etapa 3) qualquer | `pdf` | PDF livre (lei, material CC) | por página |
 
 - O nome da pasta em `data/` é a matéria (`subject`).
@@ -40,7 +40,7 @@ Cada etapa termina com: código funcionando + testes + `scripts/check.ps1` verde
 ### Etapa 0 — Fundação e qualidade ✅ (`v0.0-fundacao`)
 
 ### Etapa 1 — RAG simples, sem framework ✅ (`v0.1-rag-simples`)
-- Duas fontes de tipos diferentes: CF arts. 1º–17 (**por artigo**) e um resumo de português (**por título**).
+- Duas fontes de tipos diferentes: CF arts. 1º–6º (**por artigo**) e um resumo de português (**por título**).
 - Um chunker por tipo, todos devolvendo o mesmo formato `Chunk(text, metadata)`.
 - Embeddings → banco vetorial → top-k=3.
 - Prompt: responder só com os trechos; senão "não sei"; citar a fonte (`reference` + `source`).

@@ -8,7 +8,7 @@
 Quem estuda para concurso acumula PDFs, leis, resumos e aulas de várias matérias, e perde tempo procurando onde está cada coisa. O material muda (leis são alteradas, resumos são reescritos). Um chatbot comum inventa a resposta e não diz de onde tirou.
 
 ## A solução
-- **RAG com citação obrigatória:** toda resposta diz de onde veio (artigo, seção, parágrafo ou página). Se não está no material, responde "não sei" sem nem chamar o LLM.
+- **RAG com citação obrigatória:** o prompt exige que a resposta cite a fonte (artigo, seção, parágrafo ou página), e toda resposta vem com a lista dos trechos usados. Se nenhum trecho do material é parecido com a pergunta, responde "não sei" sem nem chamar o LLM.
 - **Indexação incremental com hash:** só reprocessa o que mudou. Editou um artigo? 1 embedding, não 21.
 - **Avaliação com LLM-as-a-Judge:** 30 perguntas com gabarito, notas por matéria e uma métrica objetiva que não depende de LLM.
 
@@ -53,7 +53,7 @@ O elo entre as duas etapas é o **banco vetorial**: a etapa ① guarda os pedaç
 | ② | **Retrieval** (busca por similaridade) | Acha os 3 pedaços mais próximos da pergunta; se nenhum estiver perto, responde "não sei" | [`lc/retriever.py`](src/lc/retriever.py) |
 | ② | **Prompt** | Monta a mensagem para o modelo: as regras, os pedaços (como dados, não como ordens) e a pergunta | [`prompts/answer.md`](prompts/answer.md) |
 | ② | **LLM** | O Gemini escreve a resposta usando só os pedaços que recebeu | [`lc/chain.py`](src/lc/chain.py) |
-| ② | **Grounding** (citação) | Cada afirmação vem com a fonte, então dá para conferir no material original | [`lc/chain.py`](src/lc/chain.py) |
+| ② | **Grounding** (citação) | A resposta cita a fonte no texto, e a lista de citações é montada a partir dos trechos usados, sem depender do modelo | [`lc/chain.py`](src/lc/chain.py) |
 
 Os três caminhos de dados (indexar, perguntar e avaliar), com um diagrama para cada um, estão em **[docs/architecture.md](docs/architecture.md)**.
 
@@ -62,10 +62,10 @@ Os três caminhos de dados (indexar, perguntar e avaliar), com um diagrama para 
 | O quê | Número |
 |---|---|
 | Reindexar sem mudanças | **0 chamadas de embedding** (21 trechos ignorados) |
-| Editar 1 seção com o monitor ligado | **1 atualizado, 17 ignorados**, e a próxima pergunta já usa o texto novo |
+| Editar 1 seção com o monitor ligado | **1 atualizado, 17 ignorados** (medido quando o material tinha 18 trechos, antes do PDF), e a próxima pergunta já usa o texto novo |
 | Perguntas fora do material | "não sei" **sem chamar o LLM** |
 | Vulnerabilidades em dependências (`pip-audit`) | **0**, sem nenhum ignore (troquei o Chroma pelo sqlite-vec, ver [decisão 0003](docs/decisions/0003-chromadb-server-vulns.md)) |
-| Testes | **52**, rodam em ~2 s sem gastar API |
+| Testes | **54**, rodam em ~2 s sem gastar API |
 | Avaliação LLM-as-a-Judge | ⏳ em andamento (limitada pela cota grátis do Gemini) |
 
 ## Por que indexação incremental com hash?
@@ -83,7 +83,7 @@ O material de exemplo tem **21 pedaços**: 6 artigos da CF, 5 seções do resumo
 
 *Embedding* é o vetor de um pedaço; *requisição* é uma ida à API, que leva até 50 pedaços de uma vez. A cota e o custo contam os dois.
 
-Na cota gratuita do Gemini (20 requisições de geração por dia), isso é a diferença entre o projeto funcionar ou não. Num cursinho com milhares de PDFs, é a diferença entre reindexar em segundos ou em horas.
+O plano gratuito do Gemini tem limites por minuto e por dia, e um acervo grande consumiria esses limites só para reprocessar o que já estava pronto. Quanto maior o acervo e menor a mudança, maior a economia.
 
 ### 🎯 Qualidade das respostas
 - **Sempre atualizado:** com o monitor ligado, editar um artigo atualiza o banco em segundos, e a próxima pergunta já usa o texto novo. Lei alterada não continua sendo citada na versão antiga.
@@ -103,13 +103,13 @@ Na cota gratuita do Gemini (20 requisições de geração por dia), isso é a di
 
 ### 😌 Qualidade de vida de quem mantém
 - **Pode rodar sem medo:** "indexar de novo" nunca custa caro nem estraga nada.
-- **Log que explica o que aconteceu:** `1 atualizado, 17 ignorados, 0 removidos` diz exatamente o que mudou.
+- **Log que explica o que aconteceu:** `1 atualizados, 17 ignorados, 0 removidos` diz exatamente o que mudou.
 - **Monitor de pasta:** salvou o arquivo, está indexado. Ninguém precisa lembrar de rodar um comando.
 
 ## Decisões técnicas
 
 - **Cortar por estrutura, não por tamanho:** lei por artigo, resumo por seção, PDF por página. A citação fica precisa e um trecho nunca mistura dois artigos.
-- **Banco vetorial atrás de uma interface pequena:** trocar o Chroma pelo sqlite-vec mexeu em um arquivo só.
+- **Banco vetorial atrás de uma interface pequena:** trocar o Chroma pelo sqlite-vec mexeu em um arquivo de código só (`store.py`).
 - **Indexação própria em vez da Indexing API do LangChain:** comparei as duas com testes que rodam o `index()` de verdade. Ver [langchain-comparison.md](docs/langchain-comparison.md).
 - **Trechos recuperados são dados, não ordens:** proteção contra prompt injection, com teste.
 
@@ -124,7 +124,7 @@ python -m src.cli index            # indexa data/
 python -m src.cli ask "Quais são os fundamentos da República?"
 python -m src.cli ask "Qual a negação de 'se estudo, sou aprovado'?" --subject raciocinio-logico
 python -m src.cli watch            # reindexa sozinho quando um arquivo muda
-pytest                             # 52 testes, sem chamar a API
+pytest                             # 54 testes, sem chamar a API
 ```
 
 ## Dados

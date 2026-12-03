@@ -35,7 +35,8 @@
 - **Calibração do "não sei":** com embeddings Gemini, o melhor trecho relevante ficou em 0,20–0,28
   de distância e perguntas fora do tema em 0,39–0,43. Limite fixado em **0,35**.
 - **Resultado:** 3/3 perguntas (direito, português, informática) com citação correta;
-  3/3 perguntas fora do tema → "não sei" sem chamar o LLM.
+  perguntas fora do tema: as 3 testadas ficaram acima do limite de distância; a do bolo, rodada de
+  ponta a ponta, respondeu "não sei" sem chamar o LLM.
 
 ## Etapa 2 — Indexação incremental + monitor (2026-11-27)
 
@@ -106,7 +107,7 @@ estava em volta do hash:
 - **Problema 1 (a integração pronta não servia):** antes de usar, conferi o código instalado.
   O `langchain-community` está sendo descontinuado, e o `SQLiteVec` dele não implementa
   `delete()`, ignora ids e não filtra. Usei só o núcleo mantido (`langchain-core`) e mantive o
-  nosso banco por trás de um retriever: uma classe de 15 linhas.
+  nosso banco por trás de um retriever: uma classe de cerca de 20 linhas.
 - **Problema 2 (comparar com a Indexing API):** em vez de comparar lendo documentação, escrevi
   testes que rodam o `index()` do LangChain nos mesmos cenários da etapa 2. Descobertas:
   edição vira "apagado + adicionado"; arquivo apagado continua no banco sem `cleanup="full"`;

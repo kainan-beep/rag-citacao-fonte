@@ -13,7 +13,7 @@ O tutor responde sobre o **material de estudo do aluno**, de qualquer matéria, 
 citando a fonte (arquivo + artigo/seção/página).
 - Um chunker por tipo de documento (lei: por artigo; resumo: por título; PDF: por página).
 - Metadados genéricos: `source`, `subject`, `doc_type`, `reference`, `version_date`, `content_hash`.
-- Dados de demonstração só livres: lei, textos do aluno, licença aberta com atribuição.
+- Dados de demonstração só livres: lei, textos sintéticos escritos para o projeto, licença aberta com atribuição.
   Material com direito autoral fica em `data/private/`, fora do Git.
 
 ## Alternativas

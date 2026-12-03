@@ -50,7 +50,7 @@ FLOWS = {
             (
                 "Banco vetorial",
                 "Guarda os números e acha rápido os mais parecidos",
-                ["sqlite-vec (arquivo local)", "distância de cosseno", "0 vulnerabilidades"],
+                ["sqlite-vec (arquivo local)", "distância de cosseno", "trocou o Chroma (4 CVEs)"],
             ),
         ],
     },
@@ -89,7 +89,7 @@ FLOWS = {
             ),
             (
                 "Grounding",
-                "Mostra a fonte de cada afirmação, para conferir",
+                "Mostra a fonte da resposta, para conferir",
                 ["[Art. 5º — arquivo]", "+ lista de citações", "lei e aula na mesma resposta"],
             ),
         ],

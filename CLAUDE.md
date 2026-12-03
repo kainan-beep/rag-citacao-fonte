@@ -28,7 +28,7 @@ Plano completo: [docs/plan.md](docs/plan.md).
 |---|---|
 | Linguagem | Python 3.12+ (máquina atual tem 3.13), venv, `requirements.txt` com versões fixadas |
 | LLM | Gemini (cota grátis) atrás de `LLMClient` (trocável por Claude) |
-| Embeddings | Decidir na etapa 1 (Gemini vs sentence-transformers local) |
+| Embeddings | `gemini-embedding-001` (decidido na etapa 1: mesma chave do chat, sem baixar PyTorch) |
 | Vetores | sqlite-vec (extensão do SQLite), arquivo `vectors.db` — trocou o Chroma, ver decisão 0003 |
 | Registro de hashes | SQLite (`index_registry.db`) |
 | Monitor | watchdog |

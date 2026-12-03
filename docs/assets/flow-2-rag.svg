@@ -55,8 +55,8 @@
 <circle cx="1098.0" cy="90" r="14" fill="#059669"/>
 <text x="1098.0" y="95" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">5</text>
 <text x="1098.0" y="128" text-anchor="middle" font-size="17" font-weight="700" fill="#111827">Grounding</text>
-<text x="1098.0" y="155" text-anchor="middle" font-size="13" font-weight="400" fill="#374151">Mostra a fonte de cada</text>
-<text x="1098.0" y="173" text-anchor="middle" font-size="13" font-weight="400" fill="#374151">afirmação, para conferir</text>
+<text x="1098.0" y="155" text-anchor="middle" font-size="13" font-weight="400" fill="#374151">Mostra a fonte da</text>
+<text x="1098.0" y="173" text-anchor="middle" font-size="13" font-weight="400" fill="#374151">resposta, para conferir</text>
 <rect x="1000" y="250" width="196" height="106" rx="8" fill="#ffffff" stroke="#059669" stroke-opacity="0.35"/>
 <text x="1098.0" y="270" text-anchor="middle" font-size="10.5" font-weight="700" fill="#059669">NO PROJETO</text>
 <text x="1098.0" y="290" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">[Art. 5º — arquivo]</text>

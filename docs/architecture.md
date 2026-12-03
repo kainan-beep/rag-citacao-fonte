@@ -102,7 +102,7 @@ juiz.
 | Interface | Contrato | O que já trocamos por trás dela |
 |---|---|---|
 | `LLMClient` | `embed_documents`, `embed_query`, `generate` | Gemini real ↔ `FakeLLM` nos testes |
-| `VectorStore` | `upsert`, `search`, `delete`, `count` | Chroma → sqlite-vec (um arquivo alterado) |
+| `VectorStore` | `upsert`, `search`, `delete`, `count` | Chroma → sqlite-vec (um arquivo de código alterado) |
 | `BaseRetriever` | `invoke(pergunta) → documentos` | o nosso banco virou peça do LangChain |
 | `Chunk` | `text`, `metadata`, `id` | lei, resumo, aula e PDF no mesmo formato |
 

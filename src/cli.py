@@ -47,7 +47,9 @@ def main() -> None:
         from src.lc.retriever import StudyRetriever
 
         retriever = StudyRetriever(store=store, embed_query=llm.embed_query, subject=args.subject)
-        result = lc_ask(args.question, retriever, gemini_chat())
+        chat = gemini_chat()
+        # mesma retentativa do eval: espera em 429 (cota por minuto) e 503 (sobrecarga)
+        result = retry_on_quota(lambda: lc_ask(args.question, retriever, chat))
         print(result.answer)
         print("\nCitações:")
         for c in result.citations:
