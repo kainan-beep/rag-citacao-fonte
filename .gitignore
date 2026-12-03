@@ -10,3 +10,4 @@ chroma/
 htmlcov/
 data/private/
 *.log
+CLAUDE.local.md
