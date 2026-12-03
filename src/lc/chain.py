@@ -53,13 +53,21 @@ def build_answer_chain(llm: BaseChatModel | Runnable) -> Runnable:
     return prompt | llm | StrOutputParser()
 
 
-def ask(question: str, retriever: BaseRetriever, llm: BaseChatModel | Runnable) -> TutorAnswer:
+def ask(
+    question: str,
+    retriever: BaseRetriever,
+    llm: BaseChatModel | Runnable,
+    student: str = "(sem histórico)",
+) -> TutorAnswer:
+    """`student` é o bloco <aluno> do prompt (memória da etapa 5); vazio no eval."""
     docs = retriever.invoke(question)
     if not docs:
         # nenhum trecho relevante: não chama o LLM (economia + não inventa resposta)
         return TutorAnswer(NOT_FOUND, [])
     context = format_docs(docs)
-    answer = build_answer_chain(llm).invoke({"context": context, "question": question})
+    answer = build_answer_chain(llm).invoke(
+        {"context": context, "question": question, "student": student}
+    )
     return TutorAnswer(answer, citations_of(docs), context)
 
 

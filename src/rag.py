@@ -43,6 +43,6 @@ def answer(
         # nenhum trecho parecido: nem chama o LLM (economiza e evita resposta inventada)
         return Answer(NOT_FOUND, [])
     prompt = PROMPT_PATH.read_text(encoding="utf-8").format(
-        context=format_context(relevant), question=question
+        context=format_context(relevant), question=question, student="(sem histórico)"
     )
     return Answer(llm.generate(prompt), [r.metadata for r in relevant])
