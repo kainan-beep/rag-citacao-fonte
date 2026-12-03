@@ -73,11 +73,15 @@ Os três caminhos de dados (indexar, perguntar e avaliar), com um diagrama para 
 Cada pedaço do material ganha uma **impressão digital**: o SHA-256 do texto, junto com a data da redação e o modelo de embedding. Antes de processar, o sistema compara essa impressão com a da última vez. Se for igual, pula; se mudou, refaz só aquele pedaço; se sumiu, apaga.
 
 ### 💰 Economia
+O material de exemplo tem **21 pedaços**: 6 artigos da CF, 5 seções do resumo, 7 parágrafos da aula e 3 páginas do PDF.
+
 | Sem hash (reindexa tudo) | Com hash (só o que mudou) |
 |---|---|
 | Editou 1 artigo → 21 embeddings | Editou 1 artigo → **1 embedding** |
-| Rodar de novo sem mudanças → 21 chamadas | Rodar de novo sem mudanças → **0 chamadas** |
+| Rodar de novo sem mudanças → 21 embeddings (4 requisições) | Rodar de novo sem mudanças → **0 embeddings, 0 requisições** |
 | Custo cresce com o **tamanho** do acervo | Custo cresce com o tamanho da **mudança** |
+
+*Embedding* é o vetor de um pedaço; *requisição* é uma ida à API, que leva até 50 pedaços de uma vez. A cota e o custo contam os dois.
 
 Na cota gratuita do Gemini (20 requisições de geração por dia), isso é a diferença entre o projeto funcionar ou não. Num cursinho com milhares de PDFs, é a diferença entre reindexar em segundos ou em horas.
 
