@@ -36,18 +36,21 @@ Uma pergunta, **duas fontes de tipos diferentes** (lei e transcrição de aula),
 
 O sistema faz duas coisas, em dois momentos diferentes:
 
+### ① Indexação: preparar o material quando ele muda
+
 ```mermaid
 flowchart LR
-    subgraph P["① INDEXAÇÃO — preparar o material quando ele muda"]
-        direction LR
-        P1["📄 Ingestão<br/>lê lei, resumo,<br/>aula e PDF"] --> P2["✂️ Chunking<br/>corta em pedaços<br/>por artigo ou seção"] --> P3["🔁 Indexação incremental<br/>compara o hash e só<br/>reprocessa o que mudou"] --> P4["🔢 Embedding<br/>transforma o texto em<br/>números de significado"] --> DB[("🗄️ Banco vetorial<br/>guarda os números")]
-    end
-    subgraph R["② RAG — responder quando o aluno pergunta"]
-        direction LR
-        R1["❓ Query<br/>a pergunta também<br/>vira números"] --> R2["🔎 Retrieval<br/>busca os 3 pedaços<br/>mais parecidos"] --> R3["🧩 Prompt<br/>entrega só esses pedaços<br/>com as regras"] --> R4["🤖 LLM / Gemini<br/>responde usando<br/>só os pedaços"] --> R5["✅ Grounding<br/>resposta com citação<br/>da fonte"]
-    end
-    DB -. "similaridade" .-> R2
+    P1["📄 Ingestão<br/>lê lei, resumo,<br/>aula e PDF"] --> P2["✂️ Chunking<br/>corta em pedaços<br/>por artigo ou seção"] --> P3["🔁 Indexação incremental<br/>compara o hash e só<br/>reprocessa o que mudou"] --> P4["🔢 Embedding<br/>transforma o texto em<br/>números de significado"] --> DB[("🗄️ Banco vetorial<br/>guarda os números")]
 ```
+
+### ② RAG: responder quando o aluno pergunta
+
+```mermaid
+flowchart LR
+    R1["❓ Query<br/>a pergunta também<br/>vira números"] --> R2["🔎 Retrieval<br/>busca no banco vetorial<br/>os 3 pedaços mais parecidos"] --> R3["🧩 Prompt<br/>entrega só esses pedaços<br/>com as regras"] --> R4["🤖 LLM / Gemini<br/>responde usando<br/>só os pedaços"] --> R5["✅ Grounding<br/>resposta com citação<br/>da fonte"]
+```
+
+O elo entre as duas etapas é o **banco vetorial**: a etapa ① guarda os pedaços nele, e a etapa ② busca neles.
 
 | Etapa | Termo técnico | O que faz, em linguagem simples | Onde está no código |
 |---|---|---|---|
