@@ -3,10 +3,64 @@
 Assim, trocar por Claude depois é escrever outra classe com os mesmos 3 métodos.
 """
 
+import logging
 import os
+import re
+import time
+from collections.abc import Callable
 from typing import Protocol
 
 from dotenv import load_dotenv
+
+log = logging.getLogger(__name__)
+
+
+class DailyQuotaExceeded(RuntimeError):
+    """A cota DIÁRIA acabou: não adianta esperar segundos, só amanhã (ou outro modelo)."""
+
+
+def _status_code(e: Exception) -> int | None:
+    # o SDK do Google põe o código em e.code; o LangChain embrulha o erro e só deixa
+    # o código no texto da mensagem ("429 RESOURCE_EXHAUSTED")
+    code = getattr(e, "code", None)
+    if isinstance(code, int):
+        return code
+    match = re.search(r"\b(429|503)\b", str(e))
+    return int(match.group(1)) if match else None
+
+
+def retry_on_quota[T](
+    call: Callable[[], T], max_tries: int = 6, sleep: Callable[[float], None] = time.sleep
+) -> T:
+    """Repete a chamada quando a API falha por motivo passageiro.
+
+    - 429 por minuto: o erro diz quanto esperar ("Please retry in 30.5s"); respeitamos.
+    - 429 por dia: falha na hora com DailyQuotaExceeded (esperar horas não faz sentido).
+    - 503 (modelo sobrecarregado): espera crescente, 10s, 20s, 40s...
+    Qualquer outro erro sobe na hora: não escondemos falhas.
+    """
+    for attempt in range(1, max_tries + 1):
+        try:
+            return call()
+        except Exception as e:
+            code = _status_code(e)
+            if code == 429 and "PerDay" in str(e):
+                raise DailyQuotaExceeded(
+                    "cota diária do Gemini esgotada para este modelo; tente amanhã "
+                    "ou configure outro modelo no .env"
+                ) from e
+            if code not in (429, 503) or attempt == max_tries:
+                raise
+            if code == 429:
+                match = re.search(r"retry in ([\d.]+)s", str(e))
+                wait = float(match.group(1)) + 1 if match else 30.0
+            else:
+                wait = 10.0 * 2 ** (attempt - 1)
+            log.warning(
+                "API indisponível (%s); esperando %.0fs (tentativa %d)", code, wait, attempt
+            )
+            sleep(wait)
+    raise AssertionError("inalcançável")
 
 
 class LLMClient(Protocol):
@@ -38,21 +92,40 @@ class GeminiClient:
     def generate(self, prompt: str) -> str:
         from google.genai import types
 
-        response = self._client.models.generate_content(
-            model=self.chat_model,
-            contents=prompt,
-            # temperatura 0: resposta mais estável, bom para respostas com citação
-            config=types.GenerateContentConfig(temperature=0),
+        response = retry_on_quota(
+            lambda: self._client.models.generate_content(
+                model=self.chat_model,
+                contents=prompt,
+                # temperatura 0: resposta mais estável, bom para respostas com citação
+                config=types.GenerateContentConfig(temperature=0),
+            )
+        )
+        return response.text or ""
+
+    def generate_json(self, prompt: str) -> str:
+        """Como generate, mas pede ao modelo que responda em JSON (usado pelo juiz)."""
+        from google.genai import types
+
+        response = retry_on_quota(
+            lambda: self._client.models.generate_content(
+                model=os.environ.get("GEMINI_JUDGE_MODEL", self.chat_model),
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    temperature=0, response_mime_type="application/json"
+                ),
+            )
         )
         return response.text or ""
 
     def _embed(self, texts: list[str], task_type: str) -> list[list[float]]:
         from google.genai import types
 
-        response = self._client.models.embed_content(
-            model=self.embed_model,
-            contents=texts,
-            config=types.EmbedContentConfig(task_type=task_type),
+        response = retry_on_quota(
+            lambda: self._client.models.embed_content(
+                model=self.embed_model,
+                contents=texts,
+                config=types.EmbedContentConfig(task_type=task_type),
+            )
         )
         return [e.values for e in response.embeddings]
 

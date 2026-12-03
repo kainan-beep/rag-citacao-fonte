@@ -25,6 +25,7 @@ PROMPT_PATH = Path(__file__).parent.parent.parent / "prompts" / "answer.md"
 class TutorAnswer:
     answer: str
     citations: list[dict]  # [{subject, reference, source}], sem repetição
+    context: str = ""  # os trechos que o LLM recebeu (o juiz da etapa 4 precisa vê-los)
 
 
 def format_docs(docs: list[Document]) -> str:
@@ -55,8 +56,9 @@ def ask(question: str, retriever: BaseRetriever, llm: BaseChatModel | Runnable) 
     if not docs:
         # nenhum trecho relevante: não chama o LLM (economia + não inventa resposta)
         return TutorAnswer(NOT_FOUND, [])
-    answer = build_answer_chain(llm).invoke({"context": format_docs(docs), "question": question})
-    return TutorAnswer(answer, citations_of(docs))
+    context = format_docs(docs)
+    answer = build_answer_chain(llm).invoke({"context": context, "question": question})
+    return TutorAnswer(answer, citations_of(docs), context)
 
 
 def gemini_chat() -> BaseChatModel:

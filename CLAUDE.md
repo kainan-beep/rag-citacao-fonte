@@ -48,7 +48,7 @@ src/retrieval/      banco vetorial (sqlite-vec) e busca
 src/lc/             camada LangChain: retriever sobre o nosso banco + cadeia LCEL com citações
 src/agents/         roteador + agentes
 src/memory/         memória de conversa
-src/eval/           LLM-as-Judge
+src/eval/           LLM-as-Judge: judge.py (notas 1–5 em JSON validado) e run_eval.py (relatório)
 src/api/            FastAPI
 src/llm_client.py   interface do LLM
 tests/              pytest (espelha src/)
@@ -125,6 +125,10 @@ Princípios:
 - 2026-12-03 — `langchain-community` está sendo descontinuado; o `SQLiteVec` dele não tem `delete()`. Não usar.
 - 2026-12-03 — O `index()` do LangChain usa SHA-1 por padrão; ver docs/langchain-comparison.md.
 - 2026-12-03 — Embedding de brinquedo nos testes só casa palavras iguais: perguntas de teste precisam repetir termos da fonte.
+- 2026-12-03 — Cota grátis do Gemini: 5 requisições/min por modelo. O 429 informa quanto esperar ("retry in 30s"): `retry_on_quota` respeita esse tempo. No eval, cada pergunta = 2 chamadas (tutor + juiz).
+- 2026-12-03 — Ao editar arquivos via heredoc + Python, `
+` e `
+` dentro de strings viram caracteres reais. Preferir a ferramenta Edit.
 - 2026-11-27 — Hooks do pre-commit usam `language: system`: ative o venv antes de `git commit`, senão dá "Executable not found".
 
 ## Padrões de projeto

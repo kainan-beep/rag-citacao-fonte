@@ -4,6 +4,7 @@ python -m src.cli index                          sincroniza data/ (só o que mud
 python -m src.cli watch                          observa data/ e sincroniza a cada mudança
 python -m src.cli ask "pergunta"                 responde citando as fontes (LangChain)
 python -m src.cli ask "pergunta" --subject X     só busca na matéria X (nome da pasta)
+python -m src.cli eval [--limit N] [--pause S]   roda o LLM-as-a-Judge em eval/questions.jsonl
 """
 
 import argparse
@@ -13,7 +14,7 @@ from pathlib import Path
 from src.ingest.incremental import sync_directory
 from src.ingest.registry import Registry
 from src.ingest.watcher import watch
-from src.llm_client import GeminiClient
+from src.llm_client import GeminiClient, retry_on_quota
 from src.retrieval.store import VectorStore
 
 DATA_DIR = Path("data")
@@ -32,6 +33,9 @@ def main() -> None:
     ask = sub.add_parser("ask", help="faz uma pergunta")
     ask.add_argument("question")
     ask.add_argument("--subject", help="filtra por matéria (nome da pasta em data/)")
+    ev = sub.add_parser("eval", help="avalia o tutor com LLM-as-a-Judge")
+    ev.add_argument("--limit", type=int, help="só as N primeiras perguntas (teste rápido)")
+    ev.add_argument("--pause", type=float, default=2.0, help="segundos entre perguntas (cota)")
     args = parser.parse_args()
 
     llm = GeminiClient()
@@ -50,6 +54,10 @@ def main() -> None:
             print(f"  - [{c['subject']}] {c['reference']} — {c['source']}")
         return
 
+    if args.command == "eval":
+        run_eval_command(llm, store, args.limit, args.pause)
+        return
+
     registry = Registry()
     try:
         sync_directory(DATA_DIR, llm, store, registry)  # alinha antes de qualquer coisa
@@ -57,6 +65,56 @@ def main() -> None:
             watch(DATA_DIR, lambda: sync_directory(DATA_DIR, llm, store, registry))
     finally:
         registry.close()
+
+
+def run_eval_command(llm: GeminiClient, store: VectorStore, limit: int | None, pause: float):
+    import os
+    from datetime import datetime
+
+    from src.eval.judge import JUDGE_PROMPT, judge
+    from src.eval.run_eval import (
+        evaluate,
+        file_fingerprint,
+        load_questions,
+        render_markdown,
+        save,
+        summarize,
+    )
+    from src.lc.chain import PROMPT_PATH, gemini_chat
+    from src.lc.chain import ask as lc_ask
+    from src.lc.retriever import StudyRetriever
+
+    items = load_questions(Path("eval/questions.jsonl"))[:limit]
+    checkpoint = Path("eval/results/partial.jsonl")
+    checkpoint.parent.mkdir(parents=True, exist_ok=True)
+    if checkpoint.exists():
+        print(f"Retomando de {checkpoint} (apague o arquivo para recomeçar do zero)")
+    retriever = StudyRetriever(store=store, embed_query=llm.embed_query)
+    chat = gemini_chat()
+    rows = evaluate(
+        items,
+        # a cadeia do LangChain também pode receber 429/503: mesma retentativa
+        answer_fn=lambda q: retry_on_quota(lambda: lc_ask(q, retriever, chat)),
+        judge_fn=lambda item, answer, ctx: judge(item, answer, ctx, llm.generate_json),
+        pause=pause,
+        on_progress=lambda n, total: print(f"  pergunta {n}/{total}", flush=True),
+        checkpoint=checkpoint,
+    )
+    checkpoint.unlink()  # terminou: o resultado completo vai para o JSON final
+    summary = summarize(rows)
+    meta = {
+        "date": datetime.now().strftime("%Y-%m-%d %H:%M"),
+        "chat_model": llm.chat_model,
+        "judge_model": os.environ.get("GEMINI_JUDGE_MODEL", llm.chat_model),
+        "prompts_hash": file_fingerprint(PROMPT_PATH, JUDGE_PROMPT),
+    }
+    json_path = save(rows, summary, meta, Path("eval/results"))
+    report = Path("docs/assets/eval-report.md")
+    report.write_text(render_markdown(summary, rows, meta), encoding="utf-8")
+    print()
+    print(f"Notas médias: {summary['judge_avg']}")
+    print(f"Citação objetiva: {summary['citation_hit_rate']:.0%} · resultados: {json_path}")
+    print(f"Relatório: {report}")
 
 
 if __name__ == "__main__":
