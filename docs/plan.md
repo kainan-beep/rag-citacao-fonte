@@ -74,7 +74,7 @@ Cada etapa termina com: código funcionando + testes + `scripts/check.ps1` verde
 - Histórico recente + resumo de estudados/errados por usuário (fictício) e por matéria.
 - Ex.: "você errou crase ontem, quer revisar?"
 
-### Etapa 6 — Roteador + agentes (`v0.6-agentes`)
+### Etapa 6 — Roteador + agentes ✅ (`v0.6-agentes`)
 - Roteador JSON → explicador / gerador de questões / corretor. 10/10 testes.
 - Gerador de questões escolhe matéria e trecho; questão de múltipla escolha + gabarito com citação.
 
@@ -109,3 +109,4 @@ Cada etapa termina com: código funcionando + testes + `scripts/check.ps1` verde
 | 2026-12-03 | 4 | Eval de 30 perguntas (juiz na Groq), Art. 5º dividido: citação 89% → 96%; concordância juiz × pessoa 75% em 8 respostas | Régua do juiz ambígua em 3 pontos |
 | 2026-12-03 | 4 | Calibrar o juiz fica para depois de juntar mais notas humanas (8 é pouco para separar calibração e teste) | |
 | 2026-12-03 | 5 | Memória por aluno (SQLite + interface do LangChain), saudação com erros em aberto, bloco <aluno> no prompt | Follow-up resolvido: pergunta reescrita com o histórico antes da busca (trecho certo do 3º ao 1º lugar) |
+| 2026-12-04 | 6 | Roteador (10/10) + explicador, gerador de questões e corretor; memória registra erros sozinha | Roteamento para perguntas "de contagem" (SQL) ainda não existe |

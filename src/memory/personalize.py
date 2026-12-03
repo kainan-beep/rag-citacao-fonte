@@ -9,10 +9,20 @@ from langchain_core.messages import BaseMessage, HumanMessage
 from src.memory.store import StudentProfile
 
 
+def mistake_label(reference: str, subject: str) -> str:
+    """'Art. 5º' se explica sozinho; 'parágrafo 4' não, então ganha a matéria:
+    'parágrafo 4 de informatica'."""
+    if reference.startswith("Art.") or not subject or subject == "desconhecida":
+        return reference
+    return f"{reference} de {subject.replace('-', ' ')}"
+
+
 def greeting(profile: StudentProfile) -> str | None:
     """Abre a sessão lembrando o que ficou pendente. None para aluno novo."""
     if profile.open_mistakes:
-        refs = ", ".join(profile.open_mistakes[:3])
+        refs = ", ".join(
+            mistake_label(r, profile.subjects.get(r, "")) for r in profile.open_mistakes[:3]
+        )
         return f"Da última vez você errou: {refs}. Quer revisar antes de seguir?"
     if profile.studied:
         ref, _ = profile.studied[0]

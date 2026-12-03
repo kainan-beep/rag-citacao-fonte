@@ -5,7 +5,9 @@ python -m src.cli watch                          observa data/ e sincroniza a ca
 python -m src.cli ask "pergunta"                 responde citando as fontes (LangChain)
 python -m src.cli ask "pergunta" --subject X     só busca na matéria X (nome da pasta)
 python -m src.cli eval [--limit N] [--pause S]   roda o LLM-as-a-Judge em eval/questions.jsonl
-python -m src.cli chat [--user nome]             conversa com memória (lembra erros e estudos)
+python -m src.cli chat [--user nome]             conversa com memória e agentes
+                                                 (explica, cria questão, corrige)
+python -m src.cli router-eval                    confere o roteador em eval/router_cases.jsonl
 """
 
 import argparse
@@ -37,6 +39,7 @@ def main() -> None:
     ev = sub.add_parser("eval", help="avalia o tutor com LLM-as-a-Judge")
     ev.add_argument("--limit", type=int, help="só as N primeiras perguntas (teste rápido)")
     ev.add_argument("--pause", type=float, default=2.0, help="segundos entre perguntas (cota)")
+    sub.add_parser("router-eval", help="confere se o roteador acerta eval/router_cases.jsonl")
     ch = sub.add_parser("chat", help="conversa com memória por aluno")
     ch.add_argument("--user", default="aluno-demo", help="id do aluno (use nomes fictícios)")
     args = parser.parse_args()
@@ -63,6 +66,19 @@ def main() -> None:
         run_eval_command(llm, store, args.limit, args.pause)
         return
 
+    if args.command == "router-eval":
+        from src.eval.router_eval import accuracy, evaluate_router, load_cases
+        from src.lc.chain import json_generator
+
+        generate_json, model = json_generator()
+        rows = evaluate_router(load_cases(Path("eval/router_cases.jsonl")), generate_json)
+        for r in rows:
+            mark = "OK" if r["ok"] else "XX"
+            print(f"{mark} {r['expected']:14} -> {r['got']:14} | {r['message']}")
+        ok, total = accuracy(rows)
+        print(f"Roteador ({model}): {ok}/{total}")
+        return
+
     if args.command == "chat":
         run_chat(llm, store, args.user)
         return
@@ -76,7 +92,10 @@ def main() -> None:
         registry.close()
 
 
-CHAT_HELP = "Comandos: /errei <referência>, /acertei <referência>, /sair"
+CHAT_HELP = (
+    'Peça explicação, uma questão ("me faz uma questão sobre crase") ou correção. '
+    "Atalhos: /errei <ref>, /acertei <ref>, /sair"
+)
 
 
 def run_chat(llm: GeminiClient, store: VectorStore, user_id: str) -> None:
@@ -96,6 +115,11 @@ def run_chat(llm: GeminiClient, store: VectorStore, user_id: str) -> None:
         lambda q, student: retry_on_quota(lambda: lc_ask(q, retriever, chat, student)),
         rewrite_fn=lambda q, history: rewrite_question(q, history, chat),
     )
+    from src.agents.orchestrator import TutorAgent
+    from src.lc.chain import json_generator
+
+    generate_json, _ = json_generator()
+    agent = TutorAgent(session, retriever, generate_json)
     print(f"Tutor ({model}) · aluno: {user_id}. {CHAT_HELP}")
     hello = session.start()
     if hello:
@@ -113,12 +137,14 @@ def run_chat(llm: GeminiClient, store: VectorStore, user_id: str) -> None:
             command, reference = line.split(" ", 1)
             print("Tutor: " + session.record_result(reference.strip(), command == "/acertei"))
             continue
-        result = session.ask(line)
-        if session.last_standalone != line:
+        session.last_standalone = line
+        reply = agent.handle(line)
+        print(f"[{reply.agent} · rota: {reply.route_via}]")
+        if reply.agent == "explicador" and session.last_standalone != line:
             print(f"(entendi como: {session.last_standalone})")
-        print(f"Tutor: {result.answer}")
-        if result.citations:
-            print("Citações: " + ", ".join(c["reference"] for c in result.citations))
+        print(f"Tutor: {reply.text}")
+        if reply.citations:
+            print("Citações: " + ", ".join(reply.citations))
 
 
 def run_eval_command(llm: GeminiClient, store: VectorStore, limit: int | None, pause: float):

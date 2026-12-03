@@ -46,7 +46,7 @@ prompts/            prompts versionados (.md) — um commit por ajuste
 src/ingest/         leitura, chunkers por tipo (lei: artigo; resumo: título; PDF: página), hash, registro
 src/retrieval/      banco vetorial (sqlite-vec) e busca
 src/lc/             camada LangChain: retriever sobre o nosso banco + cadeia LCEL com citações
-src/agents/         roteador + agentes
+src/agents/         router.py (atalho + LLM), quiz.py, grader.py, orchestrator.py, json_call.py (JSON validado)
 src/memory/         memória por aluno: store.py (SQLite), history.py (interface LangChain), personalize.py, session.py, rewrite.py (pergunta de continuação)
 src/eval/           LLM-as-Judge: judge.py (notas 1–5 em JSON validado) e run_eval.py (relatório)
 src/api/            FastAPI

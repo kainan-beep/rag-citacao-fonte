@@ -1,0 +1,76 @@
+{
+  "model": "groq:qwen/qwen3.8-27b",
+  "accuracy": "10/10",
+  "rows": [
+    {
+      "message": "O que é habeas corpus?",
+      "expected": "explicar",
+      "got": "explicar",
+      "via": "llm",
+      "ok": true
+    },
+    {
+      "message": "Pode usar crase antes de verbo?",
+      "expected": "explicar",
+      "got": "explicar",
+      "via": "llm",
+      "ok": true
+    },
+    {
+      "message": "Me explica a diferença entre backup incremental e diferencial",
+      "expected": "explicar",
+      "got": "explicar",
+      "via": "llm",
+      "ok": true
+    },
+    {
+      "message": "Quando a condicional 'se p, então q' é falsa?",
+      "expected": "explicar",
+      "got": "explicar",
+      "via": "llm",
+      "ok": true
+    },
+    {
+      "message": "Me faz uma questão sobre crase",
+      "expected": "gerar_questao",
+      "got": "gerar_questao",
+      "via": "llm",
+      "ok": true
+    },
+    {
+      "message": "Quero treinar o artigo 5º da Constituição",
+      "expected": "gerar_questao",
+      "got": "gerar_questao",
+      "via": "llm",
+      "ok": true
+    },
+    {
+      "message": "Cria uma pergunta de múltipla escolha sobre worms",
+      "expected": "gerar_questao",
+      "got": "gerar_questao",
+      "via": "llm",
+      "ok": true
+    },
+    {
+      "message": "Acho que o racismo prescreve em 20 anos, tá certo?",
+      "expected": "corrigir",
+      "got": "corrigir",
+      "via": "llm",
+      "ok": true
+    },
+    {
+      "message": "Minha resposta foi que a polícia pode entrar numa casa à noite com ordem judicial. Está correto?",
+      "expected": "corrigir",
+      "got": "corrigir",
+      "via": "llm",
+      "ok": true
+    },
+    {
+      "message": "Eu disse que phishing é um tipo de vírus. Errei?",
+      "expected": "corrigir",
+      "got": "corrigir",
+      "via": "llm",
+      "ok": true
+    }
+  ]
+}

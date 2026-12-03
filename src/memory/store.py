@@ -36,6 +36,7 @@ class StudentProfile:
     user_id: str
     studied: list[tuple[str, int]] = field(default_factory=list)  # (referência, vezes)
     open_mistakes: list[str] = field(default_factory=list)  # errou e ainda não acertou depois
+    subjects: dict[str, str] = field(default_factory=dict)  # referência → matéria
 
     def is_empty(self) -> bool:
         return not self.studied and not self.open_mistakes
@@ -90,15 +91,17 @@ class MemoryStore:
         # "erro em aberto": o último resultado (erro ou acerto) daquela referência foi erro.
         # Se o aluno errou e depois acertou, o erro sai da lista: ele já revisou.
         last_results = self._conn.execute(
-            "SELECT reference, outcome FROM study_log WHERE user_id = ? "
+            "SELECT reference, outcome, subject FROM study_log WHERE user_id = ? "
             "AND outcome IN ('mistake', 'correct') ORDER BY id",
             (user_id,),
         ).fetchall()
         latest: dict[str, str] = {}
-        for reference, outcome in last_results:
+        subjects: dict[str, str] = {}
+        for reference, outcome, subject in last_results:
             latest[reference] = outcome
+            subjects[reference] = subject
         mistakes = [ref for ref, outcome in latest.items() if outcome == "mistake"]
-        return StudentProfile(user_id, [tuple(r) for r in studied], mistakes)
+        return StudentProfile(user_id, [tuple(r) for r in studied], mistakes, subjects)
 
     def close(self) -> None:
         self._conn.close()

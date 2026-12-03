@@ -1,0 +1,10 @@
+{"message": "O que é habeas corpus?", "intent": "explicar"}
+{"message": "Pode usar crase antes de verbo?", "intent": "explicar"}
+{"message": "Me explica a diferença entre backup incremental e diferencial", "intent": "explicar"}
+{"message": "Quando a condicional 'se p, então q' é falsa?", "intent": "explicar"}
+{"message": "Me faz uma questão sobre crase", "intent": "gerar_questao"}
+{"message": "Quero treinar o artigo 5º da Constituição", "intent": "gerar_questao"}
+{"message": "Cria uma pergunta de múltipla escolha sobre worms", "intent": "gerar_questao"}
+{"message": "Acho que o racismo prescreve em 20 anos, tá certo?", "intent": "corrigir"}
+{"message": "Minha resposta foi que a polícia pode entrar numa casa à noite com ordem judicial. Está correto?", "intent": "corrigir"}
+{"message": "Eu disse que phishing é um tipo de vírus. Errei?", "intent": "corrigir"}

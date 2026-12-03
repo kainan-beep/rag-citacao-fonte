@@ -190,3 +190,25 @@ estava em volta do hash:
   `python -I` (modo isolado).
 - **Testes:** 62 → 74 (reescrita da pergunta; histórico na interface do LangChain, janela de mensagens, isolamento entre
   alunos, erro em aberto, sessão nova lembrando o erro, prompt com `<aluno>` antes dos trechos).
+
+## Etapa 6 — Roteador + agentes especialistas (2026-12-04)
+
+- **O que fiz:** cada mensagem passa por um **roteador** que decide entre três agentes:
+  **explicador** (o RAG das etapas anteriores), **gerador de questões** (múltipla escolha A–E com
+  gabarito e referência) e **corretor** (diz se a resposta do aluno está certa e por quê).
+- **Atalho sem LLM:** com uma questão pendente, responder "B" vai direto para o corretor, que
+  compara com o gabarito. Zero chamadas de API e nenhuma chance de o modelo "interpretar" a letra.
+- **Saídas validadas:** rota, questão e correção vêm em JSON e passam por Pydantic. Questão com
+  menos de 5 alternativas, gabarito fora de A–E ou **referência que não foi recuperada** é recusada
+  (tenta de novo uma vez). Se o roteador falhar, o padrão é explicar: o tutor não cai.
+- **Memória automática:** o corretor registra acerto e erro sozinho; o `/errei` da etapa 5 virou
+  só um atalho manual.
+- **Resultado real (Qwen na Groq):**
+  - roteador: **10 de 10** frases foram para o agente certo, inclusive as ambíguas
+    ("Eu disse que phishing é um tipo de vírus. Errei?" → corretor);
+  - conversa: questão sobre racismo (Art. 5º, XLII) → resposta "A" corrigida pelo atalho → "phishing
+    é vírus?" corrigido como errado citando a aula → a sessão seguinte abriu lembrando do erro.
+- **Polimento depois da demo:** "✅ Correto. Certo!" estava repetido; a saudação dizia "você errou:
+  parágrafo 4", que não informa nada. Agora diz "parágrafo 4 de informatica" (artigos de lei
+  continuam só "Art. 5º", porque já se explicam).
+- **Testes:** 88 → 111.

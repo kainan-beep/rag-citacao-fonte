@@ -5,6 +5,7 @@ liga etapas como um cano, a saída de uma vira a entrada da próxima.
 """
 
 import os
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -88,6 +89,26 @@ def tutor_chat() -> tuple[BaseChatModel | Runnable, str]:
         return groq.as_runnable(), f"groq:{groq.model}"
     model = gemini_chat()
     return model, f"gemini:{model.model}"
+
+
+def json_generator() -> tuple[Callable[[str], str], str]:
+    """Função prompt → texto JSON, no mesmo provedor do tutor (usada pelos agentes da etapa 6).
+
+    Groq e Gemini têm "modo JSON": o modelo é obrigado a devolver um JSON válido. Mesmo assim,
+    quem chama valida o conteúdo com Pydantic, porque JSON válido não é JSON certo.
+    """
+    load_dotenv()
+    if os.environ.get("TUTOR_PROVIDER", "gemini") == "groq":
+        from src.groq_client import GroqClient
+
+        groq = GroqClient.from_env("GROQ_TUTOR_MODEL", "qwen/qwen3.8-27b")
+        if groq is None:
+            raise RuntimeError("TUTOR_PROVIDER=groq, mas GROQ_API_KEY não está no .env")
+        return groq.generate_json, f"groq:{groq.model}"
+    from src.llm_client import GeminiClient
+
+    gemini = GeminiClient()
+    return gemini.generate_json, f"gemini:{gemini.chat_model}"
 
 
 def gemini_chat() -> BaseChatModel:
