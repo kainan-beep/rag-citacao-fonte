@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1064" height="256" viewBox="0 0 1064 256" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="1064" height="256" rx="16" fill="#ffffff"/>
+<text x="24" y="40" font-size="20" font-weight="700" fill="#2563eb">① INDEXAÇÃO — preparar o material quando ele muda</text>
+<rect x="24" y="64" width="176" height="168" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<circle cx="112.0" cy="90" r="14" fill="#2563eb"/>
+<text x="112.0" y="95" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">1</text>
+<text x="112.0" y="126" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">Ingestão</text>
+<text x="112.0" y="152" text-anchor="middle" font-size="12.5" fill="#374151">Lê os arquivos: lei,</text>
+<text x="112.0" y="169" text-anchor="middle" font-size="12.5" fill="#374151">resumo, aula e PDF</text>
+<line x1="206" y1="148.0" x2="220" y2="148.0" stroke="#2563eb" stroke-width="3"/><polygon points="228,148.0 218,142.0 218,154.0" fill="#2563eb"/>
+<rect x="234" y="64" width="176" height="168" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<circle cx="322.0" cy="90" r="14" fill="#2563eb"/>
+<text x="322.0" y="95" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">2</text>
+<text x="322.0" y="126" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">Chunking</text>
+<text x="322.0" y="152" text-anchor="middle" font-size="12.5" fill="#374151">Corta em pedaços que</text>
+<text x="322.0" y="169" text-anchor="middle" font-size="12.5" fill="#374151">fazem sentido: artigo,</text>
+<text x="322.0" y="186" text-anchor="middle" font-size="12.5" fill="#374151">seção ou página</text>
+<line x1="416" y1="148.0" x2="430" y2="148.0" stroke="#2563eb" stroke-width="3"/><polygon points="438,148.0 428,142.0 428,154.0" fill="#2563eb"/>
+<rect x="444" y="64" width="176" height="168" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<circle cx="532.0" cy="90" r="14" fill="#2563eb"/>
+<text x="532.0" y="95" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">3</text>
+<text x="532.0" y="126" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">Indexação</text>
+<text x="532.0" y="146" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">incremental</text>
+<text x="532.0" y="172" text-anchor="middle" font-size="12.5" fill="#374151">Compara a impressão</text>
+<text x="532.0" y="189" text-anchor="middle" font-size="12.5" fill="#374151">digital (hash) e só</text>
+<text x="532.0" y="206" text-anchor="middle" font-size="12.5" fill="#374151">segue o que mudou</text>
+<line x1="626" y1="148.0" x2="640" y2="148.0" stroke="#2563eb" stroke-width="3"/><polygon points="648,148.0 638,142.0 638,154.0" fill="#2563eb"/>
+<rect x="654" y="64" width="176" height="168" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<circle cx="742.0" cy="90" r="14" fill="#2563eb"/>
+<text x="742.0" y="95" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">4</text>
+<text x="742.0" y="126" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">Embedding</text>
+<text x="742.0" y="152" text-anchor="middle" font-size="12.5" fill="#374151">Transforma cada pedaço</text>
+<text x="742.0" y="169" text-anchor="middle" font-size="12.5" fill="#374151">em números que</text>
+<text x="742.0" y="186" text-anchor="middle" font-size="12.5" fill="#374151">representam o</text>
+<text x="742.0" y="203" text-anchor="middle" font-size="12.5" fill="#374151">significado</text>
+<line x1="836" y1="148.0" x2="850" y2="148.0" stroke="#2563eb" stroke-width="3"/><polygon points="858,148.0 848,142.0 848,154.0" fill="#2563eb"/>
+<rect x="864" y="64" width="176" height="168" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<circle cx="952.0" cy="90" r="14" fill="#2563eb"/>
+<text x="952.0" y="95" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">5</text>
+<text x="952.0" y="126" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">Banco vetorial</text>
+<text x="952.0" y="152" text-anchor="middle" font-size="12.5" fill="#374151">Guarda esses números</text>
+<text x="952.0" y="169" text-anchor="middle" font-size="12.5" fill="#374151">para a busca encontrar</text>
+<text x="952.0" y="186" text-anchor="middle" font-size="12.5" fill="#374151">depois</text>
+</svg>

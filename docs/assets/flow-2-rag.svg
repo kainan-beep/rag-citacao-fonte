@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1064" height="256" viewBox="0 0 1064 256" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="1064" height="256" rx="16" fill="#ffffff"/>
+<text x="24" y="40" font-size="20" font-weight="700" fill="#059669">② RAG — responder quando o aluno pergunta</text>
+<rect x="24" y="64" width="176" height="168" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+<circle cx="112.0" cy="90" r="14" fill="#059669"/>
+<text x="112.0" y="95" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">1</text>
+<text x="112.0" y="126" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">Query</text>
+<text x="112.0" y="152" text-anchor="middle" font-size="12.5" fill="#374151">A pergunta do aluno</text>
+<text x="112.0" y="169" text-anchor="middle" font-size="12.5" fill="#374151">também vira números</text>
+<line x1="206" y1="148.0" x2="220" y2="148.0" stroke="#059669" stroke-width="3"/><polygon points="228,148.0 218,142.0 218,154.0" fill="#059669"/>
+<rect x="234" y="64" width="176" height="168" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+<circle cx="322.0" cy="90" r="14" fill="#059669"/>
+<text x="322.0" y="95" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">2</text>
+<text x="322.0" y="126" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">Retrieval</text>
+<text x="322.0" y="152" text-anchor="middle" font-size="12.5" fill="#374151">Busca no banco</text>
+<text x="322.0" y="169" text-anchor="middle" font-size="12.5" fill="#374151">vetorial os 3 pedaços</text>
+<text x="322.0" y="186" text-anchor="middle" font-size="12.5" fill="#374151">mais parecidos</text>
+<line x1="416" y1="148.0" x2="430" y2="148.0" stroke="#059669" stroke-width="3"/><polygon points="438,148.0 428,142.0 428,154.0" fill="#059669"/>
+<rect x="444" y="64" width="176" height="168" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+<circle cx="532.0" cy="90" r="14" fill="#059669"/>
+<text x="532.0" y="95" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">3</text>
+<text x="532.0" y="126" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">Prompt</text>
+<text x="532.0" y="152" text-anchor="middle" font-size="12.5" fill="#374151">Entrega ao modelo só</text>
+<text x="532.0" y="169" text-anchor="middle" font-size="12.5" fill="#374151">esses pedaços, com as</text>
+<text x="532.0" y="186" text-anchor="middle" font-size="12.5" fill="#374151">regras</text>
+<line x1="626" y1="148.0" x2="640" y2="148.0" stroke="#059669" stroke-width="3"/><polygon points="648,148.0 638,142.0 638,154.0" fill="#059669"/>
+<rect x="654" y="64" width="176" height="168" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+<circle cx="742.0" cy="90" r="14" fill="#059669"/>
+<text x="742.0" y="95" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">4</text>
+<text x="742.0" y="126" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">LLM (Gemini)</text>
+<text x="742.0" y="152" text-anchor="middle" font-size="12.5" fill="#374151">Escreve a resposta</text>
+<text x="742.0" y="169" text-anchor="middle" font-size="12.5" fill="#374151">usando só os pedaços</text>
+<text x="742.0" y="186" text-anchor="middle" font-size="12.5" fill="#374151">recebidos</text>
+<line x1="836" y1="148.0" x2="850" y2="148.0" stroke="#059669" stroke-width="3"/><polygon points="858,148.0 848,142.0 848,154.0" fill="#059669"/>
+<rect x="864" y="64" width="176" height="168" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+<circle cx="952.0" cy="90" r="14" fill="#059669"/>
+<text x="952.0" y="95" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">5</text>
+<text x="952.0" y="126" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">Grounding</text>
+<text x="952.0" y="152" text-anchor="middle" font-size="12.5" fill="#374151">Mostra a fonte de cada</text>
+<text x="952.0" y="169" text-anchor="middle" font-size="12.5" fill="#374151">afirmação, para</text>
+<text x="952.0" y="186" text-anchor="middle" font-size="12.5" fill="#374151">conferir</text>
+</svg>
