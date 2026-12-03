@@ -47,7 +47,7 @@ src/ingest/         leitura, chunkers por tipo (lei: artigo; resumo: título; PD
 src/retrieval/      banco vetorial (sqlite-vec) e busca
 src/lc/             camada LangChain: retriever sobre o nosso banco + cadeia LCEL com citações
 src/agents/         roteador + agentes
-src/memory/         memória de conversa
+src/memory/         memória por aluno: store.py (SQLite), history.py (interface LangChain), personalize.py, session.py
 src/eval/           LLM-as-Judge: judge.py (notas 1–5 em JSON validado) e run_eval.py (relatório)
 src/api/            FastAPI
 src/llm_client.py   interface do LLM

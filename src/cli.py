@@ -5,6 +5,7 @@ python -m src.cli watch                          observa data/ e sincroniza a ca
 python -m src.cli ask "pergunta"                 responde citando as fontes (LangChain)
 python -m src.cli ask "pergunta" --subject X     só busca na matéria X (nome da pasta)
 python -m src.cli eval [--limit N] [--pause S]   roda o LLM-as-a-Judge em eval/questions.jsonl
+python -m src.cli chat [--user nome]             conversa com memória (lembra erros e estudos)
 """
 
 import argparse
@@ -36,6 +37,8 @@ def main() -> None:
     ev = sub.add_parser("eval", help="avalia o tutor com LLM-as-a-Judge")
     ev.add_argument("--limit", type=int, help="só as N primeiras perguntas (teste rápido)")
     ev.add_argument("--pause", type=float, default=2.0, help="segundos entre perguntas (cota)")
+    ch = sub.add_parser("chat", help="conversa com memória por aluno")
+    ch.add_argument("--user", default="aluno-demo", help="id do aluno (use nomes fictícios)")
     args = parser.parse_args()
 
     llm = GeminiClient()
@@ -60,6 +63,10 @@ def main() -> None:
         run_eval_command(llm, store, args.limit, args.pause)
         return
 
+    if args.command == "chat":
+        run_chat(llm, store, args.user)
+        return
+
     registry = Registry()
     try:
         sync_directory(DATA_DIR, llm, store, registry)  # alinha antes de qualquer coisa
@@ -67,6 +74,46 @@ def main() -> None:
             watch(DATA_DIR, lambda: sync_directory(DATA_DIR, llm, store, registry))
     finally:
         registry.close()
+
+
+CHAT_HELP = "Comandos: /errei <referência>, /acertei <referência>, /sair"
+
+
+def run_chat(llm: GeminiClient, store: VectorStore, user_id: str) -> None:
+    from src.lc.chain import ask as lc_ask
+    from src.lc.chain import tutor_chat
+    from src.lc.retriever import StudyRetriever
+    from src.memory.session import TutorSession
+    from src.memory.store import MemoryStore
+
+    retriever = StudyRetriever(store=store, embed_query=llm.embed_query)
+    chat, model = tutor_chat()
+    session = TutorSession(
+        MemoryStore(),
+        user_id,
+        lambda q, student: retry_on_quota(lambda: lc_ask(q, retriever, chat, student)),
+    )
+    print(f"Tutor ({model}) · aluno: {user_id}. {CHAT_HELP}")
+    hello = session.start()
+    if hello:
+        print(f"\nTutor: {hello}")
+    while True:
+        try:
+            line = input("\nVocê: ").strip()
+        except EOFError:  # fim da entrada (ex.: roteiro de demonstração)
+            break
+        if not line:
+            continue
+        if line == "/sair":
+            break
+        if line.startswith(("/errei ", "/acertei ")):
+            command, reference = line.split(" ", 1)
+            print("Tutor: " + session.record_result(reference.strip(), command == "/acertei"))
+            continue
+        result = session.ask(line)
+        print(f"Tutor: {result.answer}")
+        if result.citations:
+            print("Citações: " + ", ".join(c["reference"] for c in result.citations))
 
 
 def run_eval_command(llm: GeminiClient, store: VectorStore, limit: int | None, pause: float):

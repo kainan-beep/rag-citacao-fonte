@@ -70,7 +70,7 @@ Cada etapa termina com: código funcionando + testes + `scripts/check.ps1` verde
 - Notas 1–5: fidelidade, acerto, citação (JSON). Relatório com médias **por matéria** + 5 piores.
 - Conferir 5 notas à mão e registrar concordância.
 
-### Etapa 5 — Memória (`v0.5-memoria`)
+### Etapa 5 — Memória ✅ (`v0.5-memoria`)
 - Histórico recente + resumo de estudados/errados por usuário (fictício) e por matéria.
 - Ex.: "você errou crase ontem, quer revisar?"
 
@@ -107,3 +107,5 @@ Cada etapa termina com: código funcionando + testes + `scripts/check.ps1` verde
 | 2026-11-27 | 2 | Chroma trocado por sqlite-vec: 0 vulnerabilidades no pip-audit, sem ignores | |
 | 2026-12-03 | 3 | LangChain (retriever + LCEL), PDF por página, filtro por matéria, citações de várias fontes; comparação executável com a Indexing API | |
 | 2026-12-03 | 4 | Eval de 30 perguntas (juiz na Groq), Art. 5º dividido: citação 89% → 96%; concordância juiz × pessoa 75% em 8 respostas | Régua do juiz ambígua em 3 pontos |
+| 2026-12-03 | 4 | Calibrar o juiz fica para depois de juntar mais notas humanas (8 é pouco para separar calibração e teste) | |
+| 2026-12-03 | 5 | Memória por aluno (SQLite + interface do LangChain), saudação com erros em aberto, bloco <aluno> no prompt | Follow-up ("e o seguinte?") ainda não usa o histórico na busca |

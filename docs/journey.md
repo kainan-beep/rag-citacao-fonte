@@ -160,3 +160,25 @@ estava em volta do hash:
   régua (fidelidade de um "não sei", onde entra a falta de conteúdo, peso de uma citação com rótulo
   inventado), não de respostas boas julgadas como ruins. Ver [judge-agreement.md](judge-agreement.md).
 - **Lição:** um juiz automático é tão bom quanto a régua; discordar dele mostra onde ela está ambígua.
+
+## Etapa 5 — Memória de conversa (2026-12-03)
+
+- **O que fiz:** um `memory.db` (SQLite) por aluno, com duas tabelas: a conversa (pergunta e
+  resposta) e o registro de estudo (perguntou, errou, acertou, por referência). O histórico segue
+  a interface de memória do LangChain (`BaseChatMessageHistory`), guardado no nosso SQLite.
+- **Personalização sem LLM:** a saudação da sessão e o bloco `<aluno>` do prompt são montados por
+  regras simples (erros em aberto, mais estudados, últimas mensagens): de graça, testável e sem cota.
+- **Regra de segurança no prompt:** o bloco `<aluno>` serve para adaptar a explicação, **não é fonte**.
+  Só os trechos recuperados podem ser citados.
+- **Erro "em aberto":** errou e ainda não acertou depois. Se acertar, o erro sai da lista.
+- **Resultado real (tutor Qwen, dois processos separados):** sessão 1, pergunta sobre a casa à
+  noite e `/errei Art. 5º`; sessão 2 abre com "Da última vez você errou: Art. 5º. Quer revisar antes
+  de seguir?". Critério de pronto da etapa atingido, também coberto por teste.
+- **Decisões:** não usei o `SQLChatMessageHistory` pronto porque ele mora no `langchain-community`,
+  em descontinuação. Erros entram por comando (`/errei`) por enquanto; na etapa 6, o agente
+  corretor vai registrar sozinho.
+- **Limite conhecido:** a busca usa só a pergunta atual. "E o inciso seguinte?" não funciona, porque
+  a memória entra no prompt, não na busca. Reescrever a pergunta com o histórico custaria mais
+  uma chamada de LLM por pergunta.
+- **Testes:** 62 → 69 (histórico na interface do LangChain, janela de mensagens, isolamento entre
+  alunos, erro em aberto, sessão nova lembrando o erro, prompt com `<aluno>` antes dos trechos).
