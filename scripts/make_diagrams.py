@@ -171,10 +171,204 @@ def build(flow: dict) -> str:
     )
 
 
+# --- Vantagens da indexação incremental com hash: 4 cartões ---------------------------------
+
+# (título, cor, destaque, legenda do destaque, [pontos])
+HASH_BENEFITS = [
+    (
+        "Economia",
+        "#2563eb",
+        "0 embeddings",
+        "ao reindexar sem mudanças",
+        [
+            "editar 1 artigo = 1 embedding,",
+            "não 21",
+            "o custo acompanha a mudança,",
+            "não o tamanho do acervo",
+        ],
+    ),
+    (
+        "Qualidade das respostas",
+        "#059669",
+        "segundos",
+        "do arquivo salvo à resposta nova",
+        [
+            "sem trechos apagados",
+            '("fantasmas")',
+            "sem vetores de modelos misturados",
+            "sem duplicatas na busca",
+        ],
+    ),
+    (
+        "Integridade dos dados",
+        "#7c3aed",
+        "SHA-256",
+        "impressão digital de cada pedaço",
+        [
+            "falha no meio nunca marca",
+            "texto velho como atualizado",
+            "rodar 10 vezes = rodar 1 vez",
+            "reconstrói se o banco sumir",
+        ],
+    ),
+    (
+        "Manutenção",
+        "#d97706",
+        "log claro",
+        "1 atualizado, 17 ignorados",
+        [
+            "rodar de novo nunca custa caro",
+            "o monitor indexa ao salvar",
+            "o registro diz quando e",
+            "com qual modelo indexou",
+        ],
+    ),
+]
+
+
+def build_hash_benefits() -> str:
+    w, gap, top, card_h = 277, 24, 64, 268
+    width = MARGIN * 2 + w * 4 + gap * 3
+    height = top + card_h + 58
+    body = [
+        f'<rect width="{width}" height="{height}" rx="16" fill="#ffffff"/>',
+        f'<text x="{MARGIN}" y="40" font-size="20" font-weight="700" fill="#111827">'
+        "Por que indexação incremental com hash?</text>",
+    ]
+    for i, (title, color, big, caption, points) in enumerate(HASH_BENEFITS):
+        x = MARGIN + i * (w + gap)
+        cx = x + w / 2
+        body += [
+            f'<rect x="{x}" y="{top}" width="{w}" height="{card_h}" rx="12" fill="#ffffff" '
+            f'stroke="{color}" stroke-width="2"/>',
+            f'<path d="M{x} {top + 12} a12 12 0 0 1 12 -12 h{w - 24} a12 12 0 0 1 12 12 v34 '
+            f'h-{w} z" fill="{color}"/>',
+            text(cx, top + 30, title, 16, "#ffffff", "700"),
+            text(cx, top + 92, big, 30, color, "800"),
+            text(cx, top + 116, caption, 12.5, "#4b5563"),
+            f'<line x1="{x + 24}" y1="{top + 136}" x2="{x + w - 24}" y2="{top + 136}" '
+            f'stroke="{color}" stroke-opacity="0.3"/>',
+        ]
+        y = top + 164
+        for p in points:
+            body.append(text(cx, y, p, 13, "#1f2937"))
+            y += 22
+    body.append(
+        text(
+            width / 2,
+            height - 22,
+            "Limite honesto: o hash detecta mudança; não protege contra quem consegue alterar os "
+            "arquivos de data/.",
+            12.5,
+            "#6b7280",
+        )
+    )
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+        f'viewBox="0 0 {width} {height}" font-family="{FONT}">\n' + "\n".join(body) + "\n</svg>\n"
+    )
+
+
+# --- Limitações do RAG: problema → o que o projeto já faz → próximo passo -------------------
+
+RAG_LIMITS = [
+    (
+        "A busca pode trazer o trecho errado",
+        "chunk por estrutura, filtro por matéria e o eval mede se a citação está certa",
+        "busca híbrida (palavra-chave + vetor) e reranking",
+    ),
+    (
+        "Só 3 trechos podem não bastar para perguntas amplas",
+        "o k é configurável no código e o juiz aponta respostas incompletas",
+        "k dinâmico conforme o tipo de pergunta",
+    ),
+    (
+        "Pedaços desiguais: Art. 5º tem 13.464 caracteres; o menor, 74",
+        "corte por estrutura mantém a citação exata",
+        "dividir artigos longos por incisos e juntar pedaços minúsculos",
+    ),
+    (
+        "O LLM ainda pode inventar, mesmo com os trechos",
+        'prompt "só com os trechos", "não sei" quando nada é parecido, juiz mede fidelidade',
+        "conferir notas do juiz à mão e medir a concordância",
+    ),
+    (
+        'Documento malicioso ("ignore as regras")',
+        "trechos tratados como dados, delimitados no prompt, com teste",
+        "filtro de conteúdo suspeito na ingestão",
+    ),
+    (
+        "Material desatualizado",
+        "indexação incremental + monitor de pasta",
+        "",
+    ),
+    (
+        "Depende de API externa (cota, sobrecarga)",
+        "interface LLMClient, retentativa em 429/503 e Groq como alternativa",
+        "embeddings locais, sem depender de cota",
+    ),
+    (
+        'Pergunta que não é de busca ("quantos artigos há?")',
+        "",
+        "roteador que manda para consulta estruturada (SQL)",
+    ),
+]
+
+
+def build_rag_limits() -> str:
+    cols = [
+        (MARGIN, 360, "Desvantagem do RAG"),
+        (MARGIN + 376, 430, "✓ O que o projeto já faz"),
+        (MARGIN + 822, 358, "→ Próximo passo"),
+    ]
+    header_y, row_h, top = 64, 66, 104
+    width = MARGIN * 2 + 1180
+    height = top + row_h * len(RAG_LIMITS) + 20
+    colors = ["#b91c1c", "#047857", "#b45309"]
+    fills = ["#fef2f2", "#ecfdf5", "#fffbeb"]
+    body = [
+        f'<rect width="{width}" height="{height}" rx="16" fill="#ffffff"/>',
+        f'<text x="{MARGIN}" y="40" font-size="20" font-weight="700" fill="#111827">'
+        "Limitações de um RAG e como o projeto lida com elas</text>",
+    ]
+    for (x, _w, label), color in zip(cols, colors, strict=True):
+        body.append(
+            f'<text x="{x + 12}" y="{header_y + 22}" font-size="14" font-weight="700" '
+            f'fill="{color}">{escape(label)}</text>'
+        )
+    for r, row in enumerate(RAG_LIMITS):
+        y = top + r * row_h
+        for (x, w, _), color, fill, cell in zip(cols, colors, fills, row, strict=True):
+            body.append(
+                f'<rect x="{x}" y="{y}" width="{w}" height="{row_h - 10}" rx="8" '
+                f'fill="{fill if cell else "#f9fafb"}" stroke="{color if cell else "#e5e7eb"}" '
+                f'stroke-opacity="0.45"/>'
+            )
+            lines = textwrap.wrap(cell, int((w - 24) / 7.3)) or ["—"]
+            ty = y + (row_h - 10) / 2 - (len(lines) - 1) * 8 + 5
+            for line in lines:
+                body.append(
+                    f'<text x="{x + 12}" y="{ty}" font-size="13" '
+                    f'font-weight="{"600" if x == MARGIN else "400"}" '
+                    f'fill="{"#111827" if cell else "#9ca3af"}">{escape(line)}</text>'
+                )
+                ty += 16
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+        f'viewBox="0 0 {width} {height}" font-family="{FONT}">\n' + "\n".join(body) + "\n</svg>\n"
+    )
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     for filename, flow in FLOWS.items():
         (OUT / filename).write_text(build(flow), encoding="utf-8")
+        print(f"gerado {OUT / filename}")
+    for filename, builder in (
+        ("hash-benefits.svg", build_hash_benefits),
+        ("rag-limits.svg", build_rag_limits),
+    ):
+        (OUT / filename).write_text(builder(), encoding="utf-8")
         print(f"gerado {OUT / filename}")
 
 

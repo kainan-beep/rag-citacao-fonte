@@ -2,7 +2,7 @@
 
 > Tutor com IA para quem estuda para concurso: responde sobre o seu material de estudo, de qualquer matéria, sempre citando a fonte, e se atualiza sozinho quando o material muda.
 
-🚧 **Em construção** (etapa 4 de 7). Acompanhe a [jornada](docs/journey.md) e o [plano](docs/plan.md).
+🚧 **Em construção** (etapa 4 de 7: avaliação feita, falta a conferência humana do juiz). Acompanhe a [jornada](docs/journey.md) e o [plano](docs/plan.md).
 
 ## O problema
 Quem estuda para concurso acumula PDFs, leis, resumos e aulas de várias matérias, e perde tempo procurando onde está cada coisa. O material muda (leis são alteradas, resumos são reescritos). Um chatbot comum inventa a resposta e não diz de onde tirou.
@@ -66,11 +66,18 @@ Os três caminhos de dados (indexar, perguntar e avaliar), com um diagrama para 
 | Perguntas fora do material | "não sei" **sem chamar o LLM** |
 | Vulnerabilidades em dependências (`pip-audit`) | **0**, sem nenhum ignore (troquei o Chroma pelo sqlite-vec, ver [decisão 0003](docs/decisions/0003-chromadb-server-vulns.md)) |
 | Testes | **58**, rodam em ~2 s sem gastar API |
-| Avaliação LLM-as-a-Judge | ⏳ em andamento (limitada pela cota grátis do Gemini) |
+| Avaliação LLM-as-a-Judge (30 perguntas) | fidelidade **5,0** · acerto **4,53** · citação **4,53** (notas de 1 a 5; tutor Qwen e juiz gpt-oss na Groq, ver [decisão 0004](docs/decisions/0004-groq-for-eval.md) e o [relatório](docs/assets/eval-report.md)) |
+| Citação certa, medida sem LLM | **89%** · fora do material → "não sei" em **100%** |
+| Falhas encontradas pelo eval | **3** "não sei" indevidos, todos no Art. 5º (ver [limitações](docs/rag-limitations.md)) |
 
 ## Por que indexação incremental com hash?
 
 Cada pedaço do material ganha uma **impressão digital**: o SHA-256 do texto, junto com a data da redação e o modelo de embedding. Antes de processar, o sistema compara essa impressão com a da última vez. Se for igual, pula; se mudou, refaz só aquele pedaço; se sumiu, apaga.
+
+![Vantagens da indexação incremental com hash](docs/assets/hash-benefits.svg)
+
+<details>
+<summary><b>Detalhes de cada vantagem</b></summary>
 
 ### 💰 Economia
 O material de exemplo tem **21 pedaços**: 6 artigos da CF, 5 seções do resumo, 7 parágrafos da aula e 3 páginas do PDF.
@@ -105,6 +112,16 @@ O plano gratuito do Gemini tem limites por minuto e por dia, e um acervo grande 
 - **Pode rodar sem medo:** "indexar de novo" nunca custa caro nem estraga nada.
 - **Log que explica o que aconteceu:** `1 atualizados, 17 ignorados, 0 removidos` diz exatamente o que mudou.
 - **Monitor de pasta:** salvou o arquivo, está indexado. Ninguém precisa lembrar de rodar um comando.
+
+</details>
+
+## Limitações do RAG (e como lidar com elas)
+
+RAG não é mágica: troca "o modelo inventa" por "o modelo responde com o que a busca trouxer", e a busca também erra. Cada limitação abaixo tem o que **já está feito** (✓) e o **próximo passo** (→).
+
+![Limitações do RAG e como lidar com elas](docs/assets/rag-limits.svg)
+
+**Prova real:** na avaliação, as 3 falhas foram perguntas sobre o Art. 5º. A busca achou o artigo certo em 1º lugar, mas, por ele ter 13.464 caracteres, o vetor ficou "diluído" (distância 0,36 a 0,40) e passou do limite de 0,35. É a limitação nº 3 acontecendo. Detalhes em [docs/rag-limitations.md](docs/rag-limitations.md).
 
 ## Decisões técnicas
 

@@ -1,15 +1,16 @@
-"""Testes do juiz na Groq com respostas HTTP simuladas (MockTransport): sem rede, sem cota."""
+"""Testes do cliente da Groq (tutor e juiz) com respostas HTTP simuladas: sem rede, sem cota."""
 
 import json
 
 import httpx
 import pytest
+from langchain_core.prompts import ChatPromptTemplate
 
-from src.eval.groq_client import GroqError, GroqJudgeClient
+from src.groq_client import GroqClient, GroqError
 
 
-def client_with(handler) -> GroqJudgeClient:
-    return GroqJudgeClient("chave-falsa", "modelo-x", transport=httpx.MockTransport(handler))
+def client_with(handler) -> GroqClient:
+    return GroqClient("chave-falsa", "modelo-x", transport=httpx.MockTransport(handler))
 
 
 def ok(content: str) -> httpx.Response:
@@ -51,4 +52,17 @@ def test_other_http_errors_fail_loudly():
 
 def test_from_env_returns_none_without_key(monkeypatch):
     monkeypatch.delenv("GROQ_API_KEY", raising=False)
-    assert GroqJudgeClient.from_env() is None
+    assert GroqClient.from_env("GROQ_JUDGE_MODEL", "m") is None
+
+
+def test_tutor_mode_has_no_json_format_and_works_inside_a_langchain_chain():
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["body"] = json.loads(request.content)
+        return ok("resposta do tutor")
+
+    chain = ChatPromptTemplate.from_template("Pergunta: {q}") | client_with(handler).as_runnable()
+    assert chain.invoke({"q": "crase?"}) == "resposta do tutor"
+    assert "response_format" not in seen["body"]  # tutor responde texto livre
+    assert "Pergunta: crase?" in seen["body"]["messages"][0]["content"]

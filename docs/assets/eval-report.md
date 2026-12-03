@@ -1,48 +1,53 @@
 # Relatório de avaliação
 
-> ⚠️ **Teste rápido com 3 perguntas, não é o resultado da avaliação.** A rodada completa
-> (30 perguntas) foi interrompida pela cota diária gratuita do Gemini e será refeita.
-
-- Data: 2026-12-03 14:10 · modelo: `gemini-3.5-flash` · juiz: `gemini-3.5-flash`
-- Versão dos prompts (hash): `f1258a45` · perguntas: 3
+- Data: 2026-12-03 15:36 · modelo: `groq:qwen/qwen3.8-27b` · juiz: `groq:openai/gpt-oss-120b`
+- Versão dos prompts (hash): `f1258a45` · perguntas: 30
 
 ## Notas do juiz (1 a 5)
 
 | Matéria | Fidelidade | Acerto | Citação |
 |---|---|---|---|
-| **Geral** | **5.0** | **5.0** | **5.0** |
-| direito-constitucional | 5.0 | 5.0 | 5.0 |
+| **Geral** | **5.0** | **4.53** | **4.53** |
+| direito-constitucional | 5.0 | 3.73 | 3.91 |
+| fora-do-material | 5.0 | 5.0 | 5.0 |
+| informatica | 5.0 | 5.0 | 5.0 |
+| portugues | 5.0 | 5.0 | 5.0 |
+| raciocinio-logico | 5.0 | 5.0 | 4.33 |
 
 ## Métricas objetivas (sem LLM)
 
-- Referência esperada entre as citações: **100%**
-- Perguntas fora do material respondidas com "não sei": **0%**
-- "Não sei" indevido (a resposta estava no material): **0**
+- Referência esperada entre as citações: **89%**
+- Perguntas fora do material respondidas com "não sei": **100%**
+- "Não sei" indevido (a resposta estava no material): **3**
 
 ## 5 piores respostas
 
-### #1 — Quais são os fundamentos da República Federativa do Brasil?
-- Notas: fidelidade 5, acerto 5, citação 5
-- Esperado: `Art. 1º` · citado: ['Art. 1º', 'Art. 4º', 'Art. 3º']
-- Juiz: A resposta está totalmente fundamentada no texto recuperado, atende de forma completa ao gabarito e cita corretamente o Art. 1º.
-- Resposta: Os fundamentos da República Federativa do Brasil são:
+### #5 — A polícia pode entrar numa casa à noite com ordem judicial?
+- Notas: fidelidade 5, acerto 1, citação 1
+- Esperado: `Art. 5º` · citado: nada
+- Juiz: O tutor não afirma nada, mas erra a resposta e não cita a referência esperada.
+- Resposta: Não sei com base no material.
 
-I - A soberania;
-II - A cidadania;
-III - A dignidade da pessoa humana;
-IV - Os valores sociais do trabalho e da livre iniciativa;
-V - O pluralismo político.
+### #6 — O crime de racismo prescreve?
+- Notas: fidelidade 5, acerto 1, citação 1
+- Esperado: `Art. 5º` · citado: nada
+- Juiz: O tutor não afirma nada, mas erra ao não responder conforme o gabarito e não cita o Art. 5º esperado.
+- Resposta: Não sei com base no material.
 
-[Art. 1º — direito-constitucional/cf88-arts-1-6.txt]
+### #9 — Quem pode impetrar mandado de segurança coletivo?
+- Notas: fidelidade 5, acerto 1, citação 1
+- Esperado: `Art. 5º` · citado: nada
+- Juiz: O tutor não respondeu a pergunta, portanto tem fidelidade plena, mas erra em relação ao gabarito e não cita a referência esperada.
+- Resposta: Não sei com base no material.
 
 ### #2 — Quais são os Poderes da União?
-- Notas: fidelidade 5, acerto 5, citação 5
+- Notas: fidelidade 5, acerto 3, citação 5
 - Esperado: `Art. 2º` · citado: ['Art. 2º']
-- Juiz: A resposta do tutor é fiel ao trecho fornecido, totalmente correta em relação ao gabarito e cita adequadamente a referência esperada.
-- Resposta: Os Poderes da União são o Legislativo, o Executivo e o Judiciário, os quais são independentes e harmônicos entre si [Art. 2º — direito-constitucional/cf88-arts-1-6.txt].
+- Juiz: A resposta lista corretamente os três poderes citando o Art. 2º, mas omite a menção de que são independentes e harmônicos, tornando-a parcialmente correta.
+- Resposta: Os Poderes da União são o Legislativo, o Executivo e o Judiciário [Art. 2º — direito-constitucional/cf88-arts-1-6.txt].
 
-### #3 — Erradicar a pobreza é um objetivo fundamental da República?
-- Notas: fidelidade 5, acerto 5, citação 5
-- Esperado: `Art. 3º` · citado: ['Art. 3º', 'Art. 1º', 'Art. 6º']
-- Juiz: A resposta está totalmente de acordo com os trechos recuperados, atende ao gabarito e cita corretamente o Art. 3º.
-- Resposta: Sim, erradicar a pobreza é um dos objetivos fundamentais da República Federativa do Brasil [Art. 3º — direito-constitucional/cf88-arts-1-6.txt].
+### #25 — Quando a condicional 'se p, então q' é falsa?
+- Notas: fidelidade 5, acerto 5, citação 3
+- Esperado: `p. 1` · citado: ['p. 2', 'p. 3', 'p. 1']
+- Juiz: A resposta está totalmente apoiada nos trechos e correta, mas a citação não indica a referência exata p. 1.
+- Resposta: A condicional 'se p, então q' é falsa somente quando p é verdadeira (V) e q é falsa (F) [Conectivos lógicos — raciocinio-logico/apostila-logica.pdf].

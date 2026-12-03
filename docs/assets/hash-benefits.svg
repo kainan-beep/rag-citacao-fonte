@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1228" height="390" viewBox="0 0 1228 390" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="1228" height="390" rx="16" fill="#ffffff"/>
+<text x="24" y="40" font-size="20" font-weight="700" fill="#111827">Por que indexação incremental com hash?</text>
+<rect x="24" y="64" width="277" height="268" rx="12" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+<path d="M24 76 a12 12 0 0 1 12 -12 h253 a12 12 0 0 1 12 12 v34 h-277 z" fill="#2563eb"/>
+<text x="162.5" y="94" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">Economia</text>
+<text x="162.5" y="156" text-anchor="middle" font-size="30" font-weight="800" fill="#2563eb">0 embeddings</text>
+<text x="162.5" y="180" text-anchor="middle" font-size="12.5" font-weight="400" fill="#4b5563">ao reindexar sem mudanças</text>
+<line x1="48" y1="200" x2="277" y2="200" stroke="#2563eb" stroke-opacity="0.3"/>
+<text x="162.5" y="228" text-anchor="middle" font-size="13" font-weight="400" fill="#1f2937">editar 1 artigo = 1 embedding,</text>
+<text x="162.5" y="250" text-anchor="middle" font-size="13" font-weight="400" fill="#1f2937">não 21</text>
+<text x="162.5" y="272" text-anchor="middle" font-size="13" font-weight="400" fill="#1f2937">o custo acompanha a mudança,</text>
+<text x="162.5" y="294" text-anchor="middle" font-size="13" font-weight="400" fill="#1f2937">não o tamanho do acervo</text>
+<rect x="325" y="64" width="277" height="268" rx="12" fill="#ffffff" stroke="#059669" stroke-width="2"/>
+<path d="M325 76 a12 12 0 0 1 12 -12 h253 a12 12 0 0 1 12 12 v34 h-277 z" fill="#059669"/>
+<text x="463.5" y="94" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">Qualidade das respostas</text>
+<text x="463.5" y="156" text-anchor="middle" font-size="30" font-weight="800" fill="#059669">segundos</text>
+<text x="463.5" y="180" text-anchor="middle" font-size="12.5" font-weight="400" fill="#4b5563">do arquivo salvo à resposta nova</text>
+<line x1="349" y1="200" x2="578" y2="200" stroke="#059669" stroke-opacity="0.3"/>
+<text x="463.5" y="228" text-anchor="middle" font-size="13" font-weight="400" fill="#1f2937">sem trechos apagados</text>
+<text x="463.5" y="250" text-anchor="middle" font-size="13" font-weight="400" fill="#1f2937">("fantasmas")</text>
+<text x="463.5" y="272" text-anchor="middle" font-size="13" font-weight="400" fill="#1f2937">sem vetores de modelos misturados</text>
+<text x="463.5" y="294" text-anchor="middle" font-size="13" font-weight="400" fill="#1f2937">sem duplicatas na busca</text>
+<rect x="626" y="64" width="277" height="268" rx="12" fill="#ffffff" stroke="#7c3aed" stroke-width="2"/>
+<path d="M626 76 a12 12 0 0 1 12 -12 h253 a12 12 0 0 1 12 12 v34 h-277 z" fill="#7c3aed"/>
+<text x="764.5" y="94" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">Integridade dos dados</text>
+<text x="764.5" y="156" text-anchor="middle" font-size="30" font-weight="800" fill="#7c3aed">SHA-256</text>
+<text x="764.5" y="180" text-anchor="middle" font-size="12.5" font-weight="400" fill="#4b5563">impressão digital de cada pedaço</text>
+<line x1="650" y1="200" x2="879" y2="200" stroke="#7c3aed" stroke-opacity="0.3"/>
+<text x="764.5" y="228" text-anchor="middle" font-size="13" font-weight="400" fill="#1f2937">falha no meio nunca marca</text>
+<text x="764.5" y="250" text-anchor="middle" font-size="13" font-weight="400" fill="#1f2937">texto velho como atualizado</text>
+<text x="764.5" y="272" text-anchor="middle" font-size="13" font-weight="400" fill="#1f2937">rodar 10 vezes = rodar 1 vez</text>
+<text x="764.5" y="294" text-anchor="middle" font-size="13" font-weight="400" fill="#1f2937">reconstrói se o banco sumir</text>
+<rect x="927" y="64" width="277" height="268" rx="12" fill="#ffffff" stroke="#d97706" stroke-width="2"/>
+<path d="M927 76 a12 12 0 0 1 12 -12 h253 a12 12 0 0 1 12 12 v34 h-277 z" fill="#d97706"/>
+<text x="1065.5" y="94" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">Manutenção</text>
+<text x="1065.5" y="156" text-anchor="middle" font-size="30" font-weight="800" fill="#d97706">log claro</text>
+<text x="1065.5" y="180" text-anchor="middle" font-size="12.5" font-weight="400" fill="#4b5563">1 atualizado, 17 ignorados</text>
+<line x1="951" y1="200" x2="1180" y2="200" stroke="#d97706" stroke-opacity="0.3"/>
+<text x="1065.5" y="228" text-anchor="middle" font-size="13" font-weight="400" fill="#1f2937">rodar de novo nunca custa caro</text>
+<text x="1065.5" y="250" text-anchor="middle" font-size="13" font-weight="400" fill="#1f2937">o monitor indexa ao salvar</text>
+<text x="1065.5" y="272" text-anchor="middle" font-size="13" font-weight="400" fill="#1f2937">o registro diz quando e</text>
+<text x="1065.5" y="294" text-anchor="middle" font-size="13" font-weight="400" fill="#1f2937">com qual modelo indexou</text>
+<text x="614.0" y="368" text-anchor="middle" font-size="12.5" font-weight="400" fill="#6b7280">Limite honesto: o hash detecta mudança; não protege contra quem consegue alterar os arquivos de data/.</text>
+</svg>

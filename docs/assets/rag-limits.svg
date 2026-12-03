@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1228" height="652" viewBox="0 0 1228 652" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="1228" height="652" rx="16" fill="#ffffff"/>
+<text x="24" y="40" font-size="20" font-weight="700" fill="#111827">Limitações de um RAG e como o projeto lida com elas</text>
+<text x="36" y="86" font-size="14" font-weight="700" fill="#b91c1c">Desvantagem do RAG</text>
+<text x="412" y="86" font-size="14" font-weight="700" fill="#047857">✓ O que o projeto já faz</text>
+<text x="858" y="86" font-size="14" font-weight="700" fill="#b45309">→ Próximo passo</text>
+<rect x="24" y="104" width="360" height="56" rx="8" fill="#fef2f2" stroke="#b91c1c" stroke-opacity="0.45"/>
+<text x="36" y="137.0" font-size="13" font-weight="600" fill="#111827">A busca pode trazer o trecho errado</text>
+<rect x="400" y="104" width="430" height="56" rx="8" fill="#ecfdf5" stroke="#047857" stroke-opacity="0.45"/>
+<text x="412" y="129.0" font-size="13" font-weight="400" fill="#111827">chunk por estrutura, filtro por matéria e o eval mede</text>
+<text x="412" y="145.0" font-size="13" font-weight="400" fill="#111827">se a citação está certa</text>
+<rect x="846" y="104" width="358" height="56" rx="8" fill="#fffbeb" stroke="#b45309" stroke-opacity="0.45"/>
+<text x="858" y="129.0" font-size="13" font-weight="400" fill="#111827">busca híbrida (palavra-chave + vetor) e</text>
+<text x="858" y="145.0" font-size="13" font-weight="400" fill="#111827">reranking</text>
+<rect x="24" y="170" width="360" height="56" rx="8" fill="#fef2f2" stroke="#b91c1c" stroke-opacity="0.45"/>
+<text x="36" y="195.0" font-size="13" font-weight="600" fill="#111827">Só 3 trechos podem não bastar para perguntas</text>
+<text x="36" y="211.0" font-size="13" font-weight="600" fill="#111827">amplas</text>
+<rect x="400" y="170" width="430" height="56" rx="8" fill="#ecfdf5" stroke="#047857" stroke-opacity="0.45"/>
+<text x="412" y="195.0" font-size="13" font-weight="400" fill="#111827">o k é configurável no código e o juiz aponta respostas</text>
+<text x="412" y="211.0" font-size="13" font-weight="400" fill="#111827">incompletas</text>
+<rect x="846" y="170" width="358" height="56" rx="8" fill="#fffbeb" stroke="#b45309" stroke-opacity="0.45"/>
+<text x="858" y="203.0" font-size="13" font-weight="400" fill="#111827">k dinâmico conforme o tipo de pergunta</text>
+<rect x="24" y="236" width="360" height="56" rx="8" fill="#fef2f2" stroke="#b91c1c" stroke-opacity="0.45"/>
+<text x="36" y="261.0" font-size="13" font-weight="600" fill="#111827">Pedaços desiguais: Art. 5º tem 13.464</text>
+<text x="36" y="277.0" font-size="13" font-weight="600" fill="#111827">caracteres; o menor, 74</text>
+<rect x="400" y="236" width="430" height="56" rx="8" fill="#ecfdf5" stroke="#047857" stroke-opacity="0.45"/>
+<text x="412" y="269.0" font-size="13" font-weight="400" fill="#111827">corte por estrutura mantém a citação exata</text>
+<rect x="846" y="236" width="358" height="56" rx="8" fill="#fffbeb" stroke="#b45309" stroke-opacity="0.45"/>
+<text x="858" y="261.0" font-size="13" font-weight="400" fill="#111827">dividir artigos longos por incisos e juntar</text>
+<text x="858" y="277.0" font-size="13" font-weight="400" fill="#111827">pedaços minúsculos</text>
+<rect x="24" y="302" width="360" height="56" rx="8" fill="#fef2f2" stroke="#b91c1c" stroke-opacity="0.45"/>
+<text x="36" y="327.0" font-size="13" font-weight="600" fill="#111827">O LLM ainda pode inventar, mesmo com os</text>
+<text x="36" y="343.0" font-size="13" font-weight="600" fill="#111827">trechos</text>
+<rect x="400" y="302" width="430" height="56" rx="8" fill="#ecfdf5" stroke="#047857" stroke-opacity="0.45"/>
+<text x="412" y="327.0" font-size="13" font-weight="400" fill="#111827">prompt "só com os trechos", "não sei" quando nada é</text>
+<text x="412" y="343.0" font-size="13" font-weight="400" fill="#111827">parecido, juiz mede fidelidade</text>
+<rect x="846" y="302" width="358" height="56" rx="8" fill="#fffbeb" stroke="#b45309" stroke-opacity="0.45"/>
+<text x="858" y="327.0" font-size="13" font-weight="400" fill="#111827">conferir notas do juiz à mão e medir a</text>
+<text x="858" y="343.0" font-size="13" font-weight="400" fill="#111827">concordância</text>
+<rect x="24" y="368" width="360" height="56" rx="8" fill="#fef2f2" stroke="#b91c1c" stroke-opacity="0.45"/>
+<text x="36" y="401.0" font-size="13" font-weight="600" fill="#111827">Documento malicioso ("ignore as regras")</text>
+<rect x="400" y="368" width="430" height="56" rx="8" fill="#ecfdf5" stroke="#047857" stroke-opacity="0.45"/>
+<text x="412" y="393.0" font-size="13" font-weight="400" fill="#111827">trechos tratados como dados, delimitados no prompt, com</text>
+<text x="412" y="409.0" font-size="13" font-weight="400" fill="#111827">teste</text>
+<rect x="846" y="368" width="358" height="56" rx="8" fill="#fffbeb" stroke="#b45309" stroke-opacity="0.45"/>
+<text x="858" y="401.0" font-size="13" font-weight="400" fill="#111827">filtro de conteúdo suspeito na ingestão</text>
+<rect x="24" y="434" width="360" height="56" rx="8" fill="#fef2f2" stroke="#b91c1c" stroke-opacity="0.45"/>
+<text x="36" y="467.0" font-size="13" font-weight="600" fill="#111827">Material desatualizado</text>
+<rect x="400" y="434" width="430" height="56" rx="8" fill="#ecfdf5" stroke="#047857" stroke-opacity="0.45"/>
+<text x="412" y="467.0" font-size="13" font-weight="400" fill="#111827">indexação incremental + monitor de pasta</text>
+<rect x="846" y="434" width="358" height="56" rx="8" fill="#f9fafb" stroke="#e5e7eb" stroke-opacity="0.45"/>
+<text x="858" y="467.0" font-size="13" font-weight="400" fill="#9ca3af">—</text>
+<rect x="24" y="500" width="360" height="56" rx="8" fill="#fef2f2" stroke="#b91c1c" stroke-opacity="0.45"/>
+<text x="36" y="533.0" font-size="13" font-weight="600" fill="#111827">Depende de API externa (cota, sobrecarga)</text>
+<rect x="400" y="500" width="430" height="56" rx="8" fill="#ecfdf5" stroke="#047857" stroke-opacity="0.45"/>
+<text x="412" y="525.0" font-size="13" font-weight="400" fill="#111827">interface LLMClient, retentativa em 429/503 e Groq como</text>
+<text x="412" y="541.0" font-size="13" font-weight="400" fill="#111827">alternativa</text>
+<rect x="846" y="500" width="358" height="56" rx="8" fill="#fffbeb" stroke="#b45309" stroke-opacity="0.45"/>
+<text x="858" y="533.0" font-size="13" font-weight="400" fill="#111827">embeddings locais, sem depender de cota</text>
+<rect x="24" y="566" width="360" height="56" rx="8" fill="#fef2f2" stroke="#b91c1c" stroke-opacity="0.45"/>
+<text x="36" y="591.0" font-size="13" font-weight="600" fill="#111827">Pergunta que não é de busca ("quantos artigos</text>
+<text x="36" y="607.0" font-size="13" font-weight="600" fill="#111827">há?")</text>
+<rect x="400" y="566" width="430" height="56" rx="8" fill="#f9fafb" stroke="#e5e7eb" stroke-opacity="0.45"/>
+<text x="412" y="599.0" font-size="13" font-weight="400" fill="#9ca3af">—</text>
+<rect x="846" y="566" width="358" height="56" rx="8" fill="#fffbeb" stroke="#b45309" stroke-opacity="0.45"/>
+<text x="858" y="591.0" font-size="13" font-weight="400" fill="#111827">roteador que manda para consulta estruturada</text>
+<text x="858" y="607.0" font-size="13" font-weight="400" fill="#111827">(SQL)</text>
+</svg>

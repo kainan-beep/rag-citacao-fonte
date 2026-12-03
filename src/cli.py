@@ -43,11 +43,11 @@ def main() -> None:
 
     if args.command == "ask":
         from src.lc.chain import ask as lc_ask
-        from src.lc.chain import gemini_chat
+        from src.lc.chain import tutor_chat
         from src.lc.retriever import StudyRetriever
 
         retriever = StudyRetriever(store=store, embed_query=llm.embed_query, subject=args.subject)
-        chat = gemini_chat()
+        chat, _ = tutor_chat()
         # mesma retentativa do eval: espera em 429 (cota por minuto) e 503 (sobrecarga)
         result = retry_on_quota(lambda: lc_ask(args.question, retriever, chat))
         print(result.answer)
@@ -82,7 +82,7 @@ def run_eval_command(llm: GeminiClient, store: VectorStore, limit: int | None, p
         save,
         summarize,
     )
-    from src.lc.chain import PROMPT_PATH, gemini_chat
+    from src.lc.chain import PROMPT_PATH, tutor_chat
     from src.lc.chain import ask as lc_ask
     from src.lc.retriever import StudyRetriever
 
@@ -92,18 +92,18 @@ def run_eval_command(llm: GeminiClient, store: VectorStore, limit: int | None, p
     if checkpoint.exists():
         print(f"Retomando de {checkpoint} (apague o arquivo para recomeçar do zero)")
     retriever = StudyRetriever(store=store, embed_query=llm.embed_query)
-    chat = gemini_chat()
+    chat, tutor_model = tutor_chat()
 
     # juiz: Groq (outra família de modelo, mais cota) se houver chave; senão, o Gemini
-    from src.eval.groq_client import GroqJudgeClient
+    from src.groq_client import GroqClient
 
-    groq = GroqJudgeClient.from_env()
+    groq = GroqClient.from_env("GROQ_JUDGE_MODEL", "openai/gpt-oss-120b")
     if groq:
         judge_generate, judge_model = groq.generate_json, f"groq:{groq.model}"
     else:
         judge_generate = llm.generate_json
         judge_model = os.environ.get("GEMINI_JUDGE_MODEL", llm.chat_model)
-    print(f"Tutor: {llm.chat_model} · Juiz: {judge_model}")
+    print(f"Tutor: {tutor_model} · Juiz: {judge_model}")
     rows = evaluate(
         items,
         # a cadeia do LangChain também pode receber 429/503: mesma retentativa
@@ -117,7 +117,7 @@ def run_eval_command(llm: GeminiClient, store: VectorStore, limit: int | None, p
     summary = summarize(rows)
     meta = {
         "date": datetime.now().strftime("%Y-%m-%d %H:%M"),
-        "chat_model": llm.chat_model,
+        "chat_model": tutor_model,
         "judge_model": judge_model,
         "prompts_hash": file_fingerprint(PROMPT_PATH, JUDGE_PROMPT),
     }

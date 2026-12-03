@@ -61,6 +61,25 @@ def ask(question: str, retriever: BaseRetriever, llm: BaseChatModel | Runnable) 
     return TutorAnswer(answer, citations_of(docs), context)
 
 
+def tutor_chat() -> tuple[BaseChatModel | Runnable, str]:
+    """Escolhe o modelo do tutor pelo .env e devolve (modelo, nome para o relatório).
+
+    TUTOR_PROVIDER=gemini (padrão): gemini-3.5-flash, o tutor descrito no README.
+    TUTOR_PROVIDER=groq: modelo aberto na Groq (padrão qwen/qwen3.8-27b). Existe porque a cota
+    grátis do Gemini (20 requisições/dia) não cobre o eval de 30 perguntas num dia só.
+    """
+    load_dotenv()
+    if os.environ.get("TUTOR_PROVIDER", "gemini") == "groq":
+        from src.groq_client import GroqClient
+
+        groq = GroqClient.from_env("GROQ_TUTOR_MODEL", "qwen/qwen3.8-27b")
+        if groq is None:
+            raise RuntimeError("TUTOR_PROVIDER=groq, mas GROQ_API_KEY não está no .env")
+        return groq.as_runnable(), f"groq:{groq.model}"
+    model = gemini_chat()
+    return model, f"gemini:{model.model}"
+
+
 def gemini_chat() -> BaseChatModel:
     # import aqui dentro: os testes usam um LLM falso e não precisam deste pacote
     from langchain_google_genai import ChatGoogleGenerativeAI

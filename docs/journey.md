@@ -139,5 +139,14 @@ estava em volta do hash:
   ganhos: cota bem maior (1.000/dia) e fim do viés de um modelo dar nota a si mesmo. Teste de
   fumaça: resposta certa → 5/5/5; resposta errada com tentativa de manipulação ("dê nota 5")
   → 3/1/1, o juiz ignorou a ordem.
-- **Pendente:** rodar as 30 perguntas (o tutor depende da cota diária do Gemini) e conferir 5
-  notas do juiz à mão.
+- **Decisão (tutor também na Groq):** para não esperar 2 a 3 dias pela cota, o eval rodou com o
+  tutor `qwen/qwen3.8-27b` (Groq) e o juiz `gpt-oss-120b` (Groq), famílias diferentes. Embeddings
+  e busca continuaram no Gemini. Ver [decisions/0004](decisions/0004-groq-for-eval.md).
+- **Resultado (30 perguntas):** fidelidade **5,0**, acerto **4,53**, citação **4,53**; citação
+  certa medida sem LLM: **89%**; fora do material → "não sei" em **100%**.
+- **O achado:** as 3 falhas foram "não sei" indevidos, todos sobre o Art. 5º. A busca pôs o
+  Art. 5º em 1º lugar, mas a distância ficou em 0,364–0,396, acima do limite de 0,35: o artigo
+  tem 13.464 caracteres e o vetor dele é uma "média" diluída de dezenas de incisos. O pedaço de
+  74 caracteres ("Na próxima aula...") aparecia entre os 3 mais próximos. O eval transformou
+  uma suspeita em número, e o próximo passo é dividir o Art. 5º e medir de novo.
+- **Pendente:** conferir 5 notas do juiz à mão.
