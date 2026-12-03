@@ -38,16 +38,29 @@ O sistema faz duas coisas, em dois momentos diferentes:
 
 ```mermaid
 flowchart LR
-    subgraph P["① PREPARAR — quando o material muda"]
+    subgraph P["① INDEXAÇÃO — preparar o material quando ele muda"]
         direction LR
-        P1["📄 Material<br/>lei, resumo, aula, PDF"] --> P2["✂️ Corta em pedaços<br/>por artigo ou seção"] --> P3["🔢 Transforma em vetor<br/>só o que mudou"] --> DB[("🗄️ Banco<br/>vetorial")]
+        P1["📄 Ingestão<br/>lê lei, resumo,<br/>aula e PDF"] --> P2["✂️ Chunking<br/>corta em pedaços<br/>por artigo ou seção"] --> P3["🔁 Indexação incremental<br/>compara o hash e só<br/>reprocessa o que mudou"] --> P4["🔢 Embedding<br/>transforma o texto em<br/>números de significado"] --> DB[("🗄️ Banco vetorial<br/>guarda os números")]
     end
-    subgraph R["② RESPONDER — quando o aluno pergunta"]
+    subgraph R["② RAG — responder quando o aluno pergunta"]
         direction LR
-        R1["❓ Pergunta"] --> R2["🔎 Busca os 3 pedaços<br/>mais parecidos"] --> R3["🤖 Gemini responde<br/>só com esses pedaços"] --> R4["✅ Resposta<br/>+ citação"]
+        R1["❓ Query<br/>a pergunta também<br/>vira números"] --> R2["🔎 Retrieval<br/>busca os 3 pedaços<br/>mais parecidos"] --> R3["🧩 Prompt<br/>entrega só esses pedaços<br/>com as regras"] --> R4["🤖 LLM / Gemini<br/>responde usando<br/>só os pedaços"] --> R5["✅ Grounding<br/>resposta com citação<br/>da fonte"]
     end
-    DB -. "consulta" .-> R2
+    DB -. "similaridade" .-> R2
 ```
+
+| Etapa | Termo técnico | O que faz, em linguagem simples | Onde está no código |
+|---|---|---|---|
+| ① | **Ingestão** | Lê os arquivos de cada matéria, seja texto ou PDF | [`ingest/loader.py`](src/ingest/loader.py) |
+| ① | **Chunking** | Corta o material em pedaços que fazem sentido sozinhos: um artigo, uma seção, uma página | [`ingest/chunkers.py`](src/ingest/chunkers.py) |
+| ① | **Indexação incremental** | Tira uma "impressão digital" (hash SHA-256) de cada pedaço; se for igual à da última vez, pula | [`ingest/incremental.py`](src/ingest/incremental.py) |
+| ① | **Embedding** | Transforma o texto numa lista de números; textos com significado parecido viram números parecidos | [`llm_client.py`](src/llm_client.py) |
+| ① | **Banco vetorial** | Guarda esses números e sabe achar rápido os mais parecidos com outros | [`retrieval/store.py`](src/retrieval/store.py) |
+| ② | **Query embedding** | A pergunta passa pelo mesmo processo e vira números também | [`lc/retriever.py`](src/lc/retriever.py) |
+| ② | **Retrieval** (busca por similaridade) | Acha os 3 pedaços mais próximos da pergunta; se nenhum estiver perto, responde "não sei" | [`lc/retriever.py`](src/lc/retriever.py) |
+| ② | **Prompt** | Monta a mensagem para o modelo: as regras, os pedaços (como dados, não como ordens) e a pergunta | [`prompts/answer.md`](prompts/answer.md) |
+| ② | **LLM** | O Gemini escreve a resposta usando só os pedaços que recebeu | [`lc/chain.py`](src/lc/chain.py) |
+| ② | **Grounding** (citação) | Cada afirmação vem com a fonte, então dá para conferir no material original | [`lc/chain.py`](src/lc/chain.py) |
 
 Os três caminhos de dados (indexar, perguntar e avaliar), com um diagrama para cada um, estão em **[docs/architecture.md](docs/architecture.md)**.
 
