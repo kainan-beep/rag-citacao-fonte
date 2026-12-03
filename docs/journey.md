@@ -149,4 +149,10 @@ estava em volta do hash:
   tem 13.464 caracteres e o vetor dele é uma "média" diluída de dezenas de incisos. O pedaço de
   74 caracteres ("Na próxima aula...") aparecia entre os 3 mais próximos. O eval transformou
   uma suspeita em número, e o próximo passo é dividir o Art. 5º e medir de novo.
+- **A correção:** artigos acima de 2.000 caracteres viraram grupos de incisos (com o caput em cada
+  parte) e o parágrafo de 74 caracteres foi juntado ao anterior. A indexação incremental fez a
+  troca sozinha: "9 inseridos, 1 atualizado, 18 ignorados, 2 removidos".
+- **Antes → depois (mesmas 30 perguntas, mesmo limite):** acerto 4,53 → **4,80**, citação
+  4,53 → **4,80**, citação certa sem LLM 89% → **96%**, "não sei" indevido 3 → **1**.
+  Não mexi no limite de 0,35 para a última pergunta passar: seria ajustar o sistema para a prova.
 - **Pendente:** conferir 5 notas do juiz à mão.

@@ -35,10 +35,13 @@ def make_ids_unique(chunks: list[Chunk]) -> list[Chunk]:
     seen: dict[str, int] = {}
     result = []
     for chunk in chunks:
-        ref = chunk.metadata["reference"]
-        seen[ref] = seen.get(ref, 0) + 1
-        if seen[ref] > 1:
-            chunk = Chunk(chunk.text, {**chunk.metadata, "reference": f"{ref} ({seen[ref]})"})
+        # conta pelo ID completo: partes do mesmo artigo ("Art. 5º::incisos I a XI") são
+        # pedaços diferentes de propósito e não podem ser renomeadas
+        key = chunk.id
+        seen[key] = seen.get(key, 0) + 1
+        if seen[key] > 1:
+            ref = chunk.metadata["reference"]
+            chunk = Chunk(chunk.text, {**chunk.metadata, "reference": f"{ref} ({seen[key]})"})
         result.append(chunk)
     return result
 

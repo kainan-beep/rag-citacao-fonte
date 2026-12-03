@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from pathlib import Path
 
+from src.ingest.chunkers import display_reference
 from src.llm_client import LLMClient
 from src.retrieval.store import SearchResult, VectorStore
 
@@ -22,7 +23,8 @@ class Answer:
 def format_context(results: list[SearchResult]) -> str:
     # cada trecho vai com sua referência, para o LLM saber o que citar
     return "\n\n".join(
-        f'<trecho referencia="{r.metadata["reference"]}" arquivo="{r.metadata["source"]}">\n'
+        f'<trecho referencia="{display_reference(r.metadata)}" '
+        f'arquivo="{r.metadata["source"]}">\n'
         f"{r.text}\n</trecho>"
         for r in results
     )

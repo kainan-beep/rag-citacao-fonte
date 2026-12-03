@@ -16,6 +16,7 @@ from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.retrievers import BaseRetriever
 from langchain_core.runnables import Runnable
 
+from src.ingest.chunkers import display_reference
 from src.rag import NOT_FOUND
 
 PROMPT_PATH = Path(__file__).parent.parent.parent / "prompts" / "answer.md"
@@ -30,7 +31,8 @@ class TutorAnswer:
 
 def format_docs(docs: list[Document]) -> str:
     return "\n\n".join(
-        f'<trecho referencia="{d.metadata["reference"]}" arquivo="{d.metadata["source"]}">\n'
+        f'<trecho referencia="{display_reference(d.metadata)}" '
+        f'arquivo="{d.metadata["source"]}">\n'
         f"{d.page_content}\n</trecho>"
         for d in docs
     )

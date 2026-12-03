@@ -33,8 +33,15 @@ e o menor pedaço tem **74 caracteres** ("Na próxima aula a gente faz exercíci
   o Art. 5º (casa à noite, racismo, mandado de segurança coletivo). Em todas, a busca pôs o
   Art. 5º em **1º lugar**, mas com distância **0,364 a 0,396**, acima do limite de 0,35. E o
   pedaço de 74 caracteres apareceu entre os 3 mais próximos em quase todas essas buscas.
-- → Dividir artigos longos por grupos de incisos (`Art. 5º, I a XX`), medir os tokens de cada
-  pedaço e juntar ou descartar pedaços minúsculos.
+- ✓ **Corrigido (2026-12-03):** artigos com mais de 2.000 caracteres são divididos em grupos de
+  incisos, e cada parte leva o caput junto; a referência citada continua "Art. 5º", com o trecho
+  ao lado ("Art. 5º, incisos XLIII a LII"). Parágrafos de aula com menos de 150 caracteres são
+  juntados ao anterior. Os limites vieram dos dados: fora o Art. 5º, o maior pedaço tinha 1.026.
+- **Antes e depois (mesmas 30 perguntas, mesmo limite de 0,35):** citação certa 89% → **96%**,
+  acerto 4,53 → **4,80**, "não sei" indevidos 3 → **1**.
+- → A pergunta "a polícia pode entrar numa casa à noite com ordem judicial?" ainda fica a
+  0,377. Próximo passo: medir os tokens de cada pedaço e testar grupos menores, conferindo que
+  o ganho não é só nesta pergunta.
 
 ## 4. O LLM ainda pode inventar
 Mesmo com os trechos certos, o modelo pode completar com conhecimento próprio.

@@ -9,7 +9,7 @@ Quem estuda para concurso acumula PDFs, leis, resumos e aulas de várias matéri
 
 ## A solução
 - **RAG com citação obrigatória:** o prompt exige que a resposta cite a fonte (artigo, seção, parágrafo ou página), e toda resposta vem com a lista dos trechos usados. Se nenhum trecho do material é parecido com a pergunta, responde "não sei" sem nem chamar o LLM.
-- **Indexação incremental com hash:** só reprocessa o que mudou. Editou um artigo? 1 embedding, não 21.
+- **Indexação incremental com hash:** só reprocessa o que mudou. Editou uma seção? 1 embedding, não 28 (o material inteiro).
 - **Avaliação com LLM-as-a-Judge:** 30 perguntas com gabarito, notas por matéria e uma métrica objetiva que não depende de LLM.
 
 ## Exemplo real
@@ -61,14 +61,14 @@ Os três caminhos de dados (indexar, perguntar e avaliar), com um diagrama para 
 
 | O quê | Número |
 |---|---|
-| Reindexar sem mudanças | **0 chamadas de embedding** (21 trechos ignorados) |
+| Reindexar sem mudanças | **0 chamadas de embedding** (28 pedaços ignorados) |
 | Editar 1 seção com o monitor ligado | **1 atualizado, 17 ignorados** (medido quando o material tinha 18 trechos, antes do PDF), e a próxima pergunta já usa o texto novo |
 | Perguntas fora do material | "não sei" **sem chamar o LLM** |
 | Vulnerabilidades em dependências (`pip-audit`) | **0**, sem nenhum ignore (troquei o Chroma pelo sqlite-vec, ver [decisão 0003](docs/decisions/0003-chromadb-server-vulns.md)) |
-| Testes | **58**, rodam em ~2 s sem gastar API |
-| Avaliação LLM-as-a-Judge (30 perguntas) | fidelidade **5,0** · acerto **4,53** · citação **4,53** (notas de 1 a 5; tutor Qwen e juiz gpt-oss na Groq, ver [decisão 0004](docs/decisions/0004-groq-for-eval.md) e o [relatório](docs/assets/eval-report.md)) |
-| Citação certa, medida sem LLM | **89%** · fora do material → "não sei" em **100%** |
-| Falhas encontradas pelo eval | **3** "não sei" indevidos, todos no Art. 5º (ver [limitações](docs/rag-limitations.md)) |
+| Testes | **62**, rodam em ~2 s sem gastar API |
+| Avaliação LLM-as-a-Judge (30 perguntas) | acerto **4,53 → 4,80** · citação **4,53 → 4,80** · fidelidade **5,0** (notas de 1 a 5; tutor Qwen e juiz gpt-oss na Groq, ver [decisão 0004](docs/decisions/0004-groq-for-eval.md)) |
+| Citação certa, medida sem LLM | **89% → 96%** · fora do material → "não sei" em **100%** |
+| "Não sei" indevido | **3 → 1** depois de dividir o Art. 5º (ver [limitações](docs/rag-limitations.md)) |
 
 ## Por que indexação incremental com hash?
 
@@ -80,12 +80,12 @@ Cada pedaço do material ganha uma **impressão digital**: o SHA-256 do texto, j
 <summary><b>Detalhes de cada vantagem</b></summary>
 
 ### 💰 Economia
-O material de exemplo tem **21 pedaços**: 6 artigos da CF, 5 seções do resumo, 7 parágrafos da aula e 3 páginas do PDF.
+O material de exemplo tem **28 pedaços**: 14 da lei (Arts. 1º a 4º e 6º inteiros, mais o Art. 5º dividido em 9 partes), 5 seções do resumo, 6 parágrafos da aula e 3 páginas do PDF.
 
 | Sem hash (reindexa tudo) | Com hash (só o que mudou) |
 |---|---|
-| Editou 1 artigo → 21 embeddings | Editou 1 artigo → **1 embedding** |
-| Rodar de novo sem mudanças → 21 embeddings (4 requisições) | Rodar de novo sem mudanças → **0 embeddings, 0 requisições** |
+| Editou 1 seção → 28 embeddings | Editou 1 seção → **1 embedding** |
+| Rodar de novo sem mudanças → 28 embeddings (4 requisições) | Rodar de novo sem mudanças → **0 embeddings, 0 requisições** |
 | Custo cresce com o **tamanho** do acervo | Custo cresce com o tamanho da **mudança** |
 
 *Embedding* é o vetor de um pedaço; *requisição* é uma ida à API, que leva até 50 pedaços de uma vez. A cota e o custo contam os dois.
@@ -121,7 +121,25 @@ RAG não é mágica: troca "o modelo inventa" por "o modelo responde com o que a
 
 ![Limitações do RAG e como lidar com elas](docs/assets/rag-limits.svg)
 
-**Prova real:** na avaliação, as 3 falhas foram perguntas sobre o Art. 5º. A busca achou o artigo certo em 1º lugar, mas, por ele ter 13.464 caracteres, o vetor ficou "diluído" (distância 0,36 a 0,40) e passou do limite de 0,35. É a limitação nº 3 acontecendo. Detalhes em [docs/rag-limitations.md](docs/rag-limitations.md).
+**Prova real, com antes e depois:** na primeira avaliação, as 3 falhas foram perguntas sobre o Art. 5º. A busca achava o artigo certo em 1º lugar, mas, com 13.464 caracteres, o vetor dele ficava "diluído" (distância 0,36 a 0,40, acima do limite de 0,35). Dividi artigos longos em grupos de incisos, cada um com o caput, e juntei o parágrafo de 74 caracteres ao anterior. Resultado: citação certa de **89% para 96%**, falhas de **3 para 1**, sem mexer no limite. A pergunta que ainda falha ("casa à noite", distância 0,377) está registrada como próximo passo. Detalhes em [docs/rag-limitations.md](docs/rag-limitations.md).
+
+## De onde vem cada número
+
+Todo número deste README pode ser reproduzido ou conferido:
+
+| Número | O que é | Como conferir |
+|---|---|---|
+| **28 pedaços** | Todo o material de exemplo: 14 da lei (Arts. 1º–4º e 6º + 9 partes do Art. 5º), 5 seções do resumo, 6 parágrafos da aula, 3 páginas do PDF | `python -m src.cli index` → `sync: ... 28 ignorados` |
+| **0 embeddings** ao reindexar | Nada mudou, então nada vai para a API | mesmo log acima; teste `test_unchanged_file_makes_zero_embedding_calls` |
+| **4 requisições** numa reindexação completa | Uma por arquivo; cada requisição leva até 50 pedaços | [`llm_client.py`](src/llm_client.py) (`embed_documents`) |
+| **1 atualizado, 17 ignorados** | Edição da seção Crase com o monitor ligado, em 2026-11-27, quando o material tinha 18 pedaços | [jornada, etapa 2](docs/journey.md) |
+| **0,35** (limite do "não sei") | Calibrado com o Gemini: trecho relevante a 0,20–0,28; fora do tema a 0,39–0,43 | [jornada, etapa 1](docs/journey.md) |
+| **13.464 e 74 caracteres** | O maior (Art. 5º inteiro) e o menor pedaço, antes da correção | [limitações, item 3](docs/rag-limitations.md) |
+| **4,53 → 4,80**, **89% → 96%**, **3 → 1** | Avaliação de 30 perguntas antes e depois de dividir o Art. 5º | [`eval/results/`](eval/results/) (JSON de cada rodada) e [relatório](docs/assets/eval-report.md) |
+| **0 vulnerabilidades** | `pip-audit` nas dependências, sem nenhum ignore | CI do GitHub em todo commit |
+| **4 CVEs** do Chroma | Motivo da troca pelo sqlite-vec | [decisão 0003](docs/decisions/0003-chromadb-server-vulns.md) |
+| **1.000 requisições/dia** (Groq) | Limite lido nos cabeçalhos da API nesta conta | [decisão 0004](docs/decisions/0004-groq-for-eval.md) |
+| **62 testes** | Rodam com LLM falso, sem rede | `pytest` |
 
 ## Decisões técnicas
 
@@ -141,7 +159,7 @@ python -m src.cli index            # indexa data/
 python -m src.cli ask "Quais são os fundamentos da República?"
 python -m src.cli ask "Qual a negação de 'se estudo, sou aprovado'?" --subject raciocinio-logico
 python -m src.cli watch            # reindexa sozinho quando um arquivo muda
-pytest                             # 58 testes, sem chamar a API
+pytest                             # 62 testes, sem chamar a API
 ```
 
 ## Dados

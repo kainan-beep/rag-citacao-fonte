@@ -31,7 +31,7 @@ FLOWS = {
                 "Chunking",
                 "Corta em pedaços que fazem sentido sozinhos",
                 [
-                    "lei → por artigo",
+                    "lei → por artigo (longo: incisos)",
                     "resumo → por ## seção",
                     "aula → por parágrafo",
                     "PDF → por página",
@@ -181,10 +181,8 @@ HASH_BENEFITS = [
         "0 embeddings",
         "ao reindexar sem mudanças",
         [
-            "editar 1 artigo = 1 embedding,",
-            "não 21",
-            "o custo acompanha a mudança,",
-            "não o tamanho do acervo",
+            ["editar 1 seção = 1 embedding,", "não 28 (todos os pedaços)"],
+            ["o custo acompanha a mudança,", "não o tamanho do acervo"],
         ],
     ),
     (
@@ -193,10 +191,9 @@ HASH_BENEFITS = [
         "segundos",
         "do arquivo salvo à resposta nova",
         [
-            "sem trechos apagados",
-            '("fantasmas")',
-            "sem vetores de modelos misturados",
-            "sem duplicatas na busca",
+            ["sem trechos apagados", '("fantasmas") na busca'],
+            ["sem vetores de 2 modelos"],
+            ["sem duplicatas na busca"],
         ],
     ),
     (
@@ -205,22 +202,20 @@ HASH_BENEFITS = [
         "SHA-256",
         "impressão digital de cada pedaço",
         [
-            "falha no meio nunca marca",
-            "texto velho como atualizado",
-            "rodar 10 vezes = rodar 1 vez",
-            "reconstrói se o banco sumir",
+            ["falha no meio nunca marca", "texto velho como atualizado"],
+            ["rodar 10 vezes = rodar 1 vez"],
+            ["reconstrói se o banco sumir"],
         ],
     ),
     (
         "Manutenção",
         "#d97706",
         "log claro",
-        "1 atualizado, 17 ignorados",
+        "ex.: 1 atualizado, 17 ignorados",
         [
-            "rodar de novo nunca custa caro",
-            "o monitor indexa ao salvar",
-            "o registro diz quando e",
-            "com qual modelo indexou",
+            ["rodar de novo nunca custa caro"],
+            ["o monitor indexa ao salvar"],
+            ["o registro diz quando e", "com qual modelo indexou"],
         ],
     ),
 ]
@@ -229,7 +224,7 @@ HASH_BENEFITS = [
 def build_hash_benefits() -> str:
     w, gap, top, card_h = 277, 24, 64, 268
     width = MARGIN * 2 + w * 4 + gap * 3
-    height = top + card_h + 58
+    height = top + card_h + 80
     body = [
         f'<rect width="{width}" height="{height}" rx="16" fill="#ffffff"/>',
         f'<text x="{MARGIN}" y="40" font-size="20" font-weight="700" fill="#111827">'
@@ -249,10 +244,27 @@ def build_hash_benefits() -> str:
             f'<line x1="{x + 24}" y1="{top + 136}" x2="{x + w - 24}" y2="{top + 136}" '
             f'stroke="{color}" stroke-opacity="0.3"/>',
         ]
+        # cada ponto é uma lista de linhas: "•" na 1ª, continuação recuada e sem marcador
         y = top + 164
-        for p in points:
-            body.append(text(cx, y, p, 13, "#1f2937"))
-            y += 22
+        for lines in points:
+            for k, line in enumerate(lines):
+                lx, label = (x + 22, f"• {line}") if k == 0 else (x + 36, line)
+                body.append(
+                    f'<text x="{lx}" y="{y}" font-size="13" fill="#1f2937">{escape(label)}</text>'
+                )
+                y += 19
+            y += 7
+    # rodapé: de onde vem o "28" do cartão de economia, e o limite do que o hash faz
+    body.append(
+        text(
+            width / 2,
+            height - 44,
+            "28 pedaços = todo o material de exemplo: 14 da lei (Arts. 1º–4º e 6º + 9 partes do "
+            "Art. 5º), 5 seções do resumo, 6 parágrafos da aula e 3 páginas do PDF.",
+            12.5,
+            "#374151",
+        )
+    )
     body.append(
         text(
             width / 2,
@@ -283,9 +295,9 @@ RAG_LIMITS = [
         "k dinâmico conforme o tipo de pergunta",
     ),
     (
-        "Pedaços desiguais: Art. 5º tem 13.464 caracteres; o menor, 74",
-        "corte por estrutura mantém a citação exata",
-        "dividir artigos longos por incisos e juntar pedaços minúsculos",
+        "Pedaços desiguais: Art. 5º tinha 13.464 caracteres; o menor, 74",
+        "artigo > 2.000 caracteres dividido por incisos (com o caput); parágrafo < 150 juntado",
+        "medir tokens de cada pedaço; 1 pergunta do Art. 5º ainda falha",
     ),
     (
         "O LLM ainda pode inventar, mesmo com os trechos",
