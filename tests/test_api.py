@@ -1,0 +1,149 @@
+"""Testes da API (etapa 7) com serviços falsos: sem rede, sem chave, sem cota."""
+
+import json
+
+import pytest
+from fastapi.testclient import TestClient
+from langchain_core.runnables import RunnableLambda
+
+from src.agents.json_call import AgentError
+from src.api.app import Services, create_app
+from src.llm_client import DailyQuotaExceeded
+from src.memory.store import MemoryStore
+from tests.test_agents import ART5_XLII, QUIZ, FakeRetriever
+
+
+def make_client(tmp_path, json_replies=(), tutor_reply="Resposta [Art. 5º — cf.txt]", **over):
+    queue = [json.dumps(r) if not isinstance(r, str) else r for r in json_replies]
+
+    def generate_json(prompt):
+        return queue.pop(0)
+
+    services = Services(
+        retriever=lambda subject: FakeRetriever(docs=[ART5_XLII]),
+        tutor=RunnableLambda(lambda prompt_value: tutor_reply),
+        tutor_model="fake-model",
+        generate_json=generate_json,
+        rewrite=None,
+        memory_path=str(tmp_path / "memory.db"),
+        indexed_chunks=lambda: 28,
+    )
+    for key, value in over.items():
+        setattr(services, key, value)
+    return TestClient(create_app(services), raise_server_exceptions=False)
+
+
+def test_health(tmp_path):
+    r = make_client(tmp_path).get("/health")
+    assert r.status_code == 200
+    assert r.json() == {"status": "ok", "indexed_chunks": 28, "tutor_model": "fake-model"}
+
+
+def test_ask_returns_answer_and_citations(tmp_path):
+    r = make_client(tmp_path).post("/ask", json={"question": "O racismo prescreve?"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["agent"] == "explicador"
+    assert body["citations"] == [
+        {"subject": "direito-constitucional", "reference": "Art. 5º", "source": "cf.txt"}
+    ]
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {},  # campo obrigatório ausente
+        {"question": "oi"},  # curta demais
+        {"question": "x" * 501},  # longa demais
+        {"question": "O racismo prescreve?", "user_id": "nome com espaço"},  # id inválido
+    ],
+)
+def test_ask_rejects_invalid_input_with_clear_422(tmp_path, payload):
+    r = make_client(tmp_path).post("/ask", json=payload)
+    assert r.status_code == 422
+    assert r.json()["detail"]  # o FastAPI diz qual campo e por quê
+
+
+def test_quiz_hides_the_answer_and_grade_reveals_it_once(tmp_path):
+    client = make_client(tmp_path, json_replies=[QUIZ])
+    quiz = client.post("/quiz", json={"topic": "racismo", "user_id": "aluno-demo"}).json()
+    assert set(quiz) == {"quiz_id", "statement", "options", "reference", "agent"}
+    assert "correct" not in json.dumps(quiz)  # o gabarito não sai do servidor
+
+    graded = client.post("/grade", json={"quiz_id": quiz["quiz_id"], "choice": "C"})
+    assert graded.status_code == 200
+    assert graded.json()["verdict"] == "errado"
+    assert graded.json()["correct_choice"] == "B"
+
+    again = client.post("/grade", json={"quiz_id": quiz["quiz_id"], "choice": "B"})
+    assert again.status_code == 404  # cada questão é corrigida uma vez
+    assert again.json()["error"] == "not_found"
+
+    # o erro foi para a memória do aluno
+    store = MemoryStore(str(tmp_path / "memory.db"))
+    assert store.profile("aluno-demo").open_mistakes == ["Art. 5º"]
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"quiz_id": "abc"},  # falta a letra
+        {"choice": "B"},  # falta a questão
+        {"quiz_id": "abc", "choice": "B", "answer": "texto"},  # os dois modos juntos
+        {"quiz_id": "abc", "choice": "F"},  # letra fora de A–E
+        {},  # nenhum modo
+    ],
+)
+def test_grade_requires_exactly_one_valid_mode(tmp_path, payload):
+    assert make_client(tmp_path).post("/grade", json=payload).status_code == 422
+
+
+def test_grade_open_answer(tmp_path):
+    reply = {
+        "verdict": "errado",
+        "explanation": "É imprescritível.",
+        "reference": "Art. 5º, incisos XXXII a XLII",
+    }
+    r = make_client(tmp_path, json_replies=[reply]).post(
+        "/grade", json={"answer": "o racismo prescreve em 20 anos"}
+    )
+    assert r.status_code == 200 and r.json()["verdict"] == "errado"
+
+
+def test_invalid_llm_output_becomes_502_not_a_crash(tmp_path):
+    client = make_client(tmp_path, json_replies=["lixo", "lixo"])
+    r = client.post("/quiz", json={"topic": "racismo"})
+    assert r.status_code == 502
+    assert r.json()["error"] == "llm_invalid_output"
+
+
+def test_daily_quota_becomes_503_with_clear_code(tmp_path):
+    def quota(prompt_value):
+        raise DailyQuotaExceeded("cota diária esgotada")
+
+    r = make_client(tmp_path, tutor=RunnableLambda(quota)).post(
+        "/ask", json={"question": "O racismo prescreve?"}
+    )
+    assert r.status_code == 503 and r.json()["error"] == "llm_quota_exceeded"
+
+
+def test_unexpected_error_is_500_and_logged_not_swallowed(tmp_path, caplog):
+    def boom(prompt_value):
+        raise ValueError("bug inesperado")
+
+    r = make_client(tmp_path, tutor=RunnableLambda(boom)).post(
+        "/ask", json={"question": "O racismo prescreve?"}
+    )
+    assert r.status_code == 500 and r.json()["error"] == "internal_error"
+    assert "bug inesperado" in caplog.text  # o traceback foi para o log
+
+
+def test_docs_publish_the_contract(tmp_path):
+    spec = make_client(tmp_path).get("/openapi.json").json()
+    assert {"/ask", "/quiz", "/grade", "/health"} <= set(spec["paths"])
+    assert "AskRequest" in spec["components"]["schemas"]
+    assert "502" in spec["paths"]["/quiz"]["post"]["responses"]
+
+
+def test_agent_error_class_is_the_one_the_api_maps():
+    assert issubclass(AgentError, RuntimeError)

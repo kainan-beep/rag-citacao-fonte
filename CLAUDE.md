@@ -51,7 +51,7 @@ src/lc/             camada LangChain: retriever sobre o nosso banco + cadeia LCE
 src/agents/         router.py (atalho + LLM), quiz.py, grader.py, orchestrator.py, json_call.py (JSON validado)
 src/memory/         memória por aluno: store.py (SQLite), history.py (interface LangChain), personalize.py, session.py, rewrite.py (pergunta de continuação)
 src/eval/           LLM-as-Judge: judge.py (notas 1–5 em JSON validado) e run_eval.py (relatório)
-src/api/            FastAPI
+src/api/            FastAPI: schemas.py (contratos Pydantic) e app.py (endpoints, erros, injeção de serviços)
 src/llm_client.py   interface do LLM
 tests/              pytest (espelha src/)
 eval/questions.jsonl perguntas + gabarito
@@ -134,6 +134,8 @@ Princípios:
 - 2026-12-03 — Cota grátis do Gemini também tem limite DIÁRIO (20 requisições/modelo). Juiz do eval foi para a Groq (`gpt-oss-120b`: 1.000/dia, 8.000 tokens/min). Groq ≠ Grok (xAI).
 - 2026-12-03 — Valor padrão de parâmetro é fixado na definição: `sleep=time.sleep` não é trocável por monkeypatch. Usar `None` e resolver na chamada.
 - 2026-12-03 — Nunca nomear script auxiliar como módulo da biblioteca padrão (`numbers.py` quebrou outro script). Rodar scripts de pasta temporária com `python -I`.
+- 2026-12-04 — FastAPI atende cada requisição numa thread: conexão SQLite (banco vetorial, memória) é aberta por requisição, nunca compartilhada.
+- 2026-12-04 — curl no Windows estraga acentos e barras do JSON passado em `-d '...'`. Testar a API com arquivo (`--data-binary @body.json`) ou com httpx.
 - 2026-11-27 — Hooks do pre-commit usam `language: system`: ative o venv antes de `git commit`, senão dá "Executable not found".
 
 ## Padrões de projeto

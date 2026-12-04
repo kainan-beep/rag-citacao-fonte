@@ -212,3 +212,27 @@ estava em volta do hash:
   parágrafo 4", que não informa nada. Agora diz "parágrafo 4 de informatica" (artigos de lei
   continuam só "Art. 5º", porque já se explicam).
 - **Testes:** 88 → 111.
+
+## Etapa 7 — API (2026-12-04)
+
+- **O que fiz:** API FastAPI com `POST /ask`, `POST /quiz`, `POST /grade` e `GET /health`. Os
+  contratos de entrada e saída são modelos Pydantic, e a documentação em `/docs` sai deles.
+- **Validação na porta de entrada:** pergunta de 3 a 500 caracteres, `user_id` só com letras,
+  números, `-` e `_`, e `/grade` aceita **exatamente um** modo (questão + letra, ou afirmação).
+  Entrada inválida → 422 dizendo o campo e o motivo.
+- **O gabarito não sai do servidor:** `/quiz` devolve um `quiz_id`; a resposta certa fica guardada
+  e só aparece em `/grade`. Cada questão é corrigida uma vez (a segunda tentativa dá 404).
+- **Erros com significado:** saída inválida do LLM → 502 `llm_invalid_output`; cota esgotada →
+  503 `llm_quota_exceeded`; LLM fora do ar → 503 `llm_unavailable`; o inesperado → 500 com o
+  traceback completo no log. Nenhuma exceção é engolida.
+- **Bug encontrado pelo teste:** a questão criada para um aluno era corrigida sem registrar na
+  memória dele quando o `/grade` não repetia o `user_id`. Agora a questão lembra para quem foi
+  criada.
+- **Threads e SQLite:** o FastAPI atende cada requisição numa thread, e conexão SQLite não pode
+  ser compartilhada entre threads. Banco vetorial e memória passaram a ser abertos por requisição.
+- **Servidor real (Qwen na Groq):** os 4 endpoints responderam certo, inclusive a pergunta de
+  continuação pela API ("E qual é a pena?" entendida como "Qual é a pena prevista para a prática do
+  racismo?"). **Tropeço:** o curl do Windows estragou os acentos do JSON digitado na linha de
+  comando; com o corpo num arquivo UTF-8, ou com um cliente Python, funcionou.
+- **Testes:** 111 → 129 (validação, gabarito escondido, correção única, erros 502/503/500 e o
+  contrato publicado em `/openapi.json`).

@@ -8,6 +8,7 @@ python -m src.cli eval [--limit N] [--pause S]   roda o LLM-as-a-Judge em eval/q
 python -m src.cli chat [--user nome]             conversa com memória e agentes
                                                  (explica, cria questão, corrige)
 python -m src.cli router-eval                    confere o roteador em eval/router_cases.jsonl
+python -m src.cli serve [--port 8000]            sobe a API HTTP (documentação em /docs)
 """
 
 import argparse
@@ -40,6 +41,8 @@ def main() -> None:
     ev.add_argument("--limit", type=int, help="só as N primeiras perguntas (teste rápido)")
     ev.add_argument("--pause", type=float, default=2.0, help="segundos entre perguntas (cota)")
     sub.add_parser("router-eval", help="confere se o roteador acerta eval/router_cases.jsonl")
+    sv = sub.add_parser("serve", help="sobe a API HTTP (documentação em /docs)")
+    sv.add_argument("--port", type=int, default=8000)
     ch = sub.add_parser("chat", help="conversa com memória por aluno")
     ch.add_argument("--user", default="aluno-demo", help="id do aluno (use nomes fictícios)")
     args = parser.parse_args()
@@ -64,6 +67,13 @@ def main() -> None:
 
     if args.command == "eval":
         run_eval_command(llm, store, args.limit, args.pause)
+        return
+
+    if args.command == "serve":
+        import uvicorn
+
+        # 127.0.0.1: só esta máquina acessa. Expor na rede exige autenticação (fora do escopo).
+        uvicorn.run("src.api.app:app", host="127.0.0.1", port=args.port)
         return
 
     if args.command == "router-eval":

@@ -1,0 +1,244 @@
+"""API HTTP do tutor (FastAPI). Documentação automática em /docs.
+
+Rodar: python -m src.cli serve   (ou: uvicorn src.api.app:app)
+
+Desenho:
+- Services reúne tudo que a API usa (retriever, LLMs, memória). Em produção vem do .env;
+  nos testes, versões falsas. A API não sabe a diferença.
+- Banco vetorial e memória são abertos POR REQUISIÇÃO: o FastAPI atende cada requisição numa
+  thread, e uma conexão SQLite só pode ser usada pela thread que a criou.
+- Erros nunca são engolidos: cada tipo vira um status HTTP com um código estável, e o que é
+  inesperado é registrado com o traceback completo no log.
+"""
+
+import logging
+import uuid
+from collections import OrderedDict
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
+from langchain_core.retrievers import BaseRetriever
+from langchain_core.runnables import Runnable
+
+from src.agents.grader import GradeResult, grade_choice, grade_open
+from src.agents.json_call import AgentError
+from src.agents.quiz import QuizQuestion, generate_quiz
+from src.api.schemas import (
+    AskRequest,
+    AskResponse,
+    Citation,
+    ErrorResponse,
+    GradeRequest,
+    GradeResponse,
+    HealthResponse,
+    QuizRequest,
+    QuizResponse,
+)
+from src.lc.chain import ask as lc_ask
+from src.llm_client import DailyQuotaExceeded
+from src.memory.session import TutorSession
+from src.memory.store import MemoryStore
+
+log = logging.getLogger(__name__)
+MAX_PENDING_QUIZZES = 1000  # limite de questões guardadas: evita a memória crescer sem fim
+
+
+@dataclass
+class Services:
+    retriever: Callable[[str | None], BaseRetriever]  # matéria (ou None) → retriever novo
+    tutor: Runnable  # LLM que escreve as respostas
+    tutor_model: str
+    generate_json: Callable[[str], str]  # LLM em modo JSON (agentes)
+    rewrite: Callable[[str, list], str] | None  # reescrita da pergunta (etapa 5)
+    memory_path: str  # arquivo SQLite da memória
+    indexed_chunks: Callable[[], int]
+
+
+def create_app(services: Services) -> FastAPI:
+    app = FastAPI(
+        title="Tutor de Estudos com RAG",
+        version="0.7.0",
+        description=(
+            "Responde sobre o material de estudo citando a fonte, cria questões de concurso "
+            "e corrige respostas. Toda resposta vem com as citações usadas."
+        ),
+    )
+    # quiz_id → (questão com o gabarito, dono). O gabarito nunca sai na resposta de /quiz, e
+    # a questão lembra para quem foi criada: /grade registra o resultado na memória certa
+    # mesmo que o cliente não repita o user_id.
+    quizzes: OrderedDict[str, tuple[QuizQuestion, str | None]] = OrderedDict()
+
+    # --- erros: cada tipo vira um status claro ---------------------------------------------
+
+    @app.exception_handler(AgentError)
+    async def agent_error(_: Request, exc: AgentError) -> JSONResponse:
+        log.warning("saída inválida do LLM: %s", exc)
+        return error(502, "llm_invalid_output", str(exc))
+
+    @app.exception_handler(DailyQuotaExceeded)
+    async def quota_error(_: Request, exc: DailyQuotaExceeded) -> JSONResponse:
+        log.warning("cota diária esgotada: %s", exc)
+        return error(503, "llm_quota_exceeded", str(exc))
+
+    @app.exception_handler(Exception)
+    async def unexpected(_: Request, exc: Exception) -> JSONResponse:
+        if getattr(exc, "code", None) in (429, 503):  # LLM sobrecarregado após retentativas
+            log.warning("LLM indisponível: %s", exc)
+            return error(503, "llm_unavailable", "o modelo de linguagem está indisponível")
+        log.exception("erro inesperado")  # traceback completo no log, nunca engolido
+        return error(500, "internal_error", "erro inesperado; veja o log do servidor")
+
+    # --- endpoints -------------------------------------------------------------------------
+
+    @app.get("/health", response_model=HealthResponse, tags=["sistema"])
+    def health() -> HealthResponse:
+        return HealthResponse(
+            indexed_chunks=services.indexed_chunks(), tutor_model=services.tutor_model
+        )
+
+    @app.post("/ask", response_model=AskResponse, responses=_docs(502, 503), tags=["tutor"])
+    def ask(body: AskRequest) -> AskResponse:
+        """Explica, citando a fonte. Com user_id, usa a memória (histórico e erros)."""
+        retriever = services.retriever(body.subject)
+        if body.user_id is None:
+            result = lc_ask(body.question, retriever, services.tutor)
+            return AskResponse(answer=result.answer, citations=_cites(result.citations))
+        with _session(body.user_id, retriever) as session:
+            result = session.ask(body.question)
+            understood = (
+                session.last_standalone if session.last_standalone != body.question else None
+            )
+            return AskResponse(
+                answer=result.answer, citations=_cites(result.citations), understood_as=understood
+            )
+
+    @app.post("/quiz", response_model=QuizResponse, responses=_docs(502, 503), tags=["tutor"])
+    def quiz(body: QuizRequest) -> QuizResponse:
+        """Cria uma questão de múltipla escolha. O gabarito fica no servidor."""
+        q = generate_quiz(body.topic, services.retriever(None), services.generate_json)
+        quiz_id = uuid.uuid4().hex
+        quizzes[quiz_id] = (q, body.user_id)
+        while len(quizzes) > MAX_PENDING_QUIZZES:
+            quizzes.popitem(last=False)  # descarta a mais antiga
+        if body.user_id:
+            _log(body.user_id, q.subject, q.base_reference, "asked")
+        return QuizResponse(
+            quiz_id=quiz_id, statement=q.statement, options=q.options, reference=q.reference
+        )
+
+    @app.post(
+        "/grade", response_model=GradeResponse, responses=_docs(404, 502, 503), tags=["tutor"]
+    )
+    def grade(body: GradeRequest) -> GradeResponse:
+        """Corrige a resposta de uma questão (quiz_id + choice) ou uma afirmação (answer)."""
+        correct_choice = None
+        user_id = body.user_id
+        if body.quiz_id is not None:
+            entry = quizzes.pop(body.quiz_id, None)  # cada questão é corrigida uma vez
+            if entry is None:
+                raise HTTPException(404, "questão não encontrada (já corrigida ou expirada)")
+            q, owner = entry
+            user_id = user_id or owner  # a questão sabe para quem foi criada
+            g: GradeResult = grade_choice(q, body.choice)
+            correct_choice = q.correct
+        else:
+            g = grade_open(body.answer, services.retriever(None), services.generate_json)
+        if user_id and g.outcome and g.base_reference:
+            _log(user_id, g.subject, g.base_reference, g.outcome)
+        return GradeResponse(
+            verdict=g.verdict.value,
+            explanation=g.explanation,
+            reference=g.reference,
+            correct_choice=correct_choice,
+        )
+
+    @app.exception_handler(HTTPException)
+    async def http_error(_: Request, exc: HTTPException) -> JSONResponse:
+        codes = {404: "not_found"}
+        return error(exc.status_code, codes.get(exc.status_code, "http_error"), str(exc.detail))
+
+    # --- auxiliares ------------------------------------------------------------------------
+
+    class _session:  # noqa: N801 (usado como "with _session(...) as s")
+        def __init__(self, user_id: str, retriever: BaseRetriever) -> None:
+            self.store = MemoryStore(services.memory_path)
+            self.session = TutorSession(
+                self.store,
+                user_id,
+                lambda q, student: lc_ask(q, retriever, services.tutor, student),
+                rewrite_fn=services.rewrite,
+            )
+
+        def __enter__(self) -> TutorSession:
+            return self.session
+
+        def __exit__(self, *_) -> None:
+            self.store.close()
+
+    def _log(user_id: str, subject: str, reference: str, outcome: str) -> None:
+        store = MemoryStore(services.memory_path)
+        try:
+            store.log_study(user_id, subject, reference, outcome)
+        finally:
+            store.close()
+
+    return app
+
+
+def error(status: int, code: str, detail: str) -> JSONResponse:
+    return JSONResponse(status_code=status, content={"error": code, "detail": detail})
+
+
+def _cites(citations: list[dict]) -> list[Citation]:
+    return [Citation(**c) for c in citations]
+
+
+def _docs(*statuses: int) -> dict:
+    """Erros possíveis de cada endpoint, para aparecerem no /docs."""
+    return {s: {"model": ErrorResponse} for s in statuses}
+
+
+def build_services() -> Services:
+    """Serviços reais, a partir do .env (os mesmos do comando chat)."""
+    from src.lc.chain import json_generator, tutor_chat
+    from src.lc.retriever import StudyRetriever
+    from src.llm_client import GeminiClient
+    from src.memory.rewrite import rewrite_question
+    from src.retrieval.store import VectorStore
+
+    embedder = GeminiClient()
+    tutor, tutor_model = tutor_chat()
+    generate_json, _ = json_generator()
+
+    def retriever(subject: str | None) -> BaseRetriever:
+        # banco aberto por requisição (ver a docstring do módulo)
+        return StudyRetriever(
+            store=VectorStore.persistent(), embed_query=embedder.embed_query, subject=subject
+        )
+
+    def count() -> int:
+        store = VectorStore.persistent()
+        try:
+            return store.count()
+        finally:
+            store.close()
+
+    return Services(
+        retriever=retriever,
+        tutor=tutor,
+        tutor_model=tutor_model,
+        generate_json=generate_json,
+        rewrite=lambda q, history: rewrite_question(q, history, tutor),
+        memory_path="memory.db",
+        indexed_chunks=count,
+    )
+
+
+def __getattr__(name: str):
+    # "uvicorn src.api.app:app" pede o atributo app: só então montamos os serviços reais
+    # (importar o módulo nos testes não exige .env nem chave de API)
+    if name == "app":
+        return create_app(build_services())
+    raise AttributeError(name)
