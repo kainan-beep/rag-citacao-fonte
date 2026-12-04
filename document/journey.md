@@ -411,3 +411,15 @@ na máquina (`multilingual-e5-large`, [decisão 0005](decisions/0005-local-embed
   a cota de ninguém.
 - **Docker:** sobe com `--behind-tls-proxy`; o HTTPS fica com o proxy que publicar a porta.
 
+## Página de demonstração (2026-12-04)
+
+- **O que fiz:** página em `/` (HTML, CSS e JS puros, servida pela própria API). O `/ask` passou a
+  devolver `not_found` e, em cada citação, `label` e `excerpt` (o trecho que o LLM recebeu).
+- **Segurança:** CSP só com `'self'` (sem CDN, sem script inline) e texto da API só via
+  `textContent`; um teste falha se o JS usar `innerHTML`.
+- **Problema achado olhando a tela:** o trecho cortado em 1.000 caracteres escondia justamente o
+  inciso XLII, a prova da resposta. O teto foi para 4.000 (pedaço de lei: até 2.000 + caput), com
+  rolagem na tela. Teste automático não pegaria: o corte era "válido", só inútil.
+- **Cuidado de privacidade:** a conferência no navegador rodou com o índice só público, para
+  nenhum trecho dos PDFs privados aparecer na tela.
+

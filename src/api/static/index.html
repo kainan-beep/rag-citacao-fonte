@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RAG com citação de fonte</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>RAG com citação de fonte</h1>
+      <p class="muted">Responde só com os documentos indexados, cita a fonte e avisa quando não encontra.
+        <span id="indexed"></span></p>
+    </header>
+
+    <form id="ask-form">
+      <label for="question">Pergunta</label>
+      <div class="row">
+        <input id="question" name="question" type="text" minlength="3" maxlength="500" required
+               placeholder="O crime de racismo prescreve?" autocomplete="off">
+        <button type="submit" id="ask-button">Perguntar</button>
+      </div>
+      <p class="examples muted">Exemplos:
+        <button type="button" class="link" data-example="O crime de racismo prescreve?">racismo</button>
+        <button type="button" class="link" data-example="Usa-se crase antes de verbo?">crase</button>
+        <button type="button" class="link" data-example="Qual a diferença entre vírus e worm?">vírus e worm</button>
+        <button type="button" class="link" data-example="Qual a receita de bolo de cenoura?">fora do material</button>
+      </p>
+      <details id="key-box">
+        <summary>Chave da API</summary>
+        <label for="api-key" class="muted">Só se o servidor exigir (RAG_API_KEYS). Fica só nesta aba, não é salva.</label>
+        <input id="api-key" type="password" autocomplete="off">
+      </details>
+    </form>
+
+    <p id="status" class="muted" role="status" aria-live="polite"></p>
+
+    <section id="result" hidden>
+      <p id="not-found" class="not-found" hidden>
+        Não encontrei isso nos documentos. Nenhuma resposta foi inventada.
+      </p>
+      <p id="answer"></p>
+      <p id="understood" class="muted" hidden></p>
+      <h2 id="sources-title" hidden>Fontes</h2>
+      <p id="sources-help" class="muted" hidden>Abra uma fonte para ler o trecho original e conferir a resposta.</p>
+      <ul id="sources"></ul>
+    </section>
+
+    <footer class="muted">
+      API documentada em <a href="/docs">/docs</a>.
+    </footer>
+  </main>
+</body>
+</html>

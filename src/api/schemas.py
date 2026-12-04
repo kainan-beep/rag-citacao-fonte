@@ -24,6 +24,11 @@ class Citation(BaseModel):
     subject: str = Field(examples=["direito-constitucional"])
     reference: str = Field(examples=["Art. 5º"])
     source: str = Field(examples=["direito-constitucional/cf88-arts-1-6.txt"])
+    label: str = Field(default="", examples=["Art. 5º, incisos XLII a LX"])
+    excerpt: str = Field(
+        default="",
+        description="Trecho que o LLM recebeu (até 4.000 caracteres), para conferir a resposta.",
+    )
 
 
 # --- /ask --------------------------------------------------------------------------------
@@ -46,6 +51,9 @@ class AskRequest(BaseModel):
 class AskResponse(BaseModel):
     answer: str
     citations: list[Citation]
+    not_found: bool = Field(
+        default=False, description="True quando o material não traz a resposta (nada inventado)."
+    )
     agent: Literal["explicador"] = "explicador"
     understood_as: str | None = Field(
         default=None, description="A pergunta reescrita com o histórico, quando houver."

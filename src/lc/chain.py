@@ -40,12 +40,16 @@ def format_docs(docs: list[Document]) -> str:
 
 
 def citations_of(docs: list[Document]) -> list[dict]:
+    """Uma citação por (matéria, referência, arquivo). `label` e `excerpt` vêm do 1º trecho
+    dessa referência: é o texto que a página mostra para conferir a resposta."""
     seen, result = set(), []
     for d in docs:
         key = (d.metadata["subject"], d.metadata["reference"], d.metadata["source"])
         if key not in seen:
             seen.add(key)
-            result.append(dict(zip(("subject", "reference", "source"), key, strict=True)))
+            citation = dict(zip(("subject", "reference", "source"), key, strict=True))
+            citation |= {"label": display_reference(d.metadata), "excerpt": d.page_content}
+            result.append(citation)
     return result
 
 

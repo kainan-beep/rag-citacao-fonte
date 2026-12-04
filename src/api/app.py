@@ -18,7 +18,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from langchain_core.retrievers import BaseRetriever
 from langchain_core.runnables import Runnable
 
@@ -39,12 +40,20 @@ from src.api.schemas import (
     QuizRequest,
     QuizResponse,
 )
+from src.lc.chain import NOT_FOUND
 from src.lc.chain import ask as lc_ask
 from src.llm_client import DailyQuotaExceeded
 from src.memory.session import RagSession
 from src.memory.store import MemoryStore
+from src.paths import ROOT
 
 log = logging.getLogger(__name__)
+STATIC_DIR = ROOT / "src" / "api" / "static"
+# só recursos do próprio servidor: nada de CDN e nenhum script inline (barra XSS e injeção)
+CSP = (
+    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
+    "connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+)
 DEFAULT_RATE = "30/min"  # por chave; cada /ask chama o LLM, e a cota dele é finita
 MAX_PENDING_QUIZZES = 1000  # limite de questões guardadas: evita a memória crescer sem fim
 
@@ -115,6 +124,16 @@ def create_app(services: Services) -> FastAPI:
 
     protected = [Depends(require_key)]
 
+    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+    @app.get("/", include_in_schema=False)
+    def demo_page() -> FileResponse:
+        """Página de demonstração: sem dado nenhum, por isso sem chave (o /ask pede)."""
+        return FileResponse(
+            STATIC_DIR / "index.html",
+            headers={"Content-Security-Policy": CSP, "X-Content-Type-Options": "nosniff"},
+        )
+
     @app.get("/health", response_model=HealthResponse, tags=["sistema"])
     def health() -> HealthResponse:
         return HealthResponse(
@@ -133,14 +152,21 @@ def create_app(services: Services) -> FastAPI:
         retriever = services.retriever(body.subject)
         if body.user_id is None:
             result = lc_ask(body.question, retriever, services.rag)
-            return AskResponse(answer=result.answer, citations=_cites(result.citations))
+            return AskResponse(
+                answer=result.answer,
+                citations=_cites(result.citations),
+                not_found=_not_found(result.answer),
+            )
         with _session(body.user_id, retriever) as session:
             result = session.ask(body.question)
             understood = (
                 session.last_standalone if session.last_standalone != body.question else None
             )
             return AskResponse(
-                answer=result.answer, citations=_cites(result.citations), understood_as=understood
+                answer=result.answer,
+                citations=_cites(result.citations),
+                not_found=_not_found(result.answer),
+                understood_as=understood,
             )
 
     @app.post(
@@ -234,8 +260,20 @@ def error(status: int, code: str, detail: str) -> JSONResponse:
     return JSONResponse(status_code=status, content={"error": code, "detail": detail})
 
 
+# o trecho inteiro que o LLM recebeu (lei: até 2.000 + caput); o teto só barra exagero
+MAX_EXCERPT = 4000
+
+
 def _cites(citations: list[dict]) -> list[Citation]:
-    return [Citation(**c) for c in citations]
+    return [Citation(**c | {"excerpt": _trim(c.get("excerpt", ""))}) for c in citations]
+
+
+def _trim(text: str) -> str:
+    return text if len(text) <= MAX_EXCERPT else text[:MAX_EXCERPT] + "…"
+
+
+def _not_found(answer: str) -> bool:
+    return NOT_FOUND in answer
 
 
 def _docs(*statuses: int) -> dict:

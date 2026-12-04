@@ -44,7 +44,7 @@ def test_ask_returns_answer_and_citations(tmp_path):
     assert r.status_code == 200
     body = r.json()
     assert body["agent"] == "explicador"
-    assert body["citations"] == [
+    assert [{k: c[k] for k in ("subject", "reference", "source")} for c in body["citations"]] == [
         {"subject": "direito-constitucional", "reference": "Art. 5º", "source": "cf.txt"}
     ]
 
@@ -217,3 +217,49 @@ def test_each_key_has_its_own_request_limit(tmp_path):
     assert client.post("/ask", json=ask, headers={"X-API-Key": OTHER_KEY}).status_code == 200
     # chave errada continua 401 (não consome a cota de ninguém)
     assert client.post("/ask", json=ask, headers={"X-API-Key": "x" * 40}).status_code == 401
+
+
+# --- página de demonstração e o que ela precisa da API -------------------------------------
+
+
+def test_ask_returns_the_excerpt_behind_each_citation(tmp_path):
+    # a página mostra o trecho original: quem lê confere que a resposta não foi inventada
+    body = make_client(tmp_path).post("/ask", json={"question": "O racismo prescreve?"}).json()
+    citation = body["citations"][0]
+    assert "imprescritível" in citation["excerpt"]
+    assert citation["label"] == "Art. 5º, incisos XXXII a XLII"
+    assert body["not_found"] is False
+
+
+def test_ask_flags_not_found_explicitly(tmp_path):
+    client = make_client(tmp_path, retriever=lambda subject: FakeRetriever(docs=[]))
+    body = client.post("/ask", json={"question": "Receita de bolo de cenoura?"}).json()
+    assert body["not_found"] is True
+    assert body["citations"] == []
+
+
+def test_long_excerpt_is_trimmed(tmp_path):
+    from langchain_core.documents import Document
+
+    long_doc = Document(page_content="palavra " * 1000, metadata=dict(ART5_XLII.metadata))
+    client = make_client(tmp_path, retriever=lambda subject: FakeRetriever(docs=[long_doc]))
+    excerpt = client.post("/ask", json={"question": "O racismo prescreve?"}).json()
+    assert len(excerpt["citations"][0]["excerpt"]) <= 4001  # 4000 + "…"
+
+
+def test_demo_page_is_served_with_strict_csp(tmp_path):
+    r = make_client(tmp_path, api_keys=frozenset({KEY})).get("/")
+    assert r.status_code == 200  # a página em si não tem dado nenhum: não pede chave
+    assert r.headers["content-type"].startswith("text/html")
+    csp = r.headers["content-security-policy"]
+    # só scripts e estilos do próprio servidor: nada de CDN, nada de script injetado
+    assert "default-src 'self'" in csp and "unsafe-inline" not in csp
+    assert "<form" in r.text
+
+
+def test_demo_page_never_writes_api_text_as_html():
+    # resposta do LLM e trechos são texto não confiável: innerHTML abriria XSS
+    from src.api.app import STATIC_DIR
+
+    script = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
+    assert "innerHTML" not in script and "insertAdjacentHTML" not in script
