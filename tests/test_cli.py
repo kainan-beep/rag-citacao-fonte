@@ -101,3 +101,15 @@ def test_serve_is_local_by_default_and_host_is_explicit(workdir, monkeypatch, ar
     sys.modules["uvicorn"].run = lambda app, **kw: calls.append(kw)
     run(monkeypatch, "serve", *argv)
     assert calls == [{"host": host, "port": 8000}]
+
+
+def test_scale_saves_only_aggregates_and_hides_private_names(workdir, monkeypatch, capsys):
+    monkeypatch.setattr("src.embeddings.max_distance_for", lambda model: 0.5)
+    run(monkeypatch, "index", "--include-private")
+    run(monkeypatch, "scale")
+    out = next(Path("document/results").glob("scale-*.json"))
+    text = out.read_text("utf-8")
+    result = json.loads(text)
+    assert result["full"]["chunks"] > result["public"]["chunks"] > 0
+    assert result["full"]["private_chunks"] > 0 == result["public"]["private_chunks"]
+    assert "private/" not in text  # nenhum nome de arquivo privado no resultado

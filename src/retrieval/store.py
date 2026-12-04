@@ -133,5 +133,15 @@ class VectorStore:
             return 0
         return self._conn.execute("SELECT COUNT(*) FROM study_material_v2").fetchone()[0]
 
+    def count_source_prefix(self, prefix: str) -> int:
+        """Quantos trechos vêm de arquivos cujo caminho começa com `prefix`."""
+        if not self._table_exists():
+            return 0
+        return self._conn.execute(
+            "SELECT COUNT(*) FROM study_material_v2 "
+            "WHERE json_extract(metadata, '$.source') LIKE ? || '%'",
+            (prefix,),
+        ).fetchone()[0]
+
     def close(self) -> None:
         self._conn.close()

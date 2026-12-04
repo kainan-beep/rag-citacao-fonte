@@ -9,6 +9,7 @@ python -m src.cli chat [--user nome]             conversa com memória e agentes
                                                  (explica, cria questão, corrige)
 python -m src.cli poc [--limit 10]                mede latência, tokens e custo do RAG (Groq)
 python -m src.cli calibrate                      mede o limite do "não sei" do modelo de embedding
+python -m src.cli scale                          busca com e sem o material privado (só números)
 python -m src.cli router-eval                    confere o roteador (config/eval/)
 python -m src.cli serve [--host] [--port 8000]   sobe a API HTTP (documentação em /docs)
 """
@@ -50,6 +51,7 @@ def main() -> None:
     pc = sub.add_parser("poc", help="mede latência, tokens e custo por pergunta")
     pc.add_argument("--limit", type=int, default=10)
     sub.add_parser("calibrate", help="mede o limite do 'não sei' para o modelo de embedding")
+    sub.add_parser("scale", help="busca no índice público vs. no local completo (só números)")
     sub.add_parser("router-eval", help="confere o roteador em config/eval/router_cases.jsonl")
     sv = sub.add_parser("serve", help="sobe a API HTTP (documentação em /docs)")
     # padrão 127.0.0.1: só esta máquina. 0.0.0.0 só dentro do container (o -p limita o acesso)
@@ -93,6 +95,11 @@ def run_command(args, embedder, store: VectorStore, registry_path: str) -> None:
                 run_poc_command(embedder, public, args.limit)
             else:
                 run_calibrate_command(embedder, public)
+        return
+
+    if args.command == "scale":
+        with closing(public_index(embedder)) as public:
+            run_scale_command(embedder, public, store)
         return
 
     if args.command == "serve":
@@ -351,6 +358,41 @@ def run_calibrate_command(embedder, store: VectorStore) -> None:
     out.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps(result, indent=2, ensure_ascii=False))
     print(f"Registre {limit:.3f} em DISTANCE_LIMITS (src/embeddings.py). Salvo em {out}")
+
+
+def run_scale_command(embedder, public: VectorStore, full: VectorStore) -> None:
+    """Mesmas perguntas públicas em dois índices: só o público e o local completo.
+
+    Só busca (sem LLM): os PDFs privados nunca saem da máquina. O JSON guarda só números.
+    """
+    import json
+    from datetime import date
+
+    from src import embeddings
+    from src.eval.run_eval import load_questions
+    from src.eval.scale import PRIVATE_PREFIX, measure_scale
+
+    items = load_questions(EVAL_DIR / "questions.jsonl")
+    off_topic = load_questions(EVAL_DIR / "off_topic.jsonl")
+    limit = embeddings.max_distance_for(embedder.embed_model)
+    queries = {q["question"]: embedder.embed_query(q["question"]) for q in items + off_topic}
+
+    def measure(store: VectorStore) -> dict:
+        summary = measure_scale(items, off_topic, lambda q: store.search(queries[q], k=3), limit)
+        private = store.count_source_prefix(PRIVATE_PREFIX)
+        return {"chunks": store.count(), "private_chunks": private} | summary
+
+    result = {
+        "date": date.today().isoformat(),
+        "embed_model": embedder.embed_model,
+        "limit": limit,
+        "public": measure(public),
+        "full": measure(full),
+    }
+    out = RESULTS_DIR / f"scale-{result['date']}.json"
+    out.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+    print(f"Resultado salvo em {out}")
 
 
 if __name__ == "__main__":

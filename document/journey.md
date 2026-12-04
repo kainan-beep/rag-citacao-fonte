@@ -329,3 +329,13 @@ na máquina (`multilingual-e5-large`, [decisão 0005](decisions/0005-local-embed
   `tests/` ficou na raiz (convenção do pytest).
 - **Prova:** 156 testes verdes, links da documentação conferidos pelo teste, e o `index` real deu
   `28 ignorados`: os IDs dos pedaços são relativos à pasta de dados, então nada foi reindexado.
+
+## Escala com os PDFs da faculdade, só local (2026-12-04)
+
+- **O que fiz:** comando `scale`: as mesmas perguntas públicas no índice público (28 pedaços) e no
+  índice local com os PDFs da faculdade (3.167 pedaços). Só busca, sem LLM: os PDFs têm direito
+  autoral, ficam em `assets/data/private/` e nunca saem da máquina. O JSON guarda só números.
+- **Problema:** o limite do "não sei" (0,184) foi calibrado com 28 pedaços. Com o acervo maior,
+  4 de 13 perguntas fora do tema caíram abaixo dele (0,171 a 0,177).
+- **Solução / lição:** o limite depende do acervo, não só do modelo; recalibrar ao crescer o índice.
+- **Número:** hit@3 96,3% → 96,3%; fora do tema barrado 100% → 69%; busca p50 3,3 → 13,2 ms.

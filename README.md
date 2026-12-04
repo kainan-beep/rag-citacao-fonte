@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/kainan-beep/rag-citacao-fonte/actions/workflows/ci.yml/badge.svg)](https://github.com/kainan-beep/rag-citacao-fonte/actions/workflows/ci.yml)
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
-![Testes](https://img.shields.io/badge/testes-156-brightgreen)
+![Testes](https://img.shields.io/badge/testes-174-brightgreen)
 ![Cobertura](https://img.shields.io/badge/cobertura-84%25-brightgreen)
 
 **Português** · [English](README.en.md)
@@ -18,7 +18,7 @@
 | **Qualidade** | citação certa em **96%** das 30 perguntas do eval; pergunta fora do material → avisa que não encontrou, sem inventar, em **100%** |
 | **Custo** | **US$ 0,96** por 1.000 perguntas · resposta típica em **0,78 s** |
 | **Privacidade** | embedding roda na máquina: o material não sai dela na indexação |
-| **Engenharia** | 156 testes sem rede · CI em todo commit · imagem Docker testada no CI · `pip-audit` com 0 vulnerabilidades |
+| **Engenharia** | 174 testes sem rede · CI em todo commit · imagem Docker testada no CI · `pip-audit` com 0 vulnerabilidades |
 
 Cada número tem fonte: veja [De onde vem cada número](document/detalhes.md#de-onde-vem-cada-número).
 
@@ -236,12 +236,25 @@ Os três caminhos de dados (indexar, perguntar e avaliar), com um diagrama para 
 | Editar 1 seção com o monitor ligado | **1 atualizado, 17 ignorados** (medido quando o material tinha 18 trechos, antes do PDF), e a próxima pergunta já usa o texto novo |
 | Perguntas fora do material | "não sei" **sem chamar o LLM** |
 | Vulnerabilidades em dependências (`pip-audit`) | **0**, sem nenhum ignore (troquei o Chroma pelo sqlite-vec, ver [decisão 0003](document/decisions/0003-chromadb-server-vulns.md)) |
-| Testes | **156**, rodam em ~4 s sem gastar API, cobertura de 84% |
+| Testes | **174**, rodam em ~4 s sem gastar API, cobertura de 84% |
 | Avaliação LLM-as-a-Judge (30 perguntas) | acerto **4,67** · citação **4,67** · fidelidade **5,0** (notas de 1 a 5). RAG Qwen e juiz gpt-oss, de outra família, na Groq ([decisão 0004](document/decisions/0004-groq-for-eval.md), [relatório](assets/eval-report.md), [histórico das rodadas](document/detalhes.md#de-onde-vem-cada-número)) |
 | Citação certa, medida sem LLM | **89% → 96%** depois de dividir o Art. 5º · pergunta fora do material → avisa que não encontrou, sem inventar, em **100%** |
 | "Não sei" indevido | **2** de 27 perguntas do material: a busca trouxe trechos do Art. 5º, mas não o inciso certo ([limitações](document/rag-limitations.md)) |
 | Roteador (qual agente atende) | **20 de 20** frases para o agente certo, incluindo 10 difíceis (gíria, injeção, "faz outra", resposta com justificativa) que dependem do contexto da conversa ([casos](config/eval/router_cases.jsonl), [resultado](document/results/router-2026-12-04.json)) |
 | Concordância juiz × pessoa | **75%** das notas iguais e **79%** com até 1 ponto de diferença, **em 8 respostas** avaliadas à mão ([detalhes](document/other/judge-agreement.md)) |
+
+### E com 3.167 pedaços?
+Os números acima usam só o material público (28 pedaços). Para ver se a busca aguenta um acervo maior, indexei **localmente** também os PDFs da minha faculdade, que uso para estudo pessoal. Eles têm direito autoral, por isso **não sobem ao GitHub** e **não vão para nenhum LLM**: a medição só faz busca na minha máquina (`python -m src.cli scale`). O resultado guarda só números agregados, sem trecho nem nome de arquivo ([resultado](document/results/scale-2026-12-04.json)).
+
+As mesmas 27 perguntas do material e 13 fora do tema, nos dois índices:
+
+| | 28 pedaços (público) | 3.167 pedaços (+3.139 dos PDFs) |
+|---|---|---|
+| Trecho certo entre os 3 primeiros (hit@3) | **96,3%** | **96,3%** |
+| Fora do tema barrado pelo limite do "não sei" | **100%** | **69%** (4 de 13 passaram) |
+| Tempo da busca (p50) | 3,3 ms | 13,2 ms |
+
+A busca não se perdeu no meio de 100 vezes mais pedaços. O que piorou foi o limite do "não sei" (0,184), calibrado com 28 pedaços: com mais assunto no índice, perguntas como "Excel" ou "fotossíntese" passaram a cair perto de algum trecho (entre 0,171 e 0,177). Lição: **o limite depende do acervo, não só do modelo**. Ao crescer o índice, recalibre (`calibrate`) com perguntas do acervo novo.
 
 ## Avaliação da PoC: custo, latência e qualidade
 
@@ -330,7 +343,7 @@ python -m src.cli eval             # LLM-as-a-Judge nas 30 perguntas (índice s�
 python -m src.cli poc              # custo, tokens e latência de 10 perguntas
 python -m src.cli calibrate        # mede o limite do "não sei" do modelo de embedding
 python -m src.cli serve            # sobe a API (documentação em http://127.0.0.1:8000/docs)
-pytest                             # 156 testes, sem chamar a API
+pytest                             # 174 testes, sem chamar a API
 ```
 
 ## Para aprofundar

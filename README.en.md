@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/kainan-beep/rag-citacao-fonte/actions/workflows/ci.yml/badge.svg)](https://github.com/kainan-beep/rag-citacao-fonte/actions/workflows/ci.yml)
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
-![Tests](https://img.shields.io/badge/tests-156-brightgreen)
+![Tests](https://img.shields.io/badge/tests-174-brightgreen)
 ![Coverage](https://img.shields.io/badge/coverage-84%25-brightgreen)
 
 [Português](README.md) · **English**
@@ -18,7 +18,7 @@
 | **Quality** | correct citation in **96%** of the 30 eval questions; off-material question → says it couldn't find it, without making things up, in **100%** |
 | **Cost** | **US$ 0.96** per 1,000 questions · typical answer in **0.78 s** |
 | **Privacy** | embedding runs on the machine: the material doesn't leave it during indexing |
-| **Engineering** | 156 tests with no network · CI on every commit · Docker image tested in CI · `pip-audit` with 0 vulnerabilities |
+| **Engineering** | 174 tests with no network · CI on every commit · Docker image tested in CI · `pip-audit` with 0 vulnerabilities |
 
 Every number is sourced: see [Where each number comes from](document/details.en.md#where-each-number-comes-from).
 
@@ -240,12 +240,25 @@ The three data paths (indexing, asking and evaluating), each with its own diagra
 | Editing 1 section with the folder watcher on | **1 updated, 17 skipped** (measured when the material had 18 chunks, before the PDF), and the next question already uses the new text |
 | Questions outside the material | "I don't know" **without calling the LLM** |
 | Dependency vulnerabilities (`pip-audit`) | **0**, with no ignores (Chroma was replaced by sqlite-vec, see [decision 0003](document/decisions/0003-chromadb-server-vulns.md)) |
-| Tests | **156**, run in ~4 s without any API calls, 84% coverage |
+| Tests | **174**, run in ~4 s without any API calls, 84% coverage |
 | LLM-as-a-Judge evaluation (30 questions) | correctness **4.67** · citation **4.67** · faithfulness **5.0** (1–5 scale). Qwen RAG and a gpt-oss judge, from another model family, on Groq ([decision 0004](document/decisions/0004-groq-for-eval.md), [report](assets/eval-report.md), [run history](document/details.en.md#where-each-number-comes-from)) |
 | Correct citation, measured without an LLM | **89% → 96%** after splitting Art. 5 · off-material questions → "I don't know" in **100%** |
 | Wrong "I don't know" answers | **2** out of 27 in-material questions: retrieval brought Art. 5 passages, but not the right clause ([limitations](document/rag-limitations.md)) |
 | Router (which agent handles it) | **20 out of 20** messages to the right agent, including 10 hard ones (slang, injection, "make another", answers with justification) that depend on conversation context ([cases](config/eval/router_cases.jsonl), [result](document/results/router-2026-12-04.json)) |
 | Judge × human agreement | **75%** identical scores and **79%** within 1 point, **on 8 answers** checked by hand ([details](document/other/judge-agreement.md)) |
+
+### And with 3,167 chunks?
+The numbers above use only the public material (28 chunks). To check whether retrieval holds up on a larger corpus, I also indexed **locally** the PDFs from my college course, which I use for personal study. They are copyrighted, so they **are not uploaded to GitHub** and **are not sent to any LLM**: the measurement only runs searches on my machine (`python -m src.cli scale`). The result keeps only aggregate numbers, with no excerpt or file name ([result](document/results/scale-2026-12-04.json)).
+
+The same 27 in-material and 13 off-topic questions, on both indexes:
+
+| | 28 chunks (public) | 3,167 chunks (+3,139 from the PDFs) |
+|---|---|---|
+| Right passage in the top 3 (hit@3) | **96.3%** | **96.3%** |
+| Off-topic blocked by the "I don't know" limit | **100%** | **69%** (4 of 13 got through) |
+| Search time (p50) | 3.3 ms | 13.2 ms |
+
+Retrieval did not get lost among 100 times more chunks. What got worse was the "I don't know" limit (0.184), calibrated on 28 chunks: with more subjects in the index, questions like "Excel" or "photosynthesis" started landing near some passage (between 0.171 and 0.177). Lesson: **the limit depends on the corpus, not just the model**. When the index grows, recalibrate (`calibrate`) with questions from the new corpus.
 
 ## PoC evaluation: cost, latency and quality
 
@@ -331,7 +344,7 @@ python -m src.cli serve            # start the API (docs at http://127.0.0.1:800
 python -m src.cli eval             # LLM-as-a-Judge on the 30 questions (public-only index)
 python -m src.cli poc              # cost, tokens and latency of 10 questions
 python -m src.cli calibrate        # measure the "I don't know" threshold for the embedding model
-pytest                             # 156 tests, no API calls
+pytest                             # 174 tests, no API calls
 ```
 
 ## Going deeper
