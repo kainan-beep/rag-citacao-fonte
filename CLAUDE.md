@@ -22,6 +22,11 @@ artigo/seção/página), com indexação incremental (hash), LLM-as-Judge, memó
 roteador + agentes e API FastAPI. Decisão de escopo: [docs/decisions/0002-escopo.md](docs/decisions/0002-escopo.md).
 Plano completo: [docs/plan.md](docs/plan.md).
 
+Posicionamento: concursos é o **caso de teste com dados públicos**; o README mostra como o mesmo RAG
+serve a documentos que mudam numa empresa do agro (3tentos: insumos, grãos, indústria). O código
+não depende do domínio: trocar `data/`, o eval e recalibrar. Seções longas do README ficam em
+`docs/detalhes.md` / `docs/details.en.md`.
+
 ## Stack
 
 | Peça | Escolha |
