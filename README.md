@@ -16,6 +16,8 @@ Quem estuda para concurso acumula PDFs, leis, resumos e aulas de várias matéri
 - **Memória por aluno:** numa sessão nova, o tutor lembra o que você errou ("Da última vez você errou: Art. 5º. Quer revisar?") e entende perguntas de continuação ("e qual é a pena?" depois de falar de racismo) ([teste 1](tests/test_memory.py#L52), [teste 2](tests/test_rewrite.py#L58)).
 - **Avaliação com LLM-as-a-Judge:** 30 perguntas com gabarito, notas por matéria e uma métrica objetiva que não depende de LLM.
 
+![Agentes: roteador, explicador, gerador de questões, corretor e memória](docs/assets/agents-router.svg)
+
 ## Exemplo real
 
 ```text
@@ -46,6 +48,8 @@ Uma pergunta, **duas fontes de tipos diferentes** (lei e transcrição de aula),
 | `POST /quiz` | `topic`, `user_id` opcional | questão de múltipla escolha **sem o gabarito** e um `quiz_id` |
 | `POST /grade` | `quiz_id` + `choice`, **ou** `answer` (afirmação livre) | veredito, explicação com referência e a alternativa certa |
 | `GET /health` | — | status, trechos indexados e modelo do tutor |
+
+![API: o gabarito fica no servidor entre /quiz e /grade](docs/assets/api-quiz-grade.svg)
 
 ```python
 import httpx
@@ -116,6 +120,8 @@ Os três caminhos de dados (indexar, perguntar e avaliar), com um diagrama para 
 | Latência das piores (p95) | **15 s** | Campo `p95_total_s`. Explicação abaixo |
 | Tempo da busca | **65 ms** | Campo `avg_retrieval_s` |
 | **Qualidade** | acerto **4,8** e fidelidade **5,0**, numa escala de 1 a 5 | [Relatório do eval](docs/assets/eval-report.md), 30 perguntas avaliadas por outro modelo (gpt-oss-120b) |
+
+![Custo e latência da PoC](docs/assets/poc-cost-latency.svg)
 
 **A conta do custo**, passo a passo:
 
@@ -258,22 +264,6 @@ python -m src.cli router-eval      # confere o roteador nos 20 casos
 python -m src.cli serve            # sobe a API (documentação em http://127.0.0.1:8000/docs)
 pytest                             # 137 testes, sem chamar a API
 ```
-
-## O que aprendi
-
-- **Medir antes de acreditar.** A falha do Art. 5º só virou certeza quando o eval mostrou os números; a correção só valeu porque melhorou **as mesmas 30 perguntas com o mesmo limite**.
-- **O juiz automático também precisa de juiz.** Discordar das notas dele revelou onde a régua estava ambígua.
-- **Ler o código da biblioteca antes de usar.** Duas integrações prontas tinham limitações que a documentação não deixava claras.
-- **Interfaces pequenas pagam a conta depois.** Trocar o banco vetorial e o provedor do LLM custou poucas linhas.
-- **Falhar com segurança.** "Não sei" sem chamar o LLM, roteador que cai para "explicar", erros 502/503 em vez de queda.
-
-## Próximos passos
-
-- Mais notas humanas (30 a 100) para **calibrar a régua do juiz** com exemplos separados entre calibração e teste.
-- **Busca híbrida e reranking**, e a pergunta da "casa à noite", que ainda falha.
-- Roteamento de perguntas de contagem ("quantos artigos há?") para consulta estruturada.
-- Embeddings locais, para a busca não depender de cota.
-- Autenticação, antes de expor a API fora da máquina local.
 
 ## Dados
 Só material livre: legislação (sem direito autoral, Lei 9.610/98, art. 8º, IV) e textos sintéticos escritos para o projeto. Detalhes em [data/README.md](data/README.md).

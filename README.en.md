@@ -18,6 +18,8 @@ Exam candidates pile up PDFs, laws, notes and lectures across many subjects and 
 - **Per-student memory:** in a new session, the tutor remembers what you got wrong ("Last time you got Art. 5 wrong. Want to review?") and understands follow-up questions ("and what's the penalty?" after talking about racism) ([test 1](tests/test_memory.py#L52), [test 2](tests/test_rewrite.py#L58)).
 - **LLM-as-a-Judge evaluation:** 30 questions with answer keys, scores per subject and an objective metric that doesn't depend on an LLM.
 
+![Agents: router, explainer, quiz generator, grader and memory](docs/assets/agents-router.svg)
+
 ## Real example
 
 ```text
@@ -50,6 +52,8 @@ One question, **two sources of different kinds** (a law and a lecture transcript
 | `POST /quiz` | `topic`, optional `user_id` | a multiple-choice question **without the answer key**, plus a `quiz_id` |
 | `POST /grade` | `quiz_id` + `choice`, **or** `answer` (a free-form claim) | verdict, explanation with source and the correct option |
 | `GET /health` | — | status, indexed chunks and tutor model |
+
+![API: the answer key stays on the server between /quiz and /grade](docs/assets/api-quiz-grade.svg)
 
 ```python
 import httpx
@@ -120,6 +124,8 @@ The three data paths (indexing, asking and evaluating), each with its own diagra
 | Worst-case latency (p95) | **15 s** | `p95_total_s` field. Explained below |
 | Retrieval time | **65 ms** | `avg_retrieval_s` field |
 | **Quality** | correctness **4.8** and faithfulness **5.0**, on a 1-5 scale | [Eval report](docs/assets/eval-report.md), 30 questions graded by another model (gpt-oss-120b) |
+
+![PoC cost and latency](docs/assets/poc-cost-latency.svg)
 
 **The cost math**, step by step:
 
@@ -244,22 +250,6 @@ python -m src.cli chat --user ana  # chat with memory and agents (use fictitious
 python -m src.cli serve            # start the API (docs at http://127.0.0.1:8000/docs)
 pytest                             # 137 tests, no API calls
 ```
-
-## What I learned
-
-- **Measure before believing.** The Art. 5 issue only became certain when the eval showed numbers; the fix only counted because it improved **the same 30 questions at the same threshold**.
-- **The automated judge needs a judge too.** Disagreeing with its scores showed where the rubric was ambiguous.
-- **Read the library's code before relying on it.** Two ready-made integrations had limitations the docs didn't make clear.
-- **Small interfaces pay off later.** Swapping the vector store and the LLM provider took a few lines.
-- **Fail safely.** "I don't know" without an LLM call, a router that falls back to "explain", 502/503 instead of a crash.
-
-## Next steps
-
-- More human scores (30–100) to **calibrate the judge's rubric**, with separate calibration and test examples.
-- **Hybrid search and reranking**, and the "house at night" question that still fails.
-- Routing counting questions ("how many articles are there?") to a structured query.
-- Local embeddings, so search doesn't depend on quotas.
-- Authentication before exposing the API beyond the local machine.
 
 ## Data
 Only free material: Brazilian legislation (not copyrighted, Law 9,610/98, art. 8, IV) and synthetic texts written for this project. Details in [data/README.md](data/README.md).

@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1228" height="470" viewBox="0 0 1228 470" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker></defs>
+<rect width="1228" height="470" rx="16" fill="#ffffff"/>
+<text x="24" y="40" font-size="20" font-weight="700" fill="#7c3aed">Agentes: quem atende cada mensagem</text>
+
+<!-- mensagem -->
+<rect x="24" y="170" width="170" height="110" rx="12" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
+<text x="109" y="205" text-anchor="middle" font-size="17" font-weight="700" fill="#111827">Mensagem</text>
+<text x="109" y="230" text-anchor="middle" font-size="13" fill="#374151">"me faz uma questão</text>
+<text x="109" y="248" text-anchor="middle" font-size="13" fill="#374151">sobre crase"</text>
+<line x1="196" y1="225" x2="246" y2="225" stroke="#7c3aed" stroke-width="3" marker-end="url(#a)"/>
+
+<!-- roteador -->
+<rect x="250" y="70" width="380" height="320" rx="12" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
+<text x="440" y="100" text-anchor="middle" font-size="17" font-weight="700" fill="#111827">Roteador</text>
+<text x="440" y="122" text-anchor="middle" font-size="13" fill="#374151">do mais barato para o mais caro</text>
+<rect x="266" y="138" width="348" height="70" rx="8" fill="#ffffff" stroke="#7c3aed" stroke-opacity="0.35"/>
+<text x="282" y="162" font-size="13" font-weight="700" fill="#7c3aed">1. ATALHO SEM LLM</text>
+<text x="282" y="182" font-size="12.5" fill="#1f2937">Questão pendente + só uma letra ("B")</text>
+<text x="282" y="199" font-size="12.5" fill="#1f2937">→ corretor. De graça, sem erro de interpretação.</text>
+<rect x="266" y="218" width="348" height="78" rx="8" fill="#ffffff" stroke="#7c3aed" stroke-opacity="0.35"/>
+<text x="282" y="242" font-size="13" font-weight="700" fill="#7c3aed">2. LLM COM SAÍDA JSON VALIDADA</text>
+<text x="282" y="262" font-size="12.5" fill="#1f2937">Recebe o contexto: questão pendente e</text>
+<text x="282" y="279" font-size="12.5" fill="#1f2937">último assunto ("faz outra" = outra do quê?)</text>
+<rect x="266" y="306" width="348" height="70" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-opacity="0.45"/>
+<text x="282" y="330" font-size="13" font-weight="700" fill="#dc2626">3. SE O LLM FALHAR</text>
+<text x="282" y="350" font-size="12.5" fill="#1f2937">Cai para "explicar", o caminho mais seguro.</text>
+<text x="282" y="367" font-size="12.5" fill="#1f2937">Roteador quebrado não derruba o tutor.</text>
+
+<!-- setas para agentes -->
+<line x1="632" y1="200" x2="716" y2="110" stroke="#7c3aed" stroke-width="3" marker-end="url(#a)"/>
+<line x1="632" y1="225" x2="716" y2="225" stroke="#7c3aed" stroke-width="3" marker-end="url(#a)"/>
+<line x1="632" y1="250" x2="716" y2="340" stroke="#7c3aed" stroke-width="3" marker-end="url(#a)"/>
+
+<!-- agentes -->
+<rect x="720" y="62" width="250" height="96" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+<text x="845" y="90" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">Explicador</text>
+<text x="845" y="113" text-anchor="middle" font-size="12.5" fill="#374151">RAG com citação</text>
+<text x="845" y="131" text-anchor="middle" font-size="12.5" fill="#374151">+ memória da conversa</text>
+
+<rect x="720" y="177" width="250" height="96" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<text x="845" y="205" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">Gerador de questões</text>
+<text x="845" y="228" text-anchor="middle" font-size="12.5" fill="#374151">Múltipla escolha A–E com</text>
+<text x="845" y="246" text-anchor="middle" font-size="12.5" fill="#374151">gabarito e referência</text>
+
+<rect x="720" y="292" width="250" height="96" rx="12" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+<text x="845" y="320" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">Corretor</text>
+<text x="845" y="343" text-anchor="middle" font-size="12.5" fill="#374151">Letra → compara com o gabarito</text>
+<text x="845" y="361" text-anchor="middle" font-size="12.5" fill="#374151">Texto livre → RAG + veredito</text>
+
+<!-- memória -->
+<line x1="972" y1="340" x2="1024" y2="250" stroke="#7c3aed" stroke-width="3" marker-end="url(#a)"/>
+<line x1="972" y1="110" x2="1024" y2="200" stroke="#7c3aed" stroke-width="3" marker-end="url(#a)"/>
+<rect x="1028" y="160" width="176" height="130" rx="12" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
+<text x="1116" y="190" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">Memória</text>
+<text x="1116" y="214" text-anchor="middle" font-size="12.5" fill="#374151">Acertos e erros</text>
+<text x="1116" y="232" text-anchor="middle" font-size="12.5" fill="#374151">por aluno</text>
+<text x="1116" y="260" text-anchor="middle" font-size="12" fill="#4b5563">"Da última vez você</text>
+<text x="1116" y="277" text-anchor="middle" font-size="12" fill="#4b5563">errou: Art. 5º"</text>
+
+<text x="24" y="440" font-size="13" fill="#4b5563">Toda saída do LLM é validada (Pydantic) antes de ser usada. Resultado: 20 de 20 frases para o agente certo, incluindo gíria, injeção e "faz outra".</text>
+</svg>
