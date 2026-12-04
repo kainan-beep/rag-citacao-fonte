@@ -15,6 +15,7 @@ import argparse
 import logging
 from pathlib import Path
 
+from src.embeddings import make_embedder, storage_paths
 from src.ingest.incremental import sync_directory
 from src.ingest.registry import Registry
 from src.ingest.watcher import watch
@@ -53,14 +54,18 @@ def main() -> None:
     args = parser.parse_args()
 
     llm = GeminiClient()
-    store = VectorStore.persistent()
+    embedder = make_embedder(llm)  # EMBED_PROVIDER=local: embeddings sem sair da máquina
+    vectors_path, registry_path = storage_paths()
+    store = VectorStore.persistent(vectors_path)
 
     if args.command == "ask":
         from src.lc.chain import ask as lc_ask
         from src.lc.chain import tutor_chat
         from src.lc.retriever import StudyRetriever
 
-        retriever = StudyRetriever(store=store, embed_query=llm.embed_query, subject=args.subject)
+        retriever = StudyRetriever(
+            store=store, embed_query=embedder.embed_query, subject=args.subject
+        )
         chat, _ = tutor_chat()
         # mesma retentativa do eval: espera em 429 (cota por minuto) e 503 (sobrecarga)
         result = retry_on_quota(lambda: lc_ask(args.question, retriever, chat))
@@ -71,7 +76,7 @@ def main() -> None:
         return
 
     if args.command == "eval":
-        run_eval_command(llm, store, args.limit, args.pause)
+        run_eval_command(llm, embedder, store, args.limit, args.pause)
         return
 
     if args.command == "serve":
@@ -98,20 +103,20 @@ def main() -> None:
         return
 
     if args.command == "chat":
-        run_chat(llm, store, args.user)
+        run_chat(embedder, store, args.user)
         return
 
-    registry = Registry()
+    registry = Registry(registry_path)
     try:
         private = getattr(args, "include_private", False)
-        if private:
+        if private and embedder is llm:
             print(
                 "Atenção: incluindo data/private/. O texto desses arquivos será enviado à API de "
                 "embeddings (no plano gratuito, o provedor pode usar o conteúdo)."
             )
-        sync_directory(DATA_DIR, llm, store, registry, include_private=private)
+        sync_directory(DATA_DIR, embedder, store, registry, include_private=private)
         if args.command == "watch":
-            watch(DATA_DIR, lambda: sync_directory(DATA_DIR, llm, store, registry))
+            watch(DATA_DIR, lambda: sync_directory(DATA_DIR, embedder, store, registry))
     finally:
         registry.close()
 
@@ -122,14 +127,14 @@ CHAT_HELP = (
 )
 
 
-def run_chat(llm: GeminiClient, store: VectorStore, user_id: str) -> None:
+def run_chat(embedder, store: VectorStore, user_id: str) -> None:
     from src.lc.chain import ask as lc_ask
     from src.lc.chain import tutor_chat
     from src.lc.retriever import StudyRetriever
     from src.memory.session import TutorSession
     from src.memory.store import MemoryStore
 
-    retriever = StudyRetriever(store=store, embed_query=llm.embed_query)
+    retriever = StudyRetriever(store=store, embed_query=embedder.embed_query)
     chat, model = tutor_chat()
     from src.memory.rewrite import rewrite_question
 
@@ -171,7 +176,9 @@ def run_chat(llm: GeminiClient, store: VectorStore, user_id: str) -> None:
             print("Citações: " + ", ".join(reply.citations))
 
 
-def run_eval_command(llm: GeminiClient, store: VectorStore, limit: int | None, pause: float):
+def run_eval_command(
+    llm: GeminiClient, embedder, store: VectorStore, limit: int | None, pause: float
+):
     import os
     from datetime import datetime
 
@@ -193,7 +200,7 @@ def run_eval_command(llm: GeminiClient, store: VectorStore, limit: int | None, p
     checkpoint.parent.mkdir(parents=True, exist_ok=True)
     if checkpoint.exists():
         print(f"Retomando de {checkpoint} (apague o arquivo para recomeçar do zero)")
-    retriever = StudyRetriever(store=store, embed_query=llm.embed_query)
+    retriever = StudyRetriever(store=store, embed_query=embedder.embed_query)
     chat, tutor_model = tutor_chat()
 
     # juiz: Groq (outra família de modelo, mais cota) se houver chave; senão, o Gemini

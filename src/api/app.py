@@ -202,24 +202,28 @@ def _docs(*statuses: int) -> dict:
 
 def build_services() -> Services:
     """Serviços reais, a partir do .env (os mesmos do comando chat)."""
+    from src.embeddings import make_embedder, storage_paths
     from src.lc.chain import json_generator, tutor_chat
     from src.lc.retriever import StudyRetriever
     from src.llm_client import GeminiClient
     from src.memory.rewrite import rewrite_question
     from src.retrieval.store import VectorStore
 
-    embedder = GeminiClient()
+    embedder = make_embedder(GeminiClient())
+    vectors_path, _ = storage_paths()
     tutor, tutor_model = tutor_chat()
     generate_json, _ = json_generator()
 
     def retriever(subject: str | None) -> BaseRetriever:
         # banco aberto por requisição (ver a docstring do módulo)
         return StudyRetriever(
-            store=VectorStore.persistent(), embed_query=embedder.embed_query, subject=subject
+            store=VectorStore.persistent(vectors_path),
+            embed_query=embedder.embed_query,
+            subject=subject,
         )
 
     def count() -> int:
-        store = VectorStore.persistent()
+        store = VectorStore.persistent(vectors_path)
         try:
             return store.count()
         finally:
