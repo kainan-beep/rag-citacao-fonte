@@ -66,3 +66,17 @@ def test_tutor_mode_has_no_json_format_and_works_inside_a_langchain_chain():
     assert chain.invoke({"q": "crase?"}) == "resposta do tutor"
     assert "response_format" not in seen["body"]  # tutor responde texto livre
     assert "Pergunta: crase?" in seen["body"]["messages"][0]["content"]
+
+
+def test_records_token_usage_of_last_call():
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = {
+            "choices": [{"message": {"content": "oi"}}],
+            "usage": {"prompt_tokens": 120, "completion_tokens": 30},
+        }
+        return httpx.Response(200, json=body)
+
+    client = client_with(handler)
+    assert client.last_usage == (0, 0)
+    client.generate("pergunta")
+    assert client.last_usage == (120, 30)  # (entrada, saída): base do cálculo de custo

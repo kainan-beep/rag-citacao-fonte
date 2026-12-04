@@ -7,6 +7,7 @@ python -m src.cli ask "pergunta" --subject X     só busca na matéria X (nome d
 python -m src.cli eval [--limit N] [--pause S]   roda o LLM-as-a-Judge em eval/questions.jsonl
 python -m src.cli chat [--user nome]             conversa com memória e agentes
                                                  (explica, cria questão, corrige)
+python -m src.cli poc [--limit 10]                mede latência, tokens e custo do tutor (Groq)
 python -m src.cli router-eval                    confere o roteador em eval/router_cases.jsonl
 python -m src.cli serve [--port 8000]            sobe a API HTTP (documentação em /docs)
 """
@@ -46,6 +47,8 @@ def main() -> None:
     ev = sub.add_parser("eval", help="avalia o tutor com LLM-as-a-Judge")
     ev.add_argument("--limit", type=int, help="só as N primeiras perguntas (teste rápido)")
     ev.add_argument("--pause", type=float, default=2.0, help="segundos entre perguntas (cota)")
+    pc = sub.add_parser("poc", help="mede latência, tokens e custo por pergunta")
+    pc.add_argument("--limit", type=int, default=10)
     sub.add_parser("router-eval", help="confere se o roteador acerta eval/router_cases.jsonl")
     sv = sub.add_parser("serve", help="sobe a API HTTP (documentação em /docs)")
     sv.add_argument("--port", type=int, default=8000)
@@ -77,6 +80,10 @@ def main() -> None:
 
     if args.command == "eval":
         run_eval_command(llm, embedder, store, args.limit, args.pause)
+        return
+
+    if args.command == "poc":
+        run_poc_command(embedder, store, args.limit)
         return
 
     if args.command == "serve":
@@ -237,6 +244,44 @@ def run_eval_command(
     print(f"Notas médias: {summary['judge_avg']}")
     print(f"Citação objetiva: {summary['citation_hit_rate']:.0%} · resultados: {json_path}")
     print(f"Relatório: {report}")
+
+
+def run_poc_command(embedder, store: VectorStore, limit: int) -> None:
+    import json
+    import os
+
+    from src.eval.poc import Prices, measure, summarize
+    from src.eval.run_eval import load_questions
+    from src.groq_client import GroqClient
+    from src.lc.chain import build_answer_chain, format_docs
+    from src.lc.retriever import StudyRetriever
+
+    groq = GroqClient.from_env("GROQ_TUTOR_MODEL", "qwen/qwen3.8-27b")
+    if groq is None:
+        raise SystemExit("poc precisa de GROQ_API_KEY no .env")
+    # preços do site da Groq (mudam com o tempo): ficam no .env, não no código
+    prices = Prices(
+        float(os.environ.get("PRICE_INPUT_PER_M", "0.80")),
+        float(os.environ.get("PRICE_OUTPUT_PER_M", "4.00")),
+    )
+    chain = build_answer_chain(groq.as_runnable())
+    items = load_questions(Path("eval/questions.jsonl"))[:limit]
+
+    def retrieve(item):
+        # filtra pela matéria da pergunta: só material público vai para o LLM externo
+        r = StudyRetriever(store=store, embed_query=embedder.embed_query, subject=item["subject"])
+        return r.invoke(item["question"])
+
+    def answer(item, docs):
+        ctx = format_docs(docs)
+        return chain.invoke({"context": ctx, "question": item["question"], "student": ""})
+
+    rows = measure(items, retrieve, answer, lambda: groq.last_usage)
+    for r in rows:
+        print(r)
+    summary = summarize(rows, prices)
+    print(f"Modelo: groq:{groq.model} · preços US$/1M: {prices}")
+    print(json.dumps(summary, indent=2))
 
 
 if __name__ == "__main__":

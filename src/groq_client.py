@@ -33,6 +33,8 @@ class GroqClient:
         transport: httpx.BaseTransport | None = None,  # nos testes: resposta simulada
     ) -> None:
         self.model = model
+        # (tokens de entrada, tokens de saída) da última chamada: base do custo na PoC
+        self.last_usage = (0, 0)
         self._http = httpx.Client(
             headers={"Authorization": f"Bearer {api_key}"}, timeout=120, transport=transport
         )
@@ -59,7 +61,10 @@ class GroqClient:
             # leva o código e o corpo da resposta: é no corpo que a Groq diz quanto esperar
             # ("Please try again in 7.5s"), e retry_on_quota usa as duas informações
             raise GroqError(response.status_code, response.text[:500])
-        return response.json()["choices"][0]["message"]["content"] or ""
+        data = response.json()
+        usage = data.get("usage") or {}
+        self.last_usage = (usage.get("prompt_tokens", 0), usage.get("completion_tokens", 0))
+        return data["choices"][0]["message"]["content"] or ""
 
     def generate(self, prompt: str) -> str:
         return retry_on_quota(lambda: self._post(prompt, json_mode=False))
