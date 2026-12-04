@@ -309,6 +309,8 @@ na máquina (`multilingual-e5-large`, [decisão 0005](decisions/0005-local-embed
   geografia. Bedrock: provedores de modelo não acessam prompts; retenção configurável (até
   "none"); opção de processar numa região só. A página de proteção de dados do Bedrock não fala de
   treino: anotei "confirmar no contrato" em vez de afirmar.
-- **Ligação com a LGPD:** art. 46 (segurança) e art. 33 (transferência internacional).
+- **Ligação com a LGPD:** art. 46 (medidas de segurança desde a concepção, § 2º) e art. 33
+  (transferência internacional só nos casos listados, como cláusulas contratuais, inciso II).
+  Texto conferido no compilado oficial do Planalto.
 - **Não implementado:** ficou como melhoria no README, com o caminho no código (`LLMClient` +
   nova classe + rodar de novo eval e PoC).
