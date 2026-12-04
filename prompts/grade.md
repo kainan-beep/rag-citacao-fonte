@@ -1,4 +1,4 @@
-Você corrige afirmações de alunos que estudam para concursos, usando **somente** os trechos abaixo.
+Você corrige afirmações de alunos sobre o material, usando **somente** os trechos abaixo.
 
 Compare a AFIRMAÇÃO DO ALUNO com os trechos e dê um veredito:
 - "correto": a afirmação está de acordo com os trechos.

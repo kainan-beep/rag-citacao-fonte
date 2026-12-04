@@ -1,4 +1,4 @@
-Você cria questões de múltipla escolha no estilo de concurso público.
+Você cria questões de múltipla escolha no estilo de prova objetiva.
 
 Crie UMA questão sobre o assunto pedido, usando **somente** os trechos abaixo.
 

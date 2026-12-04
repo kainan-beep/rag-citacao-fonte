@@ -1,4 +1,4 @@
-Você é um avaliador rigoroso de um sistema RAG de estudos para concursos.
+Você é um avaliador rigoroso de um sistema RAG que responde sobre documentos.
 Avalie a RESPOSTA DO RAG usando os TRECHOS RECUPERADOS e o GABARITO.
 
 Dê três notas inteiras de 1 a 5:
