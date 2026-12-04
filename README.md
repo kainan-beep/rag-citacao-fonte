@@ -354,9 +354,11 @@ Como o projeto se protege:
 - **Embedding local por padrão** (fastembed + `multilingual-e5-large`): o texto não sai da máquina na indexação, o que permite usar material com direito autoral em `data/private/`. O Gemini continua disponível com `EMBED_PROVIDER=gemini`. Cada provedor tem o seu banco (`vectors.db` e `vectors-local.db`), então os dois espaços nunca se misturam ([teste](tests/test_embeddings.py#L33)).
 - Na pergunta, os trechos encontrados ainda vão no prompt do LLM que escreve a resposta. Para nada sair da máquina, o LLM também teria que ser local.
 
-### Adendo: o bug que a troca de modelo causou, e a correção
+### Exemplo: o que a troca de modelo causa se nada acompanhar
 
-Ao trocar o Gemini pelo modelo local, uma parte do sistema continuou usando a régua do modelo antigo: o **limite do "não sei"**. A busca só aceita trechos a uma distância de até X da pergunta, e esse X era 0,35, calibrado com o Gemini. Só que cada modelo espalha os vetores de um jeito.
+A pergunta faz o caminho de **ida e volta** pelo mesmo mapa: os documentos são vetorizados na ida (indexação) e a pergunta na volta (busca). Se só um lado muda de modelo, ou se algo calibrado no modelo antigo continua valendo, a comparação perde o sentido. Um exemplo medido neste projeto mostra o tamanho do estrago.
+
+O RAG responde "não sei" quando nenhum trecho fica perto o bastante da pergunta. Esse "perto o bastante" é uma régua (um limite de distância) medida **com um modelo específico**. Com o Gemini, o limite era 0,35. Só que cada modelo espalha os vetores de um jeito:
 
 ```text
 Cada modelo de embedding mede distância com a sua própria régua
@@ -374,19 +376,19 @@ distância, mais parecido. O limite (┃) separa "é do material" de "não sei".
   limite 0,184       material ≤ 0,182
                                      fora ≥ 0,187
                                         └ "bolo de cenoura": 0,225
-                                                     └ régua do Gemini (0,35) usada por engano
+                                                     └ se a régua do Gemini (0,35) fosse mantida
 
-  ▓ perguntas do material   ░ perguntas fora do tema   ┃ limite calibrado   ┆ limite antigo
+  ▓ perguntas do material   ░ perguntas fora do tema   ┃ limite medido   ┆ régua do outro modelo
 
-O bug: com a régua do Gemini, o bolo de cenoura (0,225) ficava abaixo de 0,35 e passava
-como "do material". Nada dava erro. Correção: limite medido por modelo (comando
-`calibrate`); modelo sem limite medido falha na hora.
+Com a régua do Gemini no modelo local, "bolo de cenoura" (0,225) ficaria abaixo de 0,35 e
+passaria como "do material". Nenhum erro apareceria: o RAG só começaria a responder o que
+não está no material.
 ```
 
-- **O que acontecia:** com o modelo local, "receita de bolo de cenoura" fica a 0,225 do trecho mais próximo, abaixo de 0,35. A pergunta passava como "do material" e ia para o LLM, em vez de receber "não sei".
-- **Por que é perigoso:** nada dá erro. O RAG simplesmente passa a responder o que não está no material, a mesma perda silenciosa descrita acima.
-- **Como foi achado:** numa revisão do repositório, medindo perguntas fora do tema com o modelo novo.
-- **A correção:** o limite agora é **por modelo**. O comando `python -m src.cli calibrate` mede a distância das 27 perguntas do material e de 13 perguntas fora do tema e grava o ponto do meio ([resultado](eval/results/threshold-intfloat_multilingual-e5-large.json)). Um modelo sem limite medido **falha na hora**, com uma mensagem dizendo para calibrar ([teste](tests/test_embeddings.py#L56)), e há um teste que reproduz o caso do bolo de cenoura ([teste](tests/test_embeddings.py#L74)).
+- **O que a troca causaria:** no modelo local, "receita de bolo de cenoura" fica a 0,225 do trecho mais próximo. Com a régua antiga (0,35), essa pergunta passaria como "do material" e iria para o LLM, em vez de receber "não sei".
+- **Por que isso é grave:** nada dá erro. É a mesma **perda silenciosa** de usar modelos diferentes na ida e na volta: tudo parece funcionar, mas as respostas pioram sem aviso.
+- **A lição:** trocar o modelo de embedding não é trocar uma peça. **Tudo que depende dele precisa ser refeito junto:** os vetores (reindexar), a pergunta (mesmo modelo) e as réguas (recalibrar).
+- **Como o projeto garante isso:** o limite é **por modelo**. O comando `python -m src.cli calibrate` mede a distância das 27 perguntas do material e de 13 perguntas fora do tema e grava o ponto do meio ([resultado](eval/results/threshold-intfloat_multilingual-e5-large.json)). Um modelo sem limite medido **falha na hora**, com uma mensagem dizendo para calibrar ([teste](tests/test_embeddings.py#L56)), e um teste reproduz o caso do bolo de cenoura ([teste](tests/test_embeddings.py#L74)).
 - **Limite honesto:** com o modelo local, a margem entre os dois grupos é estreita (0,182 contra 0,187). Mais perguntas de calibração dariam mais segurança; está nas limitações.
 
 ## Limitações do RAG (e como lidar com elas)
@@ -437,7 +439,7 @@ Todo número deste README pode ser reproduzido ou conferido:
 5. **Memória.** O RAG lembra os erros e abre a sessão oferecendo revisão. A pergunta de continuação ("e qual é a pena?") falhava na busca; reescrevê-la com o histórico levou o trecho certo do 3º para o 1º lugar.
 6. **Roteador + agentes.** Explicador, gerador de questões e corretor, com toda saída do LLM validada. Responder "B" a uma questão não passa pelo LLM. Uma revisão com frases difíceis achou 4 bugs de contexto ("faz outra" sem assunto, resposta com justificativa não corrigida, entre outros); com o contexto da conversa, o roteador foi a **20 de 20**.
 7. **API.** Contratos Pydantic, erros com código estável e o gabarito guardado no servidor. Os testes acharam um bug de desenho: a correção não registrava o erro na memória certa quando o cliente não repetia o `user_id`.
-8. **Embedding local.** Para usar material com direito autoral sem enviá-lo a uma API, o embedding passou a rodar na máquina. A revisão achou o bug do limite do "não sei" (régua do modelo antigo); a correção virou o comando `calibrate`. O custo da PoC caiu de US$ 1,20 para US$ 0,96 por 1.000 perguntas.
+8. **Embedding local.** Para usar material com direito autoral sem enviá-lo a uma API, o embedding passou a rodar na máquina. A troca mostrou na prática que tudo que depende do modelo precisa acompanhá-lo, inclusive o limite do "não sei"; recalibrar virou o comando `calibrate`. O custo da PoC caiu de US$ 1,20 para US$ 0,96 por 1.000 perguntas.
 
 Os detalhes, com números de antes e depois, estão em [docs/journey.md](docs/journey.md).
 

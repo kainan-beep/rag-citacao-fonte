@@ -353,9 +353,11 @@ How the project guards against it:
 - **Local embeddings by default** (fastembed + `multilingual-e5-large`): the text never leaves the machine during indexing, which allows copyrighted material in `data/private/`. Gemini is still available with `EMBED_PROVIDER=gemini`. Each provider has its own database (`vectors.db` and `vectors-local.db`), so the two spaces never mix ([test](tests/test_embeddings.py#L33)).
 - At question time, the retrieved passages still go into the prompt of the LLM that writes the answer. For nothing to leave the machine, the LLM would also need to be local.
 
-### Addendum: the bug the model swap caused, and the fix
+### Example: what a model swap causes if nothing follows it
 
-When Gemini was replaced by the local model, one part of the system kept using the old model's ruler: the **"I don't know" threshold**. Retrieval only accepts passages within a distance X of the question, and X was 0.35, calibrated with Gemini. But each model spreads its vectors differently.
+A question makes a **round trip** through the same map: documents are embedded on the way in (indexing) and the question on the way back (search). If only one side changes model, or if something calibrated on the old model stays in place, the comparison stops making sense. An example measured in this project shows how bad it gets.
+
+The RAG answers "I don't know" when no passage is close enough to the question. That "close enough" is a ruler (a distance threshold) measured **with a specific model**. With Gemini, the threshold was 0.35. But each model spreads its vectors differently:
 
 ```text
 Each embedding model measures distance with its own ruler
@@ -373,19 +375,19 @@ means more similar. The threshold (┃) separates "in the material" from "I don'
   threshold 0.184    material ≤ 0.182
                                      off ≥ 0.187
                                         └ "carrot cake": 0.225
-                                                     └ Gemini's ruler (0.35) used by mistake
+                                                     └ if Gemini's ruler (0.35) were kept
 
-  ▓ in-material questions   ░ off-topic questions   ┃ calibrated threshold   ┆ old threshold
+  ▓ in-material questions   ░ off-topic questions   ┃ measured threshold   ┆ other model's ruler
 
-The bug: with Gemini's ruler, carrot cake (0.225) fell below 0.35 and passed as "in the
-material". Nothing errored. Fix: a threshold measured per model (`calibrate` command);
-a model with no measured threshold fails right away.
+With Gemini's ruler on the local model, "carrot cake" (0.225) would fall below 0.35 and pass
+as "in the material". No error would show up: the RAG would just start answering what is
+not in the material.
 ```
 
-- **What happened:** with the local model, "carrot cake recipe" is 0.225 away from the nearest passage, below 0.35. The question passed as "in the material" and went to the LLM instead of getting "I don't know".
-- **Why it is dangerous:** nothing errors out. The RAG simply starts answering what is not in the material, the same silent loss described above.
-- **How it was found:** in a repository review, by measuring off-topic questions with the new model.
-- **The fix:** the threshold is now **per model**. `python -m src.cli calibrate` measures the distance of the 27 in-material questions and 13 off-topic ones and stores the midpoint ([result](eval/results/threshold-intfloat_multilingual-e5-large.json)). A model without a measured threshold **fails immediately**, with a message saying to calibrate ([test](tests/test_embeddings.py#L56)), and a test reproduces the carrot-cake case ([test](tests/test_embeddings.py#L74)).
+- **What the swap would cause:** on the local model, "carrot cake recipe" is 0.225 away from the nearest passage. With the old ruler (0.35), the question would pass as "in the material" and go to the LLM instead of getting "I don't know".
+- **Why it matters:** nothing errors out. It is the same **silent loss** as using different models on the way in and back: everything seems to work, but answers get worse with no warning.
+- **The lesson:** swapping the embedding model is not swapping one part. **Everything that depends on it must be redone together:** the vectors (reindex), the question (same model) and the rulers (recalibrate).
+- **How the project enforces it:** the threshold is **per model**. `python -m src.cli calibrate` measures the distance of the 27 in-material questions and 13 off-topic ones and stores the midpoint ([result](eval/results/threshold-intfloat_multilingual-e5-large.json)). A model without a measured threshold **fails immediately**, with a message saying to calibrate ([test](tests/test_embeddings.py#L56)), and a test reproduces the carrot-cake case ([test](tests/test_embeddings.py#L74)).
 - **Honest limit:** with the local model, the gap between the two groups is narrow (0.182 vs 0.187). More calibration questions would add safety; it is listed under limitations.
 
 ## RAG limitations (and how this project handles them)
@@ -428,7 +430,7 @@ RAG isn't magic: it trades "the model makes things up" for "the model answers wi
 5. **Memory.** The RAG remembers mistakes and opens sessions offering a review. Follow-up questions failed retrieval; rewriting them with the history moved the right chunk from 3rd to 1st place.
 6. **Router + agents.** Explainer, quiz generator and grader, with every LLM output validated. Answering "B" to a quiz never hits the LLM. A review with hard messages found 4 context bugs ("make another" without a topic, answers with justification not graded, and more); with conversation context, the router reached **20/20**.
 7. **API.** Pydantic contracts, stable error codes and the answer key kept server-side. Tests caught a design bug: grading didn't record the mistake for the right student when the client omitted `user_id`.
-8. **Local embedding.** To use copyrighted material without sending it to an API, embedding moved onto the machine. The review found the "I don't know" threshold bug (the old model's ruler); the fix became the `calibrate` command. The PoC cost dropped from US$ 1.20 to US$ 0.96 per 1,000 questions.
+8. **Local embedding.** To use copyrighted material without sending it to an API, embedding moved onto the machine. The swap showed in practice that everything depending on the model must follow it, including the "I don't know" threshold; recalibrating became the `calibrate` command. The PoC cost dropped from US$ 1.20 to US$ 0.96 per 1,000 questions.
 
 ## Technical decisions
 
