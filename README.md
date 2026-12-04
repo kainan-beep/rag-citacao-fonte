@@ -103,23 +103,41 @@ Os três caminhos de dados (indexar, perguntar e avaliar), com um diagrama para 
 
 ## Avaliação da PoC: custo, latência e qualidade
 
-Medido com `python -m src.cli poc --limit 10`: 10 perguntas reais do eval, tutor **Qwen3.8-27B na Groq**, busca com embedding local ([dados brutos](eval/results/poc-2026-12-04.json)).
+**Como foi medido:** o comando `python -m src.cli poc --limit 10` fez 10 perguntas reais do eval ao tutor (modelo **Qwen3.8-27B**, rodando na Groq) e anotou, para cada uma, o tempo e os tokens. A própria API da Groq informa os tokens de cada chamada. Tudo o que a medição registrou está em [`eval/results/poc-2026-12-04.json`](eval/results/poc-2026-12-04.json).
 
-| O quê | Número | Leitura |
+| O quê | Número | De onde vem |
 |---|---|---|
-| **Custo** | **US$ 1,20 por 1.000 perguntas** | Preço da Groq: US$ 0,80 por 1 milhão de tokens de entrada e US$ 4,00 de saída ([fonte](https://console.groq.com/docs/models), consultada em 2026-12-04) |
-| Tokens por pergunta | **1.170 de entrada, 65 de saída** (média) | A entrada é quase toda feita dos trechos recuperados. Por isso cortar o contexto economiza mais que encurtar a resposta: US$ 0,94 dos US$ 1,20 vêm da entrada |
-| **Latência (p50)** | **0,78 s** | Metade das perguntas respondida em menos de 1 s |
-| Latência (p95) | **15 s** | Não é o modelo: as perguntas 8 e 9 esperaram 12 s e 14 s pela **cota grátis** (HTTP 429). Sem essa espera, o LLM levou **0,8 s em média** |
-| Busca (embedding + banco) | **65 ms** | Roda na máquina: menos de 2% do tempo total |
-| **Qualidade** | acerto **4,80**, fidelidade **5,0** (de 1 a 5) | LLM-as-a-Judge nas 30 perguntas (ver [Resultados](#resultados)) |
+| Tokens de entrada por pergunta | **1.170** (média) | Média da coluna `tokens_in` do [arquivo da medição](eval/results/poc-2026-12-04.json) |
+| Tokens de saída por pergunta | **65** (média) | Média da coluna `tokens_out` do mesmo arquivo |
+| Preço da entrada | **US$ 0,80** por 1 milhão de tokens | [Tabela de modelos da Groq](https://console.groq.com/docs/models), linha `qwen/qwen3.8-27b`, consultada em 2026-12-04 |
+| Preço da saída | **US$ 4,00** por 1 milhão de tokens | A mesma tabela |
+| **Custo de 1.000 perguntas** | **US$ 1,20** | Conta abaixo |
+| **Latência típica (p50)** | **0,78 s** | Campo `p50_total_s` do arquivo da medição |
+| Latência das piores (p95) | **15 s** | Campo `p95_total_s`. Explicação abaixo |
+| Tempo da busca | **65 ms** | Campo `avg_retrieval_s` |
+| **Qualidade** | acerto **4,8** e fidelidade **5,0**, numa escala de 1 a 5 | [Relatório do eval](docs/assets/eval-report.md), 30 perguntas avaliadas por outro modelo (gpt-oss-120b) |
 
-O que reduziria cada um:
-- **Custo:** menos trechos no prompt (k menor), ou um modelo mais barato. O gpt-oss-20b custa US$ 0,17 de entrada, mas teria que passar pelo eval de qualidade antes.
-- **Latência:** plano pago (sem a fila da cota), streaming (a pessoa vê o texto chegando) e cache de perguntas repetidas.
-- **Qualidade:** o mesmo eval de 30 perguntas garante que cortar custo não piorou a resposta.
+**A conta do custo**, passo a passo:
 
-A conta do custo e o percentil têm teste ([custo](tests/test_poc.py#L38), [tempo da busca separado do LLM](tests/test_poc.py#L15), [tokens lidos da API](tests/test_groq_client.py#L71)).
+```
+entrada: 1.170 tokens × US$ 0,80 ÷ 1.000.000 = US$ 0,000936 por pergunta
+saída:      65 tokens × US$ 4,00 ÷ 1.000.000 = US$ 0,000260 por pergunta
+total:                                          US$ 0,001196 por pergunta
+× 1.000 perguntas                             ≈ US$ 1,20
+```
+
+**Como ler a latência:**
+- **p50 = 0,78 s:** metade das perguntas foi respondida em menos de 0,78 s. É a experiência típica.
+- **p95 = 15 s:** o tempo das perguntas mais lentas. Com 10 medidas, é a pior delas.
+- **Por que o p95 é tão alto:** não foi o modelo. Nas perguntas 8 e 9, a Groq respondeu "espere" (HTTP 429, limite da cota grátis), e o sistema esperou 12 s e 14 s antes de tentar de novo. Sem essas duas, o LLM levou **0,8 s em média** (as outras 8 linhas do arquivo).
+- **A busca quase não pesa:** 65 ms, porque roda no próprio computador. Quase todo o tempo é a chamada ao LLM.
+
+**O que os números ensinam:**
+- **Custo:** a entrada responde por US$ 0,94 dos US$ 1,20. A entrada é quase toda feita dos trechos do material que vão junto com a pergunta. Mandar menos trechos economiza mais do que pedir respostas curtas.
+- **Latência:** o gargalo foi a cota grátis, não o modelo. Um plano pago acaba com a espera; streaming (o texto aparecendo aos poucos) e cache de perguntas repetidas melhoram a sensação de velocidade.
+- **Qualidade:** qualquer troca para baratear (um modelo menor, menos trechos) precisa passar de novo pelo eval de 30 perguntas antes de valer.
+
+Os cálculos têm teste: [conta do custo](tests/test_poc.py#L38), [tempo da busca separado do tempo do LLM](tests/test_poc.py#L15), [tokens lidos da resposta da API](tests/test_groq_client.py#L71).
 
 ## Por que indexação incremental com hash?
 

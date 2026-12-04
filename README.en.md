@@ -107,23 +107,41 @@ The three data paths (indexing, asking and evaluating), each with its own diagra
 
 ## PoC evaluation: cost, latency and quality
 
-Measured with `python -m src.cli poc --limit 10`: 10 real eval questions, tutor **Qwen3.8-27B on Groq**, retrieval with local embeddings ([raw data](eval/results/poc-2026-12-04.json)).
+**How it was measured:** the command `python -m src.cli poc --limit 10` asked the tutor (model **Qwen3.8-27B**, running on Groq) 10 real eval questions and recorded the time and tokens of each one. Groq's API reports the tokens of every call itself. Everything the run recorded is in [`eval/results/poc-2026-12-04.json`](eval/results/poc-2026-12-04.json).
 
-| What | Number | Reading |
+| What | Number | Where it comes from |
 |---|---|---|
-| **Cost** | **US$ 1.20 per 1,000 questions** | Groq price: US$ 0.80 per 1M input tokens and US$ 4.00 per 1M output tokens ([source](https://console.groq.com/docs/models), checked 2026-12-04) |
-| Tokens per question | **1,170 in, 65 out** (average) | Input is mostly the retrieved passages, so trimming context saves more than shortening the answer: US$ 0.94 of the US$ 1.20 is input |
-| **Latency (p50)** | **0.78 s** | Half of the questions answered in under 1 s |
-| Latency (p95) | **15 s** | Not the model: questions 8 and 9 waited 12 s and 14 s for the **free-tier quota** (HTTP 429). Without that wait, the LLM took **0.8 s on average** |
-| Retrieval (embedding + database) | **65 ms** | Runs on the machine: under 2% of total time |
-| **Quality** | correctness **4.80**, faithfulness **5.0** (1 to 5) | LLM-as-a-Judge on 30 questions (see [Results](#results)) |
+| Input tokens per question | **1,170** (average) | Average of the `tokens_in` column in the [run file](eval/results/poc-2026-12-04.json) |
+| Output tokens per question | **65** (average) | Average of the `tokens_out` column in the same file |
+| Input price | **US$ 0.80** per 1M tokens | [Groq model table](https://console.groq.com/docs/models), row `qwen/qwen3.8-27b`, checked 2026-12-04 |
+| Output price | **US$ 4.00** per 1M tokens | Same table |
+| **Cost of 1,000 questions** | **US$ 1.20** | Math below |
+| **Typical latency (p50)** | **0.78 s** | `p50_total_s` field in the run file |
+| Worst-case latency (p95) | **15 s** | `p95_total_s` field. Explained below |
+| Retrieval time | **65 ms** | `avg_retrieval_s` field |
+| **Quality** | correctness **4.8** and faithfulness **5.0**, on a 1-5 scale | [Eval report](docs/assets/eval-report.md), 30 questions graded by another model (gpt-oss-120b) |
 
-What would reduce each:
-- **Cost:** fewer passages in the prompt (smaller k), or a cheaper model. gpt-oss-20b costs US$ 0.17 per 1M input tokens, but would have to pass the quality eval first.
-- **Latency:** paid tier (no quota queue), streaming (the user sees text arriving) and caching repeated questions.
-- **Quality:** the same 30-question eval guarantees that cutting cost did not make answers worse.
+**The cost math**, step by step:
 
-The cost math and the percentile are tested ([cost](tests/test_poc.py#L38), [retrieval timed apart from the LLM](tests/test_poc.py#L15), [tokens read from the API](tests/test_groq_client.py#L71)).
+```
+input:  1,170 tokens × US$ 0.80 ÷ 1,000,000 = US$ 0.000936 per question
+output:    65 tokens × US$ 4.00 ÷ 1,000,000 = US$ 0.000260 per question
+total:                                         US$ 0.001196 per question
+× 1,000 questions                            ≈ US$ 1.20
+```
+
+**How to read the latency:**
+- **p50 = 0.78 s:** half of the questions were answered in under 0.78 s. That is the typical experience.
+- **p95 = 15 s:** the time of the slowest questions. With 10 measurements, it is the worst one.
+- **Why p95 is so high:** it was not the model. On questions 8 and 9, Groq answered "wait" (HTTP 429, free-tier limit), and the system waited 12 s and 14 s before retrying. Without those two, the LLM took **0.8 s on average** (the other 8 rows of the file).
+- **Retrieval barely counts:** 65 ms, because it runs on the computer itself. Almost all the time is the LLM call.
+
+**What the numbers teach:**
+- **Cost:** input accounts for US$ 0.94 of the US$ 1.20. Input is mostly the passages sent along with the question. Sending fewer passages saves more than asking for shorter answers.
+- **Latency:** the bottleneck was the free quota, not the model. A paid tier removes the wait; streaming (text appearing as it is generated) and caching repeated questions make it feel faster.
+- **Quality:** any change to cut cost (a smaller model, fewer passages) must pass the 30-question eval again before it counts.
+
+The math is tested: [cost math](tests/test_poc.py#L38), [retrieval timed apart from the LLM](tests/test_poc.py#L15), [tokens read from the API response](tests/test_groq_client.py#L71).
 
 ## Why hash-based incremental indexing?
 
