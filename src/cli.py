@@ -10,7 +10,7 @@ python -m src.cli chat [--user nome]             conversa com memória e agentes
 python -m src.cli poc [--limit 10]                mede latência, tokens e custo do RAG (Groq)
 python -m src.cli calibrate                      mede o limite do "não sei" do modelo de embedding
 python -m src.cli router-eval                    confere o roteador em eval/router_cases.jsonl
-python -m src.cli serve [--port 8000]            sobe a API HTTP (documentação em /docs)
+python -m src.cli serve [--host] [--port 8000]   sobe a API HTTP (documentação em /docs)
 """
 
 import argparse
@@ -54,6 +54,8 @@ def main() -> None:
     sub.add_parser("calibrate", help="mede o limite do 'não sei' para o modelo de embedding")
     sub.add_parser("router-eval", help="confere se o roteador acerta eval/router_cases.jsonl")
     sv = sub.add_parser("serve", help="sobe a API HTTP (documentação em /docs)")
+    # padrão 127.0.0.1: só esta máquina. 0.0.0.0 só dentro do container (o -p limita o acesso)
+    sv.add_argument("--host", default="127.0.0.1")
     sv.add_argument("--port", type=int, default=8000)
     ch = sub.add_parser("chat", help="conversa com memória por aluno")
     ch.add_argument("--user", default="aluno-demo", help="id do aluno (use nomes fictícios)")
@@ -98,8 +100,8 @@ def run_command(args, embedder, store: VectorStore, registry_path: str) -> None:
     if args.command == "serve":
         import uvicorn
 
-        # 127.0.0.1: só esta máquina acessa. Expor na rede exige autenticação (fora do escopo).
-        uvicorn.run("src.api.app:app", host="127.0.0.1", port=args.port)
+        # Expor na rede de verdade exige autenticação (fora do escopo).
+        uvicorn.run("src.api.app:app", host=args.host, port=args.port)
         return
 
     if args.command == "router-eval":

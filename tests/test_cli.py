@@ -88,3 +88,14 @@ def test_calibrate_saves_limit_when_groups_separate(workdir, monkeypatch, capsys
     result = json.loads(Path("eval/results/threshold-fake-bow-v1.json").read_text("utf-8"))
     assert (result["inside"]["count"], result["limit"], result["margin"]) == (27, 0.5, 0.1)
     assert "DISTANCE_LIMITS" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    ("argv", "host"), [((), "127.0.0.1"), (("--host", "10.0.0.5"), "10.0.0.5")]
+)
+def test_serve_is_local_by_default_and_host_is_explicit(workdir, monkeypatch, argv, host):
+    calls = []
+    monkeypatch.setitem(sys.modules, "uvicorn", type(sys)("uvicorn"))
+    sys.modules["uvicorn"].run = lambda app, **kw: calls.append(kw)
+    run(monkeypatch, "serve", *argv)
+    assert calls == [{"host": host, "port": 8000}]

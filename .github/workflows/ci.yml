@@ -14,3 +14,16 @@ jobs:
       - run: pip-audit -r requirements.txt
       - run: bandit -r src -q
       - run: pytest
+
+  docker:
+    # Prova de compatibilidade: a imagem monta e roda num Linux limpo, igual a um servidor
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t study-rag .
+      - name: Dependências carregam dentro do container (sqlite-vec, fastembed, API)
+        run: docker run --rm study-rag python -c "import sqlite_vec, fastembed, src.cli, src.api.schemas; print('ok')"
+      - name: Roda sem root
+        run: test "$(docker run --rm study-rag whoami)" = "rag"
+      - name: Nada de segredo ou material privado na imagem
+        run: docker run --rm study-rag sh -c 'test ! -e .env && test ! -e data/private && echo ok'
