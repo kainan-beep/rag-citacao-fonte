@@ -236,3 +236,27 @@ estava em volta do hash:
   comando; com o corpo num arquivo UTF-8, ou com um cliente Python, funcionou.
 - **Testes:** 111 → 129 (validação, gabarito escondido, correção única, erros 502/503/500 e o
   contrato publicado em `/openapi.json`).
+
+### Revisão do roteador (2026-12-04)
+
+O 10/10 da etapa 6 era com frases "comportadas". Testei 12 casos difíceis, do jeito que um aluno
+escreve (gíria, sem acento, uma palavra só, tentativa de injeção, frases que dependem da conversa).
+A **classificação** aguentou bem; os problemas estavam no que acontecia **depois**, porque o
+roteador recebia só a mensagem, sem o contexto:
+
+| Bug | Antes | Depois |
+|---|---|---|
+| "acho que é a C, porque..." com questão aberta | virava correção de frase livre; a questão continuava pendente | a letra é extraída e corrigida contra o gabarito |
+| "faz outra" | assunto "continuação": a busca procurava "continuação" | o roteador recebe o último assunto |
+| "por que a B tá errada?" | o explicador buscava "alternativa B" sem saber qual questão | a questão (sem o gabarito) vai junto para o explicador |
+| "B" sem questão aberta | "não sei" do explicador | aviso claro, sem chamar o LLM |
+
+- **Causa comum:** falta de contexto. O roteador agora recebe a questão pendente e o último assunto,
+  na mesma chamada (custo zero a mais), e devolve dois campos novos: a letra e se a dúvida é sobre
+  a questão.
+- **Achado da demonstração real:** com temperatura 0 e os mesmos trechos, "faz outra" gerava **a
+  mesma** questão. O gerador agora recebe as questões já feitas e precisa criar outra.
+- **Avaliação:** os casos difíceis entraram no conjunto, com o contexto de cada um: **20 de 20**
+  (antes, 10 de 10 só com frases fáceis). Limite conhecido que ficou fora: duas intenções na mesma
+  frase ("explica e me faz uma questão") seguem só uma.
+- **Testes:** 131 → 137, um para cada bug.

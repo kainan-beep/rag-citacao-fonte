@@ -16,8 +16,13 @@ from langchain_core.retrievers import BaseRetriever
 from src.agents.grader import GradeResult, Verdict, grade_choice, grade_open
 from src.agents.json_call import AgentError
 from src.agents.quiz import QuizQuestion, generate_quiz
-from src.agents.router import Intent, route
+from src.agents.router import Intent, quiz_choice, route
 from src.memory.session import TutorSession
+
+NO_PENDING_QUIZ = (
+    "Não há questão pendente para essa letra. Peça uma, por exemplo: "
+    '"me faz uma questão sobre crase".'
+)
 
 VERDICT_LABEL = {
     Verdict.CORRECT: "✅ Correto.",
@@ -46,28 +51,46 @@ class TutorAgent:
         self.retriever = retriever
         self.generate_json = generate_json
         self.pending_quiz: QuizQuestion | None = None
+        self.last_topic: str | None = None  # para "faz outra" saber outra do quê
+        self.asked_quizzes: list[str] = []  # enunciados já feitos: "outra" tem que ser outra
 
     def handle(self, message: str) -> AgentReply:
-        decision = route(message, self.generate_json, pending_quiz=self.pending_quiz is not None)
+        if self.pending_quiz is None and quiz_choice(message):
+            # "B" sem questão pendente: avisar é melhor do que explicar "alternativa B"
+            return AgentReply("tutor", NO_PENDING_QUIZ, route_via="atalho")
+        decision = route(
+            message,
+            self.generate_json,
+            pending_quiz=self.pending_quiz.statement if self.pending_quiz else None,
+            last_topic=self.last_topic,
+        )
         if decision.intent == Intent.QUIZ:
             reply = self._quiz(message, decision.topic)
         elif decision.intent == Intent.GRADE:
             reply = self._grade(message, decision.choice, decision.student_answer)
         else:
-            reply = self._explain(message)
+            reply = self._explain(message, about_quiz=decision.about_quiz)
+            self.last_topic = decision.topic
         reply.route_via = decision.via
         return reply
 
-    def _explain(self, message: str) -> AgentReply:
-        result = self.session.ask(message)  # já salva histórico e registra o que foi estudado
+    def _explain(self, message: str, about_quiz: bool = False) -> AgentReply:
+        question = message
+        if about_quiz and self.pending_quiz:
+            # "por que a B tá errada?" só faz sentido junto com a questão: ela vai na pergunta,
+            # e a busca encontra o trecho certo (o gabarito NÃO vai: a questão ainda está aberta)
+            question = f"{message}\n\nQuestão em discussão:\n{self.pending_quiz.render()}"
+        result = self.session.ask(question)  # já salva histórico e registra o que foi estudado
         return AgentReply("explicador", result.answer, [c["reference"] for c in result.citations])
 
     def _quiz(self, message: str, topic: str) -> AgentReply:
         try:
-            q = generate_quiz(topic, self.retriever, self.generate_json)
+            q = generate_quiz(topic, self.retriever, self.generate_json, avoid=self.asked_quizzes)
         except AgentError as e:
             return self._remember(message, AgentReply("gerador de questões", f"Não consegui: {e}."))
         self.pending_quiz = q
+        self.last_topic = topic
+        self.asked_quizzes = (self.asked_quizzes + [q.statement])[-5:]  # as 5 últimas bastam
         store, user = self.session.store, self.session.user_id
         store.log_study(user, q.subject, q.base_reference, "asked")
         text = q.render() + "\n\nResponda com a letra."

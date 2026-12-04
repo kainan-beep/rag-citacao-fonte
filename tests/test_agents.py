@@ -194,3 +194,86 @@ def test_greeting_names_the_subject_when_the_reference_alone_says_nothing(tmp_pa
         "Da última vez você errou: parágrafo 4 de informatica, Art. 5º. "
         "Quer revisar antes de seguir?"
     )
+
+
+# --- revisão do roteador: os 3 bugs encontrados, um teste para cada --------------------------
+
+ROUTE_QUIZ = {"intent": "gerar_questao", "topic": "racismo", "student_answer": None}
+
+
+def capture_tutor(questions: list):
+    def tutor(question, student):
+        questions.append(question)
+        return TutorAnswer("explicação", [])
+
+    return tutor
+
+
+def agent_with(tmp_path, llm, tutor):
+    session = TutorSession(MemoryStore(str(tmp_path / "m.db")), "aluno-demo", tutor)
+    return TutorAgent(session, FakeRetriever(docs=[ART5_XLII]), llm)
+
+
+def test_bug1_letter_with_justification_is_graded_against_the_key(tmp_path):
+    llm = replies(
+        ROUTE_QUIZ,
+        QUIZ,
+        {"intent": "corrigir", "topic": "racismo", "choice": "C", "about_quiz": False},
+    )
+    agent = agent_with(tmp_path, llm, capture_tutor([]))
+    agent.handle("me faz uma questão sobre racismo")
+    reply = agent.handle("acho que é a C, porque o racismo prescreve")
+
+    assert reply.text.startswith("❌ Incorreto. A correta é B.")  # comparou com o gabarito
+    assert agent.pending_quiz is None  # a questão foi encerrada
+    assert "Questão pendente: Sobre o racismo" in llm.prompts[2]  # o roteador viu a questão
+
+
+def test_bug2_another_quiz_uses_the_last_topic(tmp_path):
+    llm = replies(ROUTE_QUIZ, QUIZ, ROUTE_QUIZ, QUIZ)
+    agent = agent_with(tmp_path, llm, capture_tutor([]))
+    agent.handle("me faz uma questão sobre racismo")
+    agent.handle("B")  # responde e encerra a primeira
+    agent.handle("faz outra")
+    assert "Último assunto: racismo" in llm.prompts[2]  # o roteador sabia "outra do quê"
+
+
+def test_bug3_doubt_about_pending_quiz_carries_the_question_but_not_the_key(tmp_path):
+    asked: list = []
+    llm = replies(
+        ROUTE_QUIZ,
+        QUIZ,
+        {"intent": "explicar", "topic": "alternativa B", "about_quiz": True},
+    )
+    agent = agent_with(tmp_path, llm, capture_tutor(asked))
+    agent.handle("me faz uma questão sobre racismo")
+    agent.handle("não entendi por que a B tá errada")
+
+    assert "Questão em discussão:" in asked[0] and "B) é crime inafiançável" in asked[0]
+    assert "correta" not in asked[0].lower()  # o gabarito não vazou para o explicador
+    assert agent.pending_quiz is not None  # a questão continua aberta
+
+
+def test_letter_without_pending_quiz_gets_a_clear_message_without_llm(tmp_path):
+    llm = replies()  # se chamar o LLM, quebra
+    reply = agent_with(tmp_path, llm, capture_tutor([])).handle("B")
+    assert reply.text.startswith("Não há questão pendente")
+    assert llm.prompts == []
+
+
+def test_router_drops_choice_when_there_is_no_pending_quiz():
+    llm = replies({"intent": "corrigir", "topic": "x", "choice": "C", "about_quiz": True})
+    d = route("acho que é a C", llm, pending_quiz=None)
+    assert (d.choice, d.about_quiz) == (None, False)
+
+
+def test_another_quiz_tells_the_generator_which_questions_to_avoid(tmp_path):
+    llm = replies(
+        ROUTE_QUIZ, QUIZ, ROUTE_QUIZ, {**QUIZ, "statement": "Outra questão sobre racismo"}
+    )
+    agent = agent_with(tmp_path, llm, capture_tutor([]))
+    agent.handle("me faz uma questão sobre racismo")
+    agent.handle("B")
+    agent.handle("faz outra")
+    quiz_prompt = llm.prompts[3]
+    assert "<questoes_ja_feitas>\n- Sobre o racismo, segundo a Constituição" in quiz_prompt

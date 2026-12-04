@@ -94,11 +94,11 @@ Os três caminhos de dados (indexar, perguntar e avaliar), com um diagrama para 
 | Editar 1 seção com o monitor ligado | **1 atualizado, 17 ignorados** (medido quando o material tinha 18 trechos, antes do PDF), e a próxima pergunta já usa o texto novo |
 | Perguntas fora do material | "não sei" **sem chamar o LLM** |
 | Vulnerabilidades em dependências (`pip-audit`) | **0**, sem nenhum ignore (troquei o Chroma pelo sqlite-vec, ver [decisão 0003](docs/decisions/0003-chromadb-server-vulns.md)) |
-| Testes | **131**, rodam em ~2 s sem gastar API |
+| Testes | **137**, rodam em ~2 s sem gastar API |
 | Avaliação LLM-as-a-Judge (30 perguntas) | acerto **4,53 → 4,80** · citação **4,53 → 4,80** · fidelidade **5,0** (notas de 1 a 5; tutor Qwen e juiz gpt-oss na Groq, ver [decisão 0004](docs/decisions/0004-groq-for-eval.md)) |
 | Citação certa, medida sem LLM | **89% → 96%** · fora do material → "não sei" em **100%** |
 | "Não sei" indevido | **3 → 1** depois de dividir o Art. 5º (ver [limitações](docs/rag-limitations.md)) |
-| Roteador (qual agente atende) | **10 de 10** frases para o agente certo, inclusive as ambíguas ([casos](eval/router_cases.jsonl)) |
+| Roteador (qual agente atende) | **20 de 20** frases para o agente certo, incluindo 10 difíceis (gíria, injeção, "faz outra", resposta com justificativa) que dependem do contexto da conversa ([casos](eval/router_cases.jsonl)) |
 | Concordância juiz × pessoa | **75%** das notas iguais e **79%** com até 1 ponto de diferença, **em 8 respostas** avaliadas à mão ([detalhes](docs/judge-agreement.md)) |
 
 ## Por que indexação incremental com hash?
@@ -171,7 +171,7 @@ Todo número deste README pode ser reproduzido ou conferido:
 | **4 CVEs** do Chroma | Motivo da troca pelo sqlite-vec | [decisão 0003](docs/decisions/0003-chromadb-server-vulns.md) |
 | **1.000 requisições/dia** (Groq) | Limite lido nos cabeçalhos da API nesta conta | [decisão 0004](docs/decisions/0004-groq-for-eval.md) |
 | **75% / 79%** de concordância | Notas do juiz comparadas com as de uma pessoa em 8 respostas | [`eval/human_scores.jsonl`](eval/human_scores.jsonl) e [detalhes](docs/judge-agreement.md) |
-| **131 testes** | Rodam com LLM falso, sem rede | `pytest` |
+| **137 testes** | Rodam com LLM falso, sem rede | `pytest` |
 
 ## A jornada, etapa por etapa
 
@@ -180,7 +180,7 @@ Todo número deste README pode ser reproduzido ou conferido:
 3. **LangChain + PDFs.** Antes de usar a integração pronta, li o código instalado: o pacote estava em descontinuação e não tinha `delete()`. Usei só o núcleo e comparei a minha indexação com a Indexing API **rodando o `index()` de verdade em testes**.
 4. **LLM-as-a-Judge.** A cota grátis do Gemini (20 por dia) não cobria o eval: o juiz foi para a Groq, com um modelo de outra família. O eval achou o problema que eu tinha só suspeitado: o Art. 5º, gigante, ficava "diluído". Dividi por incisos e a citação certa subiu de **89% para 96%**. Conferi o juiz à mão: **75%** de concordância em 8 respostas.
 5. **Memória.** O tutor lembra os erros e abre a sessão oferecendo revisão. A pergunta de continuação ("e qual é a pena?") falhava na busca; reescrevê-la com o histórico levou o trecho certo do 3º para o 1º lugar.
-6. **Roteador + agentes.** Explicador, gerador de questões e corretor, com toda saída do LLM validada. Responder "B" a uma questão não passa pelo LLM. O roteador acertou **10 de 10** casos.
+6. **Roteador + agentes.** Explicador, gerador de questões e corretor, com toda saída do LLM validada. Responder "B" a uma questão não passa pelo LLM. Uma revisão com frases difíceis achou 4 bugs de contexto ("faz outra" sem assunto, resposta com justificativa não corrigida, entre outros); com o contexto da conversa, o roteador foi a **20 de 20**.
 7. **API.** Contratos Pydantic, erros com código estável e o gabarito guardado no servidor. Os testes acharam um bug de desenho: a correção não registrava o erro na memória certa quando o cliente não repetia o `user_id`.
 
 Os detalhes, com números de antes e depois, estão em [docs/journey.md](docs/journey.md).
@@ -205,9 +205,9 @@ python -m src.cli ask "Quais são os fundamentos da República?"
 python -m src.cli ask "Qual a negação de 'se estudo, sou aprovado'?" --subject raciocinio-logico
 python -m src.cli watch            # reindexa sozinho quando um arquivo muda
 python -m src.cli chat --user ana  # conversa com memória e agentes (use nomes fictícios)
-python -m src.cli router-eval      # confere o roteador nos 10 casos
+python -m src.cli router-eval      # confere o roteador nos 20 casos
 python -m src.cli serve            # sobe a API (documentação em http://127.0.0.1:8000/docs)
-pytest                             # 131 testes, sem chamar a API
+pytest                             # 137 testes, sem chamar a API
 ```
 
 ## O que aprendi

@@ -98,11 +98,11 @@ The three data paths (indexing, asking and evaluating), each with its own diagra
 | Editing 1 section with the folder watcher on | **1 updated, 17 skipped** (measured when the material had 18 chunks, before the PDF), and the next question already uses the new text |
 | Questions outside the material | "I don't know" **without calling the LLM** |
 | Dependency vulnerabilities (`pip-audit`) | **0**, with no ignores (Chroma was replaced by sqlite-vec, see [decision 0003](docs/decisions/0003-chromadb-server-vulns.md)) |
-| Tests | **131**, run in ~2 s without any API calls |
+| Tests | **137**, run in ~2 s without any API calls |
 | LLM-as-a-Judge evaluation (30 questions) | correctness **4.53 → 4.80** · citation **4.53 → 4.80** · faithfulness **5.0** (1–5 scale; Qwen tutor and gpt-oss judge on Groq, see [decision 0004](docs/decisions/0004-groq-for-eval.md)) |
 | Correct citation, measured without an LLM | **89% → 96%** · off-material questions → "I don't know" in **100%** |
 | Wrong "I don't know" answers | **3 → 1** after splitting Art. 5 (see [limitations](docs/rag-limitations.md)) |
-| Router (which agent handles it) | **10 out of 10** messages to the right agent, ambiguous ones included ([cases](eval/router_cases.jsonl)) |
+| Router (which agent handles it) | **20 out of 20** messages to the right agent, including 10 hard ones (slang, injection, "make another", answers with justification) that depend on conversation context ([cases](eval/router_cases.jsonl)) |
 | Judge × human agreement | **75%** identical scores and **79%** within 1 point, **on 8 answers** checked by hand ([details](docs/judge-agreement.md)) |
 
 ## Why hash-based incremental indexing?
@@ -162,7 +162,7 @@ RAG isn't magic: it trades "the model makes things up" for "the model answers wi
 | **0.35** ("I don't know" threshold) | Calibrated on Gemini: relevant chunks at 0.20–0.28, off-topic at 0.39–0.43 | [journey, stage 1](docs/journey.md) |
 | **4.53 → 4.80**, **89% → 96%**, **3 → 1** | 30-question evaluation before and after splitting Art. 5 | [`eval/results/`](eval/results/) and the [report](docs/assets/eval-report.md) |
 | **75% / 79%** agreement | Judge scores vs. a human's, on 8 answers | [`eval/human_scores.jsonl`](eval/human_scores.jsonl), [details](docs/judge-agreement.md) |
-| **131 tests** | Run with a fake LLM, no network | `pytest` |
+| **137 tests** | Run with a fake LLM, no network | `pytest` |
 
 ## The journey, stage by stage
 
@@ -171,7 +171,7 @@ RAG isn't magic: it trades "the model makes things up" for "the model answers wi
 3. **LangChain + PDFs.** Before using a ready-made integration, I read the installed code: the package was being sunset and had no `delete()`. Used only the core, and compared my indexing with LangChain's Indexing API **by running `index()` in tests**.
 4. **LLM-as-a-Judge.** Gemini's free quota (20/day) couldn't cover the eval, so the judge moved to Groq with a model from another family. The eval confirmed a suspicion: oversized Art. 5 was "diluted". Splitting it raised correct citations from **89% to 96%**. Checked the judge by hand: **75%** agreement on 8 answers.
 5. **Memory.** The tutor remembers mistakes and opens sessions offering a review. Follow-up questions failed retrieval; rewriting them with the history moved the right chunk from 3rd to 1st place.
-6. **Router + agents.** Explainer, quiz generator and grader, with every LLM output validated. Answering "B" to a quiz never hits the LLM. The router scored **10/10**.
+6. **Router + agents.** Explainer, quiz generator and grader, with every LLM output validated. Answering "B" to a quiz never hits the LLM. A review with hard messages found 4 context bugs ("make another" without a topic, answers with justification not graded, and more); with conversation context, the router reached **20/20**.
 7. **API.** Pydantic contracts, stable error codes and the answer key kept server-side. Tests caught a design bug: grading didn't record the mistake for the right student when the client omitted `user_id`.
 
 ## Technical decisions
@@ -193,7 +193,7 @@ python -m src.cli index            # index data/
 python -m src.cli ask "Quais são os fundamentos da República?"
 python -m src.cli chat --user ana  # chat with memory and agents (use fictitious names)
 python -m src.cli serve            # start the API (docs at http://127.0.0.1:8000/docs)
-pytest                             # 131 tests, no API calls
+pytest                             # 137 tests, no API calls
 ```
 
 ## What I learned

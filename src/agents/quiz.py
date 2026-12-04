@@ -48,13 +48,22 @@ def check_question(q: QuizQuestion, allowed: dict[str, dict]) -> str | None:
 
 
 def generate_quiz(
-    topic: str, retriever: BaseRetriever, generate_json: Callable[[str], str]
+    topic: str,
+    retriever: BaseRetriever,
+    generate_json: Callable[[str], str],
+    avoid: list[str] | None = None,
 ) -> QuizQuestion:
+    """`avoid`: enunciados já feitos nesta conversa. Sem isso, com temperatura 0 e os mesmos
+    trechos, "faz outra" devolvia a mesma questão (achado na revisão do roteador)."""
     docs = retriever.invoke(topic)
     if not docs:
         raise AgentError(f"não encontrei material sobre {topic!r} para criar uma questão")
     allowed = {display_reference(d.metadata): d.metadata for d in docs}
-    prompt = PROMPT_PATH.read_text(encoding="utf-8").format(topic=topic, context=format_docs(docs))
+    prompt = PROMPT_PATH.read_text(encoding="utf-8").format(
+        topic=topic,
+        context=format_docs(docs),
+        avoid="\n".join(f"- {s}" for s in avoid) if avoid else "(nenhuma)",
+    )
     q = call_json(prompt, generate_json, QuizQuestion, check=lambda q: check_question(q, allowed))
     meta = allowed[q.reference]
     q.subject, q.base_reference, q.source = meta["subject"], meta["reference"], meta["source"]

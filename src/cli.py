@@ -84,7 +84,10 @@ def main() -> None:
         rows = evaluate_router(load_cases(Path("eval/router_cases.jsonl")), generate_json)
         for r in rows:
             mark = "OK" if r["ok"] else "XX"
-            print(f"{mark} {r['expected']:14} -> {r['got']:14} | {r['message']}")
+            ctx = " [com contexto]" if r["context"] else ""
+            print(f"{mark} {r['got']:14} | {r['message']}{ctx}")
+            for issue in r["issues"]:
+                print(f"     ↳ {issue}")
         ok, total = accuracy(rows)
         print(f"Roteador ({model}): {ok}/{total}")
         return
