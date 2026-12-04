@@ -10,7 +10,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
 
-MAX_QUESTION = 500  # uma pergunta de concurso não precisa de mais que isso
+MAX_QUESTION = 500  # uma pergunta objetiva não precisa de mais que isso
 UserId = Field(
     default=None,
     max_length=64,

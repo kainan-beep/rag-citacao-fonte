@@ -58,10 +58,10 @@ class Services:
 
 def create_app(services: Services) -> FastAPI:
     app = FastAPI(
-        title="RAG de Estudos para Concursos",
+        title="RAG com citação de fonte",
         version="0.7.0",
         description=(
-            "Responde sobre o material de estudo citando a fonte, cria questões de concurso "
+            "Responde sobre os documentos citando a fonte, cria questões de múltipla escolha "
             "e corrige respostas. Toda resposta vem com as citações usadas."
         ),
     )

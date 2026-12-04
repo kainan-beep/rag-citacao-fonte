@@ -34,7 +34,7 @@ def main() -> None:
     for noisy in ("httpx", "google_genai", "langchain_google_genai"):
         logging.getLogger(noisy).setLevel(logging.WARNING)
 
-    parser = argparse.ArgumentParser(description="RAG de Estudos para Concursos")
+    parser = argparse.ArgumentParser(description="RAG com citação de fonte")
     sub = parser.add_subparsers(dest="command", required=True)
     ix = sub.add_parser("index", help="sincroniza data/ (incremental)")
     ix.add_argument(
