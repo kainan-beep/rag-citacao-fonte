@@ -12,8 +12,6 @@ Desenho:
 """
 
 import logging
-import uuid
-from collections import OrderedDict
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -24,7 +22,8 @@ from langchain_core.runnables import Runnable
 
 from src.agents.grader import GradeResult, grade_choice, grade_open
 from src.agents.json_call import AgentError
-from src.agents.quiz import QuizQuestion, generate_quiz
+from src.agents.quiz import generate_quiz
+from src.api.pending import PendingQuizzes, QuizNotFound, QuizOwnedByAnother
 from src.api.schemas import (
     AskRequest,
     AskResponse,
@@ -68,7 +67,7 @@ def create_app(services: Services) -> FastAPI:
     # quiz_id → (questão com o gabarito, dono). O gabarito nunca sai na resposta de /quiz, e
     # a questão lembra para quem foi criada: /grade registra o resultado na memória certa
     # mesmo que o cliente não repita o user_id.
-    quizzes: OrderedDict[str, tuple[QuizQuestion, str | None]] = OrderedDict()
+    quizzes = PendingQuizzes(MAX_PENDING_QUIZZES)
 
     # --- erros: cada tipo vira um status claro ---------------------------------------------
 
@@ -118,10 +117,7 @@ def create_app(services: Services) -> FastAPI:
     def quiz(body: QuizRequest) -> QuizResponse:
         """Cria uma questão de múltipla escolha. O gabarito fica no servidor."""
         q = generate_quiz(body.topic, services.retriever(None), services.generate_json)
-        quiz_id = uuid.uuid4().hex
-        quizzes[quiz_id] = (q, body.user_id)
-        while len(quizzes) > MAX_PENDING_QUIZZES:
-            quizzes.popitem(last=False)  # descarta a mais antiga
+        quiz_id = quizzes.add(q, body.user_id)
         if body.user_id:
             _log(body.user_id, q.subject, q.base_reference, "asked")
         return QuizResponse(
@@ -136,14 +132,15 @@ def create_app(services: Services) -> FastAPI:
         correct_choice = None
         user_id = body.user_id
         if body.quiz_id is not None:
-            entry = quizzes.pop(body.quiz_id, None)  # cada questão é corrigida uma vez
-            if entry is None:
-                raise HTTPException(404, "questão não encontrada (já corrigida ou expirada)")
-            q, owner = entry
-            if owner and user_id and user_id != owner:
+            try:  # cada questão é corrigida uma vez, e só por quem a recebeu
+                q, owner = quizzes.take(body.quiz_id, user_id)
+            except QuizNotFound:
+                raise HTTPException(
+                    404, "questão não encontrada (já corrigida ou expirada)"
+                ) from None
+            except QuizOwnedByAnother:
                 # senão o acerto de outra pessoa entraria na memória deste aluno
-                quizzes[body.quiz_id] = entry  # continua valendo para a dona
-                raise HTTPException(403, "esta questão foi criada para outro aluno")
+                raise HTTPException(403, "esta questão foi criada para outro aluno") from None
             user_id = user_id or owner  # a questão sabe para quem foi criada
             g: GradeResult = grade_choice(q, body.choice)
             correct_choice = q.correct

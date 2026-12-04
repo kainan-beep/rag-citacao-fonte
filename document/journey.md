@@ -374,5 +374,10 @@ na máquina (`multilingual-e5-large`, [decisão 0005](decisions/0005-local-embed
   - `parse_json` quebrava com "```JSON", com "Aqui está:" antes ou com um comentário depois do
     objeto: cada caso gastava uma retentativa e podia virar 502. Agora lê o primeiro objeto
     (`raw_decode`) e ignora o resto.
-- **Fica para depois:** o dicionário de questões pendentes é compartilhado entre threads sem trava.
-- **Número:** 189 → 198 testes.
+  - As questões pendentes ficavam num dicionário compartilhado entre as threads do FastAPI, sem
+    trava: duas requisições podiam disputar a mesma questão (`KeyError` → 500). Agora
+    `PendingQuizzes` (src/api/pending.py) confere o dono e retira numa operação só, com trava.
+- **Teste de concorrência que prova algo:** 8 threads × 300 questões passava mesmo sem a trava
+  (o GIL esconde a corrida). Com `sys.setswitchinterval(1e-6)` o teste falha sem trava (3 de 3
+  rodadas) e passa com ela. Custo: a suíte foi de ~4 s para ~10 s.
+- **Número:** 189 → 201 testes.
