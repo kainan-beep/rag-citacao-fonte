@@ -1,6 +1,6 @@
-# Plano do projeto — Tutor de Estudos com RAG incremental
+# Plano do projeto — RAG de Estudos para Concursos, com indexação incremental
 
-Tutor para quem estuda para concurso: responde sobre o **material de estudo do aluno**
+RAG para quem estuda para concurso: responde sobre o **material de estudo do aluno**
 (leis, resumos, transcrições de aula e PDFs, de qualquer matéria), **sempre citando a fonte**.
 Escopo decidido em [decisions/0002-escopo.md](decisions/0002-escopo.md).
 
@@ -11,7 +11,7 @@ Escopo decidido em [decisions/0002-escopo.md](decisions/0002-escopo.md).
 | RAG com várias fontes (PDFs + transcrições) | Leis, resumos (.md), transcrições (.txt) e PDFs, em várias matérias |
 | Indexação que se atualiza sozinha | Indexação incremental com SHA-256 + watchdog (etapa 2) |
 | LLM-as-a-Judge | 30 perguntas com gabarito, de várias matérias, + juiz com nota 1–5 |
-| Memória de conversa | Tutor lembra erros e o que já foi estudado, por matéria |
+| Memória de conversa | RAG lembra erros e o que já foi estudado, por matéria |
 | Vários agentes + roteador | Explicador, gerador de questões, corretor |
 | Banco vetorial | sqlite-vec local (embutido, sem servidor) |
 | APIs e contratos | FastAPI + Pydantic (`/docs`) |

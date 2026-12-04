@@ -39,7 +39,7 @@
 <rect x="32.0" y="450.0" width="1136.0" height="118.0" rx="12" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5" stroke-opacity="1.0"/>
 <text x="52.0" y="480.0" font-size="12" font-weight="800" fill="#dc2626" text-anchor="start">POR QUE ISSO É UM BUG PERIGOSO</text>
 <text x="52.0" y="504.0" font-size="14" font-weight="400" fill="#334155" text-anchor="start">Com a régua do Gemini (0,35), “receita de bolo de cenoura” (0,225 no e5) ficaria abaixo do limite e passaria como “do material”.</text>
-<text x="52.0" y="523.6" font-size="14" font-weight="400" fill="#334155" text-anchor="start">Nada dá erro: o tutor só passa a responder o que não está no material (perda silenciosa).</text>
+<text x="52.0" y="523.6" font-size="14" font-weight="400" fill="#334155" text-anchor="start">Nada dá erro: o RAG só passa a responder o que não está no material (perda silenciosa).</text>
 <text x="52.0" y="543.2" font-size="14" font-weight="400" fill="#334155" text-anchor="start">Correção: limite calibrado por modelo (python -m src.cli calibrate); modelo sem limite medido falha na hora.</text>
 <line x1="32" y1="588" x2="1168" y2="588" stroke="#e2e8f0"/>
 <text x="32.0" y="611.0" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Fonte: eval/results/threshold-intfloat_multilingual-e5-large.json (margem 0,005) · calibração do Gemini em src/embeddings.py</text>

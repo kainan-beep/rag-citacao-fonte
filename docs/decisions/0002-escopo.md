@@ -9,7 +9,7 @@ livre de direito autoral, mas nichado: a empresa-alvo trabalha com um acervo gra
 e transcrições de aula de **todas** as matérias de concurso.
 
 ## Decisão
-O tutor responde sobre o **material de estudo do aluno**, de qualquer matéria, sempre
+O RAG responde sobre o **material de estudo do aluno**, de qualquer matéria, sempre
 citando a fonte (arquivo + artigo/seção/página).
 - Um chunker por tipo de documento (lei: por artigo; resumo: por título; PDF: por página).
 - Metadados genéricos: `source`, `subject`, `doc_type`, `reference`, `version_date`, `content_hash`.

@@ -3,7 +3,7 @@
 <rect x="0.75" y="0.75" width="8" height="522.5" rx="4" fill="#2563eb"/>
 <text x="32.0" y="38.0" font-size="12" font-weight="800" fill="#2563eb" text-anchor="start">AVALIAÇÃO DA POC</text>
 <text x="32.0" y="68.0" font-size="24" font-weight="800" fill="#0f172a" text-anchor="start">Para onde vai o custo e o tempo</text>
-<text x="32.0" y="94.0" font-size="15" font-weight="400" fill="#64748b" text-anchor="start">10 perguntas reais · tutor qwen/qwen3.8-27b na Groq · embedding intfloat/multilingual-e5-large</text>
+<text x="32.0" y="94.0" font-size="15" font-weight="400" fill="#64748b" text-anchor="start">10 perguntas reais · modelo qwen/qwen3.8-27b na Groq · embedding intfloat/multilingual-e5-large</text>
 <rect x="32.0" y="130.0" width="556.0" height="330.0" rx="14" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5" stroke-opacity="1.0"/>
 <text x="52.0" y="164.0" font-size="12" font-weight="800" fill="#2563eb" text-anchor="start">CUSTO</text>
 <text x="52.0" y="198.0" font-size="22" font-weight="800" fill="#0f172a" text-anchor="start">US$ 0,96 por 1.000 perguntas</text>

@@ -23,7 +23,7 @@
 <rect x="266.0" y="366.0" width="388.0" height="80.0" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1" stroke-opacity="0.5"/>
 <text x="282.0" y="390.0" font-size="12" font-weight="800" fill="#d97706" text-anchor="start">3. SE O LLM FALHAR</text>
 <text x="282.0" y="412.0" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="start">Cai para “explicar”, o caminho mais seguro.</text>
-<text x="282.0" y="430.9" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="start">Roteador quebrado não derruba o tutor.</text>
+<text x="282.0" y="430.9" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="start">Roteador quebrado não derruba o RAG.</text>
 <line x1="674.0" y1="298.0" x2="714.4" y2="180.4" stroke="#64748b" stroke-width="2" stroke-linecap="round"/><polygon points="718.0,170.0 708.8,178.5 720.1,182.4" fill="#64748b"/>
 <rect x="722.0" y="130.0" width="446.0" height="80.0" rx="12" fill="#ffffff" stroke="#059669" stroke-width="2" stroke-opacity="1.0"/>
 <text x="740.0" y="158.0" font-size="16" font-weight="800" fill="#0f172a" text-anchor="start">Explicador</text>

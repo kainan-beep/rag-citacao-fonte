@@ -16,7 +16,7 @@
 
 ## Objetivo
 
-Tutor de estudos para concursos que responde sobre o **material do aluno** (PDFs, leis,
+RAG de estudos para concursos que responde sobre o **material do aluno** (PDFs, leis,
 resumos, transcrições de aula — qualquer matéria) **sempre citando a fonte** (arquivo +
 artigo/seção/página), com indexação incremental (hash), LLM-as-Judge, memória,
 roteador + agentes e API FastAPI. Decisão de escopo: [docs/decisions/0002-escopo.md](docs/decisions/0002-escopo.md).
@@ -29,8 +29,8 @@ Plano completo: [docs/plan.md](docs/plan.md).
 | Linguagem | Python 3.12+ (máquina atual tem 3.13), venv, `requirements.txt` com versões fixadas |
 | LLM | Gemini (cota grátis) atrás de `LLMClient` (trocável por Claude) |
 | Embeddings | local com fastembed + `multilingual-e5-large` (padrão, decisão 0005) ou `gemini-embedding-001` (`EMBED_PROVIDER=gemini`); cada provedor com os seus `*.db` |
-| Vetores | sqlite-vec (extensão do SQLite), arquivo `vectors.db` — trocou o Chroma, ver decisão 0003 |
-| Registro de hashes | SQLite (`index_registry.db`) |
+| Vetores | sqlite-vec (extensão do SQLite), arquivo `vectors-local.db` (ou `vectors.db` com Gemini) — trocou o Chroma, ver decisão 0003 |
+| Registro de hashes | SQLite (`index_registry-local.db` ou `index_registry.db` com Gemini) |
 | Monitor | watchdog |
 | Framework | LangChain: só `langchain-core` + `langchain-google-genai` (o `langchain-community` está em descontinuação) |
 | API | FastAPI + Pydantic |
@@ -127,7 +127,7 @@ Princípios:
 - 2026-12-03 — `langchain-community` está sendo descontinuado; o `SQLiteVec` dele não tem `delete()`. Não usar.
 - 2026-12-03 — O `index()` do LangChain usa SHA-1 por padrão; ver docs/langchain-comparison.md.
 - 2026-12-03 — Embedding de brinquedo nos testes só casa palavras iguais: perguntas de teste precisam repetir termos da fonte.
-- 2026-12-03 — Cota grátis do Gemini: 5 requisições/min por modelo. O 429 informa quanto esperar ("retry in 30s"): `retry_on_quota` respeita esse tempo. No eval, cada pergunta = 2 chamadas (tutor + juiz).
+- 2026-12-03 — Cota grátis do Gemini: 5 requisições/min por modelo. O 429 informa quanto esperar ("retry in 30s"): `retry_on_quota` respeita esse tempo. No eval, cada pergunta = 2 chamadas (RAG + juiz).
 - 2026-12-03 — Ao editar arquivos via heredoc + Python, `
 ` e `
 ` dentro de strings viram caracteres reais. Preferir a ferramenta Edit.

@@ -1,12 +1,12 @@
-# Study Tutor with RAG
+# Study RAG for Civil-Service Exams
 
-> An AI tutor for people preparing for Brazilian public-service exams: it answers from your own study material, in any subject, always citing the source, and updates itself when the material changes.
+> A RAG assistant for people preparing for Brazilian public-service exams: it answers from your own study material, in any subject, always citing the source, and updates itself when the material changes.
 
 [Português](README.md) · **English**
 
 ✅ All 7 stages of the [plan](docs/plan.md) are done: RAG with citations, incremental indexing, LangChain, LLM-as-a-Judge evaluation, memory, agents and an API. The step-by-step story, including what went wrong, is in the [journey](docs/journey.md) (in Portuguese).
 
-> The tutor works in Portuguese (the study material is Brazilian law and exam content), so examples below are kept in Portuguese with translations.
+> The RAG works in Portuguese (the study material is Brazilian law and exam content), so examples below are kept in Portuguese with translations.
 
 ## The problem
 Exam candidates pile up PDFs, laws, notes and lectures across many subjects and waste time finding where each thing is. The material changes (laws get amended, notes get rewritten). A regular chatbot makes up answers and doesn't say where they came from.
@@ -15,7 +15,7 @@ Exam candidates pile up PDFs, laws, notes and lectures across many subjects and 
 - **RAG with mandatory citations:** the prompt requires the answer to cite its source (article, section, paragraph or page), and every answer ships with the list of chunks used. If no chunk is similar to the question, it says "I don't know" without even calling the LLM ([test](tests/test_lc_chain.py#L63)).
 - **Hash-based incremental indexing:** only what changed is reprocessed. Edited one section? 1 embedding, not 28 (the whole material).
 - **Specialist agents:** a router sends each message to the **explainer**, the **quiz generator** (multiple choice A–E with answer key and source) or the **grader**, which records your mistakes in memory on its own.
-- **Per-student memory:** in a new session, the tutor remembers what you got wrong ("Last time you got Art. 5 wrong. Want to review?") and understands follow-up questions ("and what's the penalty?" after talking about racism) ([test 1](tests/test_memory.py#L52), [test 2](tests/test_rewrite.py#L58)).
+- **Per-student memory:** in a new session, the RAG remembers what you got wrong ("Last time you got Art. 5 wrong. Want to review?") and understands follow-up questions ("and what's the penalty?" after talking about racism) ([test 1](tests/test_memory.py#L52), [test 2](tests/test_rewrite.py#L58)).
 - **LLM-as-a-Judge evaluation:** 30 questions with answer keys, scores per subject and an objective metric that doesn't depend on an LLM.
 
 ![Agents: router, explainer, quiz generator, grader and memory](docs/assets/agents-router.svg)
@@ -51,7 +51,7 @@ One question, **two sources of different kinds** (a law and a lecture transcript
 | `POST /ask` | `question` (3 to 500 chars), optional `subject` and `user_id` | answer, citations, agent and how the question was understood |
 | `POST /quiz` | `topic`, optional `user_id` | a multiple-choice question **without the answer key**, plus a `quiz_id` |
 | `POST /grade` | `quiz_id` + `choice`, **or** `answer` (a free-form claim) | verdict, explanation with source and the correct option |
-| `GET /health` | — | status, indexed chunks and tutor model |
+| `GET /health` | — | status, indexed chunks and RAG model |
 
 ![API: the answer key stays on the server between /quiz and /grade](docs/assets/api-quiz-grade.svg)
 
@@ -102,7 +102,7 @@ The three data paths (indexing, asking and evaluating), each with its own diagra
 | **3 passages per question** (k = 3) | Fits the right article and its neighbors while keeping the prompt small: input is 76% of the cost | A fixed k is a known limitation; the next step is a dynamic k ([limitations](docs/rag-limitations.md)) |
 | **"I don't know" threshold of 0.184** | Midpoint between the worst in-material question (0.182) and the best off-topic one (0.187), measured with the current model | [`python -m src.cli calibrate`](eval/results/threshold-intfloat_multilingual-e5-large.json) and [test](tests/test_embeddings.py#L64) |
 | **Local embedding** `multilingual-e5-large` | Text never leaves the machine (copyrighted material), no API quota. Reads up to 512 tokens: a whole page; smaller models cut at 128 | [decision 0005](docs/decisions/0005-local-embeddings.md) |
-| **Temperature 0** for the tutor | The same question gets the same answer, so eval runs are comparable | [`lc/chain.py`](src/lc/chain.py) |
+| **Temperature 0** for the RAG | The same question gets the same answer, so eval runs are comparable | [`lc/chain.py`](src/lc/chain.py) |
 
 ## Results
 
@@ -112,8 +112,8 @@ The three data paths (indexing, asking and evaluating), each with its own diagra
 | Editing 1 section with the folder watcher on | **1 updated, 17 skipped** (measured when the material had 18 chunks, before the PDF), and the next question already uses the new text |
 | Questions outside the material | "I don't know" **without calling the LLM** |
 | Dependency vulnerabilities (`pip-audit`) | **0**, with no ignores (Chroma was replaced by sqlite-vec, see [decision 0003](docs/decisions/0003-chromadb-server-vulns.md)) |
-| Tests | **150**, run in ~4 s without any API calls, 83% coverage |
-| LLM-as-a-Judge evaluation (30 questions) | correctness **4.73** · citation **4.73** · faithfulness **5.0** (1–5 scale) with the local embedding. With Gemini it was 4.80 · 4.80 · 5.0. Qwen tutor and gpt-oss judge on Groq ([decision 0004](docs/decisions/0004-groq-for-eval.md), [report](docs/assets/eval-report.md)) |
+| Tests | **151**, run in ~4 s without any API calls, 83% coverage |
+| LLM-as-a-Judge evaluation (30 questions) | correctness **4.73** · citation **4.73** · faithfulness **5.0** (1–5 scale) with the local embedding. With Gemini it was 4.80 · 4.80 · 5.0. Qwen RAG and gpt-oss judge on Groq ([decision 0004](docs/decisions/0004-groq-for-eval.md), [report](docs/assets/eval-report.md)) |
 | Correct citation, measured without an LLM | **89% → 96%** · off-material questions → "I don't know" in **100%** (both kept with the local embedding) |
 | Wrong "I don't know" answers | **3 → 1** after splitting Art. 5; **2** with the local embedding: in both cases retrieval brought passages, but not the right clause (see [limitations](docs/rag-limitations.md)) |
 | Router (which agent handles it) | **20 out of 20** messages to the right agent, including 10 hard ones (slang, injection, "make another", answers with justification) that depend on conversation context ([cases](eval/router_cases.jsonl)) |
@@ -121,7 +121,7 @@ The three data paths (indexing, asking and evaluating), each with its own diagra
 
 ## PoC evaluation: cost, latency and quality
 
-**How it was measured:** the command `python -m src.cli poc --limit 10` asked the tutor (model **Qwen3.8-27B**, running on Groq, with the local embedding) 10 real eval questions and recorded the time and tokens of each one. Groq's API reports the tokens of every call itself, and the command saves everything to [`eval/results/poc-2026-12-04.json`](eval/results/poc-2026-12-04.json).
+**How it was measured:** the command `python -m src.cli poc --limit 10` asked the RAG (model **Qwen3.8-27B**, running on Groq, with the local embedding) 10 real eval questions and recorded the time and tokens of each one. Groq's API reports the tokens of every call itself, and the command saves everything to [`eval/results/poc-2026-12-04.json`](eval/results/poc-2026-12-04.json).
 
 | What | Number | Where it comes from |
 |---|---|---|
@@ -188,7 +188,7 @@ An *embedding* is one chunk's vector; a *request* is one trip to the API, carryi
 ### 🛡️ Data integrity
 - **Failures never leave wrong data:** the vector store is written **before** the registry, so a crash means redoing work, never "already updated" for stale text ([test](tests/test_incremental.py#L92)).
 - **Idempotent:** running once or ten times gives the same result ([test](tests/test_incremental.py#L105)).
-- **Self-healing:** if `vectors.db` is deleted, the system notices and rebuilds ([test](tests/test_incremental.py#L180)).
+- **Self-healing:** if the vector database (`vectors-local.db`) is deleted, the system notices and rebuilds ([test](tests/test_incremental.py#L180)).
 - **An unreadable file deletes nothing:** a corrupt PDF or a file in another encoding is reported and skipped ([test 1](tests/test_incremental.py#L152), [test 2](tests/test_incremental.py#L206)).
 - **Strong hash:** SHA-256 (LangChain's Indexing API defaults to SHA-1, which LangChain itself warns is not collision-resistant).
 
@@ -217,7 +217,7 @@ When Gemini was replaced by the local model, one part of the system kept using t
 ![Each model measures distance with its own ruler (image in Portuguese)](docs/assets/embedding-threshold.svg)
 
 - **What happened:** with the local model, "carrot cake recipe" is 0.225 away from the nearest passage, below 0.35. The question passed as "in the material" and went to the LLM instead of getting "I don't know".
-- **Why it is dangerous:** nothing errors out. The tutor simply starts answering what is not in the material, the same silent loss described above.
+- **Why it is dangerous:** nothing errors out. The RAG simply starts answering what is not in the material, the same silent loss described above.
 - **How it was found:** in a repository review, by measuring off-topic questions with the new model.
 - **The fix:** the threshold is now **per model**. `python -m src.cli calibrate` measures the distance of the 27 in-material questions and 13 off-topic ones and stores the midpoint ([result](eval/results/threshold-intfloat_multilingual-e5-large.json)). A model without a measured threshold **fails immediately**, with a message saying to calibrate ([test](tests/test_embeddings.py#L56)), and a test reproduces the carrot-cake case ([test](tests/test_embeddings.py#L74)).
 - **Honest limit:** with the local model, the gap between the two groups is narrow (0.182 vs 0.187). More calibration questions would add safety; it is listed under limitations.
@@ -241,7 +241,7 @@ RAG isn't magic: it trades "the model makes things up" for "the model answers wi
 | **US$ 0.96**, **0.78 s**, **3.2 s** | PoC cost of 1,000 questions, p50 and p95 | `python -m src.cli poc` → [result](eval/results/poc-2026-12-04.json) |
 | **4.53 → 4.80**, **89% → 96%**, **3 → 1**; **4.73** with the local embedding | 30-question evaluation before and after splitting Art. 5, and after switching to the local embedding | [`eval/results/`](eval/results/) and the [report](docs/assets/eval-report.md) |
 | **75% / 79%** agreement | Judge scores vs. a human's, on 8 answers | [`eval/human_scores.jsonl`](eval/human_scores.jsonl), [details](docs/judge-agreement.md) |
-| **150 tests**, **83%** coverage | Run with a fake LLM and embedding, no network | `pytest` |
+| **151 tests**, **83%** coverage | Run with a fake LLM and embedding, no network | `pytest` |
 
 ## The journey, stage by stage
 
@@ -249,7 +249,7 @@ RAG isn't magic: it trades "the model makes things up" for "the model answers wi
 2. **Incremental indexing.** Per-chunk hashes and a SQLite registry: re-indexing with no changes costs 0 embeddings. `pip-audit` found 4 unpatched vulnerabilities in Chroma: replaced it with sqlite-vec, changing one code file. A weak-point review fixed 6 silent failures.
 3. **LangChain + PDFs.** Before using a ready-made integration, I read the installed code: the package was being sunset and had no `delete()`. Used only the core, and compared my indexing with LangChain's Indexing API **by running `index()` in tests**.
 4. **LLM-as-a-Judge.** Gemini's free quota (20/day) couldn't cover the eval, so the judge moved to Groq with a model from another family. The eval confirmed a suspicion: oversized Art. 5 was "diluted". Splitting it raised correct citations from **89% to 96%**. Checked the judge by hand: **75%** agreement on 8 answers.
-5. **Memory.** The tutor remembers mistakes and opens sessions offering a review. Follow-up questions failed retrieval; rewriting them with the history moved the right chunk from 3rd to 1st place.
+5. **Memory.** The RAG remembers mistakes and opens sessions offering a review. Follow-up questions failed retrieval; rewriting them with the history moved the right chunk from 3rd to 1st place.
 6. **Router + agents.** Explainer, quiz generator and grader, with every LLM output validated. Answering "B" to a quiz never hits the LLM. A review with hard messages found 4 context bugs ("make another" without a topic, answers with justification not graded, and more); with conversation context, the router reached **20/20**.
 7. **API.** Pydantic contracts, stable error codes and the answer key kept server-side. Tests caught a design bug: grading didn't record the mistake for the right student when the client omitted `user_id`.
 8. **Local embedding.** To use copyrighted material without sending it to an API, embedding moved onto the machine. The review found the "I don't know" threshold bug (the old model's ruler); the fix became the `calibrate` command. The PoC cost dropped from US$ 1.20 to US$ 0.96 per 1,000 questions.
@@ -269,7 +269,7 @@ RAG isn't magic: it trades "the model makes things up" for "the model answers wi
 py -3 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
-Copy-Item .env.example .env        # add the LLM key (GROQ_API_KEY or GEMINI_API_KEY)
+Copy-Item .env.example .env        # add the LLM key (GEMINI_API_KEY; or GROQ_API_KEY with RAG_PROVIDER=groq)
 python -m src.cli index            # index data/ (the first run downloads the embedding model, 2.2 GB)
 python -m src.cli ask "Quais são os fundamentos da República?"
 python -m src.cli chat --user ana  # chat with memory and agents (use fictitious names)
@@ -277,7 +277,7 @@ python -m src.cli serve            # start the API (docs at http://127.0.0.1:800
 python -m src.cli eval             # LLM-as-a-Judge on the 30 questions (public-only index)
 python -m src.cli poc              # cost, tokens and latency of 10 questions
 python -m src.cli calibrate        # measure the "I don't know" threshold for the embedding model
-pytest                             # 150 tests, no API calls
+pytest                             # 151 tests, no API calls
 ```
 
 ## Data

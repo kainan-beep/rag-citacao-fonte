@@ -1,6 +1,6 @@
 # Arquitetura
 
-O tutor tem **três caminhos de dados**: indexar o material, responder perguntas e avaliar
+O RAG tem **três caminhos de dados**: indexar o material, responder perguntas e avaliar
 as respostas. Todos passam por interfaces pequenas, para que cada peça possa ser trocada
 sem quebrar as outras.
 
@@ -16,8 +16,8 @@ flowchart LR
         I["incremental<br/>hash SHA-256"]
     end
     subgraph Armazenamento
-        V[("vectors.db<br/>sqlite-vec")]
-        R[("index_registry.db<br/>SQLite")]
+        V[("vectors-local.db<br/>sqlite-vec")]
+        R[("index_registry-local.db<br/>SQLite")]
     end
     subgraph Resposta
         RT["retriever<br/>top-3 + filtro"]
@@ -51,13 +51,13 @@ flowchart TD
     D -- "igual" --> E["ignora<br/>0 chamadas de API"]
     D -- "novo ou mudou" --> F["modelo local gera o embedding"]
     D -- "sumiu do arquivo" --> G["apaga do banco e do registro"]
-    F --> H["1º grava em vectors.db"]
-    H --> I["2º anota em index_registry.db"]
+    F --> H["1º grava em vectors-local.db"]
+    H --> I["2º anota em index_registry-local.db"]
 ```
 
 Por que gravar o registro **depois**? Se cair no meio, o registro fica com o estado antigo
 e a próxima execução refaz o trabalho. Na ordem inversa, o registro diria "já indexado"
-para algo que não está no banco, e o tutor responderia com texto velho sem ninguém saber.
+para algo que não está no banco, e o RAG responderia com texto velho sem ninguém saber.
 
 ## Caminho 2 — Perguntar (`python -m src.cli ask "..."`)
 
@@ -65,7 +65,7 @@ para algo que não está no banco, e o tutor responderia com texto velho sem nin
 sequenceDiagram
     actor Aluno
     participant R as StudyRetriever
-    participant V as vectors.db
+    participant V as vectors-local.db
     participant P as Prompt (answer.md)
     participant G as Embedding local
 
@@ -87,7 +87,7 @@ sequenceDiagram
 
 ```mermaid
 flowchart LR
-    Q["eval/questions.jsonl<br/>30 perguntas + gabarito"] --> T["Caminho 2<br/>o tutor responde"]
+    Q["eval/questions.jsonl<br/>30 perguntas + gabarito"] --> T["Caminho 2<br/>o RAG responde"]
     T --> J["Juiz (LLM)<br/>notas 1–5 em JSON:<br/>fidelidade · acerto · citação"]
     T --> O["Métrica objetiva<br/>a referência esperada<br/>está nas citações?"]
     J & O --> RP["docs/assets/eval-report.md<br/>médias por matéria + 5 piores"]

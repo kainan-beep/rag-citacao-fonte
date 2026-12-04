@@ -31,7 +31,7 @@ Quase todas vêm de **ambiguidade da régua**, não de uma resposta boa julgada 
    afirma nada. Intuitivamente, uma resposta que falhou merece nota baixa em tudo.
 2. **Onde entra a falta de conteúdo (#13, #24).** Faltar um exemplo ou uma explicação é problema
    de **acerto**, não de fidelidade. Na primeira leitura, a falta pesou na fidelidade.
-3. **Peso de uma citação com rótulo inventado (#25).** O tutor citou "Conectivos lógicos" em vez
+3. **Peso de uma citação com rótulo inventado (#25).** O RAG citou "Conectivos lógicos" em vez
    de "p. 1". A pessoa deu 1, o juiz deu 3 ("fonte relacionada").
 
 Também apareceu um caso de **informação a mais** (#21): parecia vir de fora do material, mas estava
