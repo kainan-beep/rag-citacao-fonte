@@ -309,7 +309,7 @@ def build_threshold() -> str:
             [
                 "Com a régua do Gemini (0,35), “receita de bolo de cenoura” (0,225 no e5) ficaria "
                 "abaixo do limite e passaria como “do material”.",
-                "Nada dá erro: o tutor só passa a responder o que não está no material (perda "
+                "Nada dá erro: o RAG só passa a responder o que não está no material (perda "
                 "silenciosa).",
                 "Correção: limite calibrado por modelo (python -m src.cli calibrate); modelo sem "
                 "limite medido falha na hora.",
@@ -527,7 +527,7 @@ def build_agents() -> str:
         (
             "3. SE O LLM FALHAR",
             AMBER,
-            "Cai para “explicar”, o caminho mais seguro. Roteador quebrado não derruba o tutor.",
+            "Cai para “explicar”, o caminho mais seguro. Roteador quebrado não derruba o RAG.",
         ),
     ]
     body += [
@@ -791,13 +791,14 @@ def build_poc() -> str:
             gap=1.35,
         ),
     ]
-    model = data["tutor_model"].replace("groq:", "")
+    # medições antigas usam a chave "tutor_model" (nome anterior do projeto)
+    model = data.get("rag_model", data.get("tutor_model", "")).replace("groq:", "")
     return svg(
         top + 330 + 64,
         "Avaliação da PoC",
         BLUE,
         "Para onde vai o custo e o tempo",
-        f"10 perguntas reais · tutor {model} na Groq · embedding {data['embed_model']}",
+        f"10 perguntas reais · modelo {model} na Groq · embedding {data['embed_model']}",
         body,
         f"eval/results/{path.name} · preços: console.groq.com/docs/models",
     )

@@ -1,6 +1,6 @@
 """Orquestrador: roteador → agente certo → memória.
 
-mensagem ─► roteador ─┬─► explicador (TutorSession.ask: RAG + memória da etapa 5)
+mensagem ─► roteador ─┬─► explicador (RagSession.ask: RAG + memória da etapa 5)
                       ├─► gerador de questões ─► guarda a questão como "pendente"
                       └─► corretor ─┬─ "B" com questão pendente → compara com o gabarito
                                     └─ afirmação livre → RAG + veredito do LLM
@@ -17,7 +17,7 @@ from src.agents.grader import GradeResult, Verdict, grade_choice, grade_open
 from src.agents.json_call import AgentError
 from src.agents.quiz import QuizQuestion, generate_quiz
 from src.agents.router import Intent, quiz_choice, route
-from src.memory.session import TutorSession
+from src.memory.session import RagSession
 
 NO_PENDING_QUIZ = (
     "Não há questão pendente para essa letra. Peça uma, por exemplo: "
@@ -40,10 +40,10 @@ class AgentReply:
     route_via: str = "llm"
 
 
-class TutorAgent:
+class RagAgent:
     def __init__(
         self,
-        session: TutorSession,
+        session: RagSession,
         retriever: BaseRetriever,
         generate_json: Callable[[str], str],
     ) -> None:
@@ -57,7 +57,7 @@ class TutorAgent:
     def handle(self, message: str) -> AgentReply:
         if self.pending_quiz is None and quiz_choice(message):
             # "B" sem questão pendente: avisar é melhor do que explicar "alternativa B"
-            return AgentReply("tutor", NO_PENDING_QUIZ, route_via="atalho")
+            return AgentReply("rag", NO_PENDING_QUIZ, route_via="atalho")
         decision = route(
             message,
             self.generate_json,

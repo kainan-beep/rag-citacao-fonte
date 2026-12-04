@@ -9,7 +9,7 @@ de modelos diferentes não se comparam, cada provedor tem os seus arquivos de ba
 
 Limite do "não sei": a busca só aceita trechos a uma distância de até X da pergunta. Esse X
 depende do modelo (cada um espalha os vetores de um jeito). Usar o X de outro modelo não dá
-erro nenhum: só faz o tutor responder perguntas fora do material. Por isso o limite é
+erro nenhum: só faz o RAG responder perguntas fora do material. Por isso o limite é
 calibrado por modelo, e um modelo sem calibração falha na hora (UncalibratedModel).
 """
 

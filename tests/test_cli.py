@@ -64,7 +64,7 @@ def test_index_skips_private_unless_asked(workdir, monkeypatch, capsys):
 def test_ask_prints_answer_and_citations(workdir, monkeypatch, capsys):
     run(monkeypatch, "index")
     monkeypatch.setattr(
-        "src.lc.chain.tutor_chat", lambda: (RunnableLambda(lambda _: "resposta falsa"), "fake")
+        "src.lc.chain.rag_chat", lambda: (RunnableLambda(lambda _: "resposta falsa"), "fake")
     )
     run(monkeypatch, "ask", "fundamentos soberania cidadania")
     out = capsys.readouterr().out

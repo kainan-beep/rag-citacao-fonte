@@ -45,7 +45,7 @@ def student_context(profile: StudentProfile, history: list[BaseMessage]) -> str:
     if history:
         lines.append("Conversa recente:")
         for m in history:
-            who = "Aluno" if isinstance(m, HumanMessage) else "Tutor"
+            who = "Aluno" if isinstance(m, HumanMessage) else "RAG"
             text = str(m.content).replace("\n", " ")
             lines.append(f"- {who}: {text[:200]}")  # corta para não inflar o prompt
     return "\n".join(lines) if lines else "(aluno novo, sem histórico)"

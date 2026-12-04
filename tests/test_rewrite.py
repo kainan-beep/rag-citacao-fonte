@@ -3,9 +3,9 @@
 from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.runnables import RunnableLambda
 
-from src.lc.chain import TutorAnswer
+from src.lc.chain import RagAnswer
 from src.memory.rewrite import rewrite_question
-from src.memory.session import TutorSession
+from src.memory.session import RagSession
 from src.memory.store import MemoryStore
 
 HISTORY = [
@@ -58,14 +58,14 @@ def test_falls_back_to_original_question_on_error_or_empty_reply():
 def test_session_searches_with_rewritten_question_but_stores_the_original(tmp_path):
     asked_with = []
 
-    def tutor(question, student):
+    def rag(question, student):
         asked_with.append(question)
-        return TutorAnswer("resposta", [], "")
+        return RagAnswer("resposta", [], "")
 
-    session = TutorSession(
+    session = RagSession(
         MemoryStore(str(tmp_path / "m.db")),
         "aluno-demo",
-        tutor,
+        rag,
         rewrite_fn=lambda q, history: f"{q} (sobre racismo)" if history else q,
     )
     session.ask("O racismo prescreve?")

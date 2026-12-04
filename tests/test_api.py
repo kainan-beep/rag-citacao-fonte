@@ -13,7 +13,7 @@ from src.memory.store import MemoryStore
 from tests.test_agents import ART5_XLII, QUIZ, FakeRetriever
 
 
-def make_client(tmp_path, json_replies=(), tutor_reply="Resposta [Art. 5º — cf.txt]", **over):
+def make_client(tmp_path, json_replies=(), rag_reply="Resposta [Art. 5º — cf.txt]", **over):
     queue = [json.dumps(r) if not isinstance(r, str) else r for r in json_replies]
 
     def generate_json(prompt):
@@ -21,8 +21,8 @@ def make_client(tmp_path, json_replies=(), tutor_reply="Resposta [Art. 5º — c
 
     services = Services(
         retriever=lambda subject: FakeRetriever(docs=[ART5_XLII]),
-        tutor=RunnableLambda(lambda prompt_value: tutor_reply),
-        tutor_model="fake-model",
+        rag=RunnableLambda(lambda prompt_value: rag_reply),
+        rag_model="fake-model",
         generate_json=generate_json,
         rewrite=None,
         memory_path=str(tmp_path / "memory.db"),
@@ -36,7 +36,7 @@ def make_client(tmp_path, json_replies=(), tutor_reply="Resposta [Art. 5º — c
 def test_health(tmp_path):
     r = make_client(tmp_path).get("/health")
     assert r.status_code == 200
-    assert r.json() == {"status": "ok", "indexed_chunks": 28, "tutor_model": "fake-model"}
+    assert r.json() == {"status": "ok", "indexed_chunks": 28, "rag_model": "fake-model"}
 
 
 def test_ask_returns_answer_and_citations(tmp_path):
@@ -121,7 +121,7 @@ def test_daily_quota_becomes_503_with_clear_code(tmp_path):
     def quota(prompt_value):
         raise DailyQuotaExceeded("cota diária esgotada")
 
-    r = make_client(tmp_path, tutor=RunnableLambda(quota)).post(
+    r = make_client(tmp_path, rag=RunnableLambda(quota)).post(
         "/ask", json={"question": "O racismo prescreve?"}
     )
     assert r.status_code == 503 and r.json()["error"] == "llm_quota_exceeded"
@@ -131,7 +131,7 @@ def test_unexpected_error_is_500_and_logged_not_swallowed(tmp_path, caplog):
     def boom(prompt_value):
         raise ValueError("bug inesperado")
 
-    r = make_client(tmp_path, tutor=RunnableLambda(boom)).post(
+    r = make_client(tmp_path, rag=RunnableLambda(boom)).post(
         "/ask", json={"question": "O racismo prescreve?"}
     )
     assert r.status_code == 500 and r.json()["error"] == "internal_error"

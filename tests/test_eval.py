@@ -1,4 +1,4 @@
-"""Testes do LLM-as-a-Judge e do relatório, com juiz e tutor falsos."""
+"""Testes do LLM-as-a-Judge e do relatório, com juiz e RAG falsos."""
 
 import json
 from pathlib import Path
@@ -7,7 +7,7 @@ import pytest
 
 from src.eval.judge import JudgeError, JudgeScore, build_judge_prompt, judge, parse_score
 from src.eval.run_eval import evaluate, load_questions, render_markdown, summarize
-from src.lc.chain import NOT_FOUND, TutorAnswer
+from src.lc.chain import NOT_FOUND, RagAnswer
 
 QUESTIONS = Path(__file__).parent.parent / "eval" / "questions.jsonl"
 ITEM = {
@@ -64,11 +64,11 @@ def test_judge_prompt_marks_answer_as_data_and_handles_no_reference():
     json.loads(prompt.split("formato:\n")[1].split("\n")[0].strip().replace("1-5", "1"))
 
 
-def fake_tutor(question: str) -> TutorAnswer:
+def fake_rag(question: str) -> RagAnswer:
     if "Copa" in question:
-        return TutorAnswer(NOT_FOUND, [], "")
+        return RagAnswer(NOT_FOUND, [], "")
     cite = {"subject": "direito-constitucional", "reference": "Art. 2º", "source": "cf.txt"}
-    return TutorAnswer("Legislativo, Executivo e Judiciário [Art. 2º]", [cite], "ctx")
+    return RagAnswer("Legislativo, Executivo e Judiciário [Art. 2º]", [cite], "ctx")
 
 
 def fake_judge(item, answer, context) -> JudgeScore:
@@ -83,19 +83,19 @@ def test_checkpoint_resumes_without_redoing_finished_questions(tmp_path):
     checkpoint = tmp_path / "partial.jsonl"
     asked = []
 
-    def crashing_tutor(question):
+    def crashing_rag(question):
         asked.append(question)
         if len(asked) == 2:
             raise ConnectionError("API caiu na pergunta 2")
-        return fake_tutor(question)
+        return fake_rag(question)
 
     with pytest.raises(ConnectionError):
-        evaluate(items, crashing_tutor, fake_judge, checkpoint=checkpoint)
+        evaluate(items, crashing_rag, fake_judge, checkpoint=checkpoint)
     assert len(checkpoint.read_text("utf-8").splitlines()) == 1  # a pergunta 1 ficou salva
 
     asked.clear()
     rows = evaluate(
-        items, lambda q: asked.append(q) or fake_tutor(q), fake_judge, checkpoint=checkpoint
+        items, lambda q: asked.append(q) or fake_rag(q), fake_judge, checkpoint=checkpoint
     )
     assert [r.id for r in rows] == [1, 2, 3]
     assert len(asked) == 2  # só as perguntas 2 e 3 foram refeitas
@@ -114,7 +114,7 @@ def test_evaluate_and_summarize():
             "expected_reference": None,
         },
     ]
-    rows = evaluate(items, fake_tutor, fake_judge)
+    rows = evaluate(items, fake_rag, fake_judge)
     s = summarize(rows)
 
     assert s["citation_hit_rate"] == round(2 / 3, 2)  # id 2 esperava Art. 9º

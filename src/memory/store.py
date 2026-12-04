@@ -1,10 +1,10 @@
-"""Memória do tutor por aluno, num arquivo SQLite (memory.db).
+"""Memória do RAG por aluno, num arquivo SQLite (memory.db).
 
 Guarda duas coisas diferentes:
-- messages: a conversa (pergunta e resposta), para o tutor ter contexto do que foi dito;
+- messages: a conversa (pergunta e resposta), para o RAG ter contexto do que foi dito;
 - study_log: o que o aluno estudou e como foi (perguntou, errou, acertou), por referência.
 
-Com isso, numa sessão nova, o tutor consegue dizer "você errou o Art. 5º ontem, quer revisar?".
+Com isso, numa sessão nova, o RAG consegue dizer "você errou o Art. 5º ontem, quer revisar?".
 Usuários de teste e demonstração são fictícios: nada de dado pessoal real no LLM.
 """
 

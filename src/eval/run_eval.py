@@ -1,9 +1,9 @@
-"""Roda o conjunto de avaliação: pergunta ao tutor, chama o juiz e resume os resultados.
+"""Roda o conjunto de avaliação: pergunta ao RAG, chama o juiz e resume os resultados.
 
 Duas réguas, de propósito:
 - notas do juiz (LLM): fidelidade, acerto e citação, de 1 a 5;
 - métrica objetiva, sem LLM: a referência esperada está entre as citações? E, nas
-  perguntas fora do material, o tutor disse "não sei"?
+  perguntas fora do material, o RAG disse "não sei"?
 Se as duas discordarem muito, desconfie do juiz.
 """
 
@@ -15,7 +15,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from src.eval.judge import JudgeScore
-from src.lc.chain import NOT_FOUND, TutorAnswer
+from src.lc.chain import NOT_FOUND, RagAnswer
 
 CRITERIA = ("fidelity", "correctness", "citation")
 
@@ -39,7 +39,7 @@ def load_questions(path: Path) -> list[dict]:
 
 def evaluate(
     items: list[dict],
-    answer_fn: Callable[[str], TutorAnswer],
+    answer_fn: Callable[[str], RagAnswer],
     judge_fn: Callable[[dict, str, str], JudgeScore],
     pause: float = 0.0,
     on_progress: Callable[[int, int], None] | None = None,

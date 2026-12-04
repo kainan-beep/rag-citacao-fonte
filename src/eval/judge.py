@@ -1,4 +1,4 @@
-"""LLM-as-a-Judge: um LLM dá nota às respostas do tutor, comparando com o gabarito.
+"""LLM-as-a-Judge: um LLM dá nota às respostas do RAG, comparando com o gabarito.
 
 O juiz também erra (inclusive no formato da resposta). Por isso:
 - a saída é validada com Pydantic (notas inteiras de 1 a 5, campos obrigatórios);

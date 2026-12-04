@@ -1,4 +1,4 @@
-"""API HTTP do tutor (FastAPI). Documentação automática em /docs.
+"""API HTTP do RAG (FastAPI). Documentação automática em /docs.
 
 Rodar: python -m src.cli serve   (ou: uvicorn src.api.app:app)
 
@@ -38,7 +38,7 @@ from src.api.schemas import (
 )
 from src.lc.chain import ask as lc_ask
 from src.llm_client import DailyQuotaExceeded
-from src.memory.session import TutorSession
+from src.memory.session import RagSession
 from src.memory.store import MemoryStore
 
 log = logging.getLogger(__name__)
@@ -48,8 +48,8 @@ MAX_PENDING_QUIZZES = 1000  # limite de questões guardadas: evita a memória cr
 @dataclass
 class Services:
     retriever: Callable[[str | None], BaseRetriever]  # matéria (ou None) → retriever novo
-    tutor: Runnable  # LLM que escreve as respostas
-    tutor_model: str
+    rag: Runnable  # LLM que escreve as respostas
+    rag_model: str
     generate_json: Callable[[str], str]  # LLM em modo JSON (agentes)
     rewrite: Callable[[str, list], str] | None  # reescrita da pergunta (etapa 5)
     memory_path: str  # arquivo SQLite da memória
@@ -58,7 +58,7 @@ class Services:
 
 def create_app(services: Services) -> FastAPI:
     app = FastAPI(
-        title="Tutor de Estudos com RAG",
+        title="RAG de Estudos para Concursos",
         version="0.7.0",
         description=(
             "Responde sobre o material de estudo citando a fonte, cria questões de concurso "
@@ -95,15 +95,15 @@ def create_app(services: Services) -> FastAPI:
     @app.get("/health", response_model=HealthResponse, tags=["sistema"])
     def health() -> HealthResponse:
         return HealthResponse(
-            indexed_chunks=services.indexed_chunks(), tutor_model=services.tutor_model
+            indexed_chunks=services.indexed_chunks(), rag_model=services.rag_model
         )
 
-    @app.post("/ask", response_model=AskResponse, responses=_docs(502, 503), tags=["tutor"])
+    @app.post("/ask", response_model=AskResponse, responses=_docs(502, 503), tags=["rag"])
     def ask(body: AskRequest) -> AskResponse:
         """Explica, citando a fonte. Com user_id, usa a memória (histórico e erros)."""
         retriever = services.retriever(body.subject)
         if body.user_id is None:
-            result = lc_ask(body.question, retriever, services.tutor)
+            result = lc_ask(body.question, retriever, services.rag)
             return AskResponse(answer=result.answer, citations=_cites(result.citations))
         with _session(body.user_id, retriever) as session:
             result = session.ask(body.question)
@@ -114,7 +114,7 @@ def create_app(services: Services) -> FastAPI:
                 answer=result.answer, citations=_cites(result.citations), understood_as=understood
             )
 
-    @app.post("/quiz", response_model=QuizResponse, responses=_docs(502, 503), tags=["tutor"])
+    @app.post("/quiz", response_model=QuizResponse, responses=_docs(502, 503), tags=["rag"])
     def quiz(body: QuizRequest) -> QuizResponse:
         """Cria uma questão de múltipla escolha. O gabarito fica no servidor."""
         q = generate_quiz(body.topic, services.retriever(None), services.generate_json)
@@ -128,9 +128,7 @@ def create_app(services: Services) -> FastAPI:
             quiz_id=quiz_id, statement=q.statement, options=q.options, reference=q.reference
         )
 
-    @app.post(
-        "/grade", response_model=GradeResponse, responses=_docs(404, 502, 503), tags=["tutor"]
-    )
+    @app.post("/grade", response_model=GradeResponse, responses=_docs(404, 502, 503), tags=["rag"])
     def grade(body: GradeRequest) -> GradeResponse:
         """Corrige a resposta de uma questão (quiz_id + choice) ou uma afirmação (answer)."""
         correct_choice = None
@@ -164,14 +162,14 @@ def create_app(services: Services) -> FastAPI:
     class _session:  # noqa: N801 (usado como "with _session(...) as s")
         def __init__(self, user_id: str, retriever: BaseRetriever) -> None:
             self.store = MemoryStore(services.memory_path)
-            self.session = TutorSession(
+            self.session = RagSession(
                 self.store,
                 user_id,
-                lambda q, student: lc_ask(q, retriever, services.tutor, student),
+                lambda q, student: lc_ask(q, retriever, services.rag, student),
                 rewrite_fn=services.rewrite,
             )
 
-        def __enter__(self) -> TutorSession:
+        def __enter__(self) -> RagSession:
             return self.session
 
         def __exit__(self, *_) -> None:
@@ -203,14 +201,14 @@ def _docs(*statuses: int) -> dict:
 def build_services() -> Services:
     """Serviços reais, a partir do .env (os mesmos do comando chat)."""
     from src.embeddings import make_embedder, storage_paths
-    from src.lc.chain import json_generator, tutor_chat
+    from src.lc.chain import json_generator, rag_chat
     from src.lc.retriever import make_retriever
     from src.memory.rewrite import rewrite_question
     from src.retrieval.store import VectorStore
 
     embedder = make_embedder()
     vectors_path, _ = storage_paths()
-    tutor, tutor_model = tutor_chat()
+    rag, rag_model = rag_chat()
     generate_json, _ = json_generator()
 
     def retriever(subject: str | None) -> BaseRetriever:
@@ -226,10 +224,10 @@ def build_services() -> Services:
 
     return Services(
         retriever=retriever,
-        tutor=tutor,
-        tutor_model=tutor_model,
+        rag=rag,
+        rag_model=rag_model,
         generate_json=generate_json,
-        rewrite=lambda q, history: rewrite_question(q, history, tutor),
+        rewrite=lambda q, history: rewrite_question(q, history, rag),
         memory_path="memory.db",
         indexed_chunks=count,
     )

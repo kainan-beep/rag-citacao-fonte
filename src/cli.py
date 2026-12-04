@@ -7,7 +7,7 @@ python -m src.cli ask "pergunta" --subject X     só busca na matéria X (nome d
 python -m src.cli eval [--limit N] [--pause S]   roda o LLM-as-a-Judge em eval/questions.jsonl
 python -m src.cli chat [--user nome]             conversa com memória e agentes
                                                  (explica, cria questão, corrige)
-python -m src.cli poc [--limit 10]                mede latência, tokens e custo do tutor (Groq)
+python -m src.cli poc [--limit 10]                mede latência, tokens e custo do RAG (Groq)
 python -m src.cli calibrate                      mede o limite do "não sei" do modelo de embedding
 python -m src.cli router-eval                    confere o roteador em eval/router_cases.jsonl
 python -m src.cli serve [--port 8000]            sobe a API HTTP (documentação em /docs)
@@ -34,7 +34,7 @@ def main() -> None:
     for noisy in ("httpx", "google_genai", "langchain_google_genai"):
         logging.getLogger(noisy).setLevel(logging.WARNING)
 
-    parser = argparse.ArgumentParser(description="Tutor de estudos com RAG")
+    parser = argparse.ArgumentParser(description="RAG de Estudos para Concursos")
     sub = parser.add_subparsers(dest="command", required=True)
     ix = sub.add_parser("index", help="sincroniza data/ (incremental)")
     ix.add_argument(
@@ -46,7 +46,7 @@ def main() -> None:
     ask = sub.add_parser("ask", help="faz uma pergunta")
     ask.add_argument("question")
     ask.add_argument("--subject", help="filtra por matéria (nome da pasta em data/)")
-    ev = sub.add_parser("eval", help="avalia o tutor com LLM-as-a-Judge")
+    ev = sub.add_parser("eval", help="avalia o RAG com LLM-as-a-Judge")
     ev.add_argument("--limit", type=int, help="só as N primeiras perguntas (teste rápido)")
     ev.add_argument("--pause", type=float, default=2.0, help="segundos entre perguntas (cota)")
     pc = sub.add_parser("poc", help="mede latência, tokens e custo por pergunta")
@@ -71,11 +71,11 @@ def main() -> None:
 def run_command(args, embedder, store: VectorStore, registry_path: str) -> None:
     if args.command == "ask":
         from src.lc.chain import ask as lc_ask
-        from src.lc.chain import tutor_chat
+        from src.lc.chain import rag_chat
         from src.lc.retriever import make_retriever
 
         retriever = make_retriever(store, embedder, subject=args.subject)
-        chat, _ = tutor_chat()
+        chat, _ = rag_chat()
         # mesma retentativa do eval: espera em 429 (cota por minuto) e 503 (sobrecarga)
         result = retry_on_quota(lambda: lc_ask(args.question, retriever, chat))
         print(result.answer)
@@ -145,27 +145,27 @@ CHAT_HELP = (
 
 def run_chat(embedder, store: VectorStore, user_id: str) -> None:
     from src.lc.chain import ask as lc_ask
-    from src.lc.chain import tutor_chat
+    from src.lc.chain import rag_chat
     from src.lc.retriever import make_retriever
-    from src.memory.session import TutorSession
+    from src.memory.session import RagSession
     from src.memory.store import MemoryStore
 
     retriever = make_retriever(store, embedder)
-    chat, model = tutor_chat()
+    chat, model = rag_chat()
     from src.memory.rewrite import rewrite_question
 
-    session = TutorSession(
+    session = RagSession(
         MemoryStore(),
         user_id,
         lambda q, student: retry_on_quota(lambda: lc_ask(q, retriever, chat, student)),
         rewrite_fn=lambda q, history: rewrite_question(q, history, chat),
     )
-    from src.agents.orchestrator import TutorAgent
+    from src.agents.orchestrator import RagAgent
     from src.lc.chain import json_generator
 
     generate_json, _ = json_generator()
-    agent = TutorAgent(session, retriever, generate_json)
-    print(f"Tutor ({model}) · aluno: {user_id}. {CHAT_HELP}")
+    agent = RagAgent(session, retriever, generate_json)
+    print(f"RAG ({model}) · aluno: {user_id}. {CHAT_HELP}")
     hello = session.start()
     if hello:
         print(f"\nTutor: {hello}")
@@ -180,14 +180,14 @@ def run_chat(embedder, store: VectorStore, user_id: str) -> None:
             break
         if line.startswith(("/errei ", "/acertei ")):
             command, reference = line.split(" ", 1)
-            print("Tutor: " + session.record_result(reference.strip(), command == "/acertei"))
+            print("RAG: " + session.record_result(reference.strip(), command == "/acertei"))
             continue
         session.last_standalone = line
         reply = agent.handle(line)
         print(f"[{reply.agent} · rota: {reply.route_via}]")
         if reply.agent == "explicador" and session.last_standalone != line:
             print(f"(entendi como: {session.last_standalone})")
-        print(f"Tutor: {reply.text}")
+        print(f"RAG: {reply.text}")
         if reply.citations:
             print("Citações: " + ", ".join(reply.citations))
 
@@ -205,7 +205,7 @@ def run_eval_command(embedder, store: VectorStore, limit: int | None, pause: flo
         save,
         summarize,
     )
-    from src.lc.chain import PROMPT_PATH, tutor_chat
+    from src.lc.chain import PROMPT_PATH, rag_chat
     from src.lc.chain import ask as lc_ask
     from src.lc.retriever import make_retriever
 
@@ -215,7 +215,7 @@ def run_eval_command(embedder, store: VectorStore, limit: int | None, pause: flo
     if checkpoint.exists():
         print(f"Retomando de {checkpoint} (apague o arquivo para recomeçar do zero)")
     retriever = make_retriever(store, embedder)
-    chat, tutor_model = tutor_chat()
+    chat, rag_model = rag_chat()
 
     # juiz: Groq (outra família de modelo, mais cota) se houver chave; senão, o Gemini
     from src.groq_client import GroqClient
@@ -227,7 +227,7 @@ def run_eval_command(embedder, store: VectorStore, limit: int | None, pause: flo
         gemini = GeminiClient()  # sem Groq, o juiz é o Gemini (exige GEMINI_API_KEY)
         judge_generate = gemini.generate_json
         judge_model = os.environ.get("GEMINI_JUDGE_MODEL", gemini.chat_model)
-    print(f"Tutor: {tutor_model} · Juiz: {judge_model}")
+    print(f"RAG: {rag_model} · Juiz: {judge_model}")
     rows = evaluate(
         items,
         # a cadeia do LangChain também pode receber 429/503: mesma retentativa
@@ -241,7 +241,7 @@ def run_eval_command(embedder, store: VectorStore, limit: int | None, pause: flo
     summary = summarize(rows)
     meta = {
         "date": datetime.now().strftime("%Y-%m-%d %H:%M"),
-        "chat_model": tutor_model,
+        "chat_model": rag_model,
         "judge_model": judge_model,
         "embed_model": embedder.embed_model,
         "prompts_hash": file_fingerprint(PROMPT_PATH, JUDGE_PROMPT),
@@ -262,10 +262,10 @@ def run_poc_command(embedder, store: VectorStore, limit: int) -> None:
     from src.eval.poc import Prices, measure, summarize
     from src.eval.run_eval import load_questions
     from src.groq_client import GroqClient
-    from src.lc.chain import build_answer_chain, format_docs
+    from src.lc.chain import build_answer_chain, format_docs, groq_default_model
     from src.lc.retriever import make_retriever
 
-    groq = GroqClient.from_env("GROQ_TUTOR_MODEL", "qwen/qwen3.8-27b")
+    groq = GroqClient.from_env("GROQ_RAG_MODEL", groq_default_model())
     if groq is None:
         raise SystemExit("poc precisa de GROQ_API_KEY no .env")
     # preços do site da Groq (mudam com o tempo): ficam no .env, não no código
@@ -293,7 +293,7 @@ def run_poc_command(embedder, store: VectorStore, limit: int) -> None:
 
     result = {
         "date": datetime.now().strftime("%Y-%m-%d %H:%M"),
-        "tutor_model": f"groq:{groq.model}",
+        "rag_model": f"groq:{groq.model}",
         "embed_model": embedder.embed_model,
         "prices_usd_per_1m": {"input": prices.input_per_m, "output": prices.output_per_m},
         "rows": rows,

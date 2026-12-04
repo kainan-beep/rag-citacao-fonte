@@ -65,7 +65,7 @@ def route(
     try:
         decision = call_json(prompt, generate_json, RouteDecision)
     except AgentError:
-        # roteador quebrado não pode derrubar o tutor: explicar é o caminho mais seguro
+        # roteador quebrado não pode derrubar o RAG: explicar é o caminho mais seguro
         return RouteDecision(intent=Intent.EXPLAIN, topic=message[:80], via="padrão")
     if not pending_quiz:
         # sem questão pendente, letra e "sobre a questão" não fazem sentido: o modelo errou

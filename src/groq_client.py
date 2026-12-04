@@ -2,7 +2,7 @@
 
 Usado em dois papéis, sempre com modelos de famílias DIFERENTES:
 - juiz do eval (GROQ_JUDGE_MODEL, padrão openai/gpt-oss-120b);
-- tutor, quando TUTOR_PROVIDER=groq (GROQ_TUTOR_MODEL, padrão qwen/qwen3.8-27b).
+- rag, quando RAG_PROVIDER=groq (GROQ_RAG_MODEL, padrão qwen/qwen3.8-27b).
 
 Limites conferidos nesta conta em 2026-12: 1.000 requisições/dia e 8.000 tokens/min por modelo.
 A API segue o formato da OpenAI (/chat/completions), então basta o httpx.

@@ -24,7 +24,7 @@ PROMPT_PATH = Path(__file__).parent.parent.parent / "prompts" / "answer.md"
 
 
 @dataclass
-class TutorAnswer:
+class RagAnswer:
     answer: str
     citations: list[dict]  # [{subject, reference, source}], sem repetição
     context: str = ""  # os trechos que o LLM recebeu (o juiz da etapa 4 precisa vê-los)
@@ -59,51 +59,61 @@ def ask(
     retriever: BaseRetriever,
     llm: BaseChatModel | Runnable,
     student: str = "(sem histórico)",
-) -> TutorAnswer:
+) -> RagAnswer:
     """`student` é o bloco <aluno> do prompt (memória da etapa 5); vazio no eval."""
     docs = retriever.invoke(question)
     if not docs:
         # nenhum trecho relevante: não chama o LLM (economia + não inventa resposta)
-        return TutorAnswer(NOT_FOUND, [])
+        return RagAnswer(NOT_FOUND, [])
     context = format_docs(docs)
     answer = build_answer_chain(llm).invoke(
         {"context": context, "question": question, "student": student}
     )
-    return TutorAnswer(answer, citations_of(docs), context)
+    return RagAnswer(answer, citations_of(docs), context)
 
 
-def tutor_chat() -> tuple[BaseChatModel | Runnable, str]:
-    """Escolhe o modelo do tutor pelo .env e devolve (modelo, nome para o relatório).
+def provider() -> str:
+    """RAG_PROVIDER do .env; aceita o nome antigo (TUTOR_PROVIDER) para não quebrar .env antigos."""
+    return os.environ.get("RAG_PROVIDER") or os.environ.get("TUTOR_PROVIDER") or "gemini"
 
-    TUTOR_PROVIDER=gemini (padrão): gemini-3.5-flash, o tutor descrito no README.
-    TUTOR_PROVIDER=groq: modelo aberto na Groq (padrão qwen/qwen3.8-27b). Existe porque a cota
+
+def groq_default_model() -> str:
+    # GROQ_TUTOR_MODEL é o nome antigo de GROQ_RAG_MODEL
+    return os.environ.get("GROQ_TUTOR_MODEL", "qwen/qwen3.8-27b")
+
+
+def rag_chat() -> tuple[BaseChatModel | Runnable, str]:
+    """Escolhe o modelo do RAG pelo .env e devolve (modelo, nome para o relatório).
+
+    RAG_PROVIDER=gemini (padrão): gemini-3.5-flash, o RAG descrito no README.
+    RAG_PROVIDER=groq: modelo aberto na Groq (padrão qwen/qwen3.8-27b). Existe porque a cota
     grátis do Gemini (20 requisições/dia) não cobre o eval de 30 perguntas num dia só.
     """
     load_dotenv()
-    if os.environ.get("TUTOR_PROVIDER", "gemini") == "groq":
+    if provider() == "groq":
         from src.groq_client import GroqClient
 
-        groq = GroqClient.from_env("GROQ_TUTOR_MODEL", "qwen/qwen3.8-27b")
+        groq = GroqClient.from_env("GROQ_RAG_MODEL", groq_default_model())
         if groq is None:
-            raise RuntimeError("TUTOR_PROVIDER=groq, mas GROQ_API_KEY não está no .env")
+            raise RuntimeError("RAG_PROVIDER=groq, mas GROQ_API_KEY não está no .env")
         return groq.as_runnable(), f"groq:{groq.model}"
     model = gemini_chat()
     return model, f"gemini:{model.model}"
 
 
 def json_generator() -> tuple[Callable[[str], str], str]:
-    """Função prompt → texto JSON, no mesmo provedor do tutor (usada pelos agentes da etapa 6).
+    """Função prompt → texto JSON, no mesmo provedor do RAG (usada pelos agentes da etapa 6).
 
     Groq e Gemini têm "modo JSON": o modelo é obrigado a devolver um JSON válido. Mesmo assim,
     quem chama valida o conteúdo com Pydantic, porque JSON válido não é JSON certo.
     """
     load_dotenv()
-    if os.environ.get("TUTOR_PROVIDER", "gemini") == "groq":
+    if provider() == "groq":
         from src.groq_client import GroqClient
 
-        groq = GroqClient.from_env("GROQ_TUTOR_MODEL", "qwen/qwen3.8-27b")
+        groq = GroqClient.from_env("GROQ_RAG_MODEL", groq_default_model())
         if groq is None:
-            raise RuntimeError("TUTOR_PROVIDER=groq, mas GROQ_API_KEY não está no .env")
+            raise RuntimeError("RAG_PROVIDER=groq, mas GROQ_API_KEY não está no .env")
         return groq.generate_json, f"groq:{groq.model}"
     from src.llm_client import GeminiClient
 

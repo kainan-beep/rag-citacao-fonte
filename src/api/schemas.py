@@ -108,7 +108,7 @@ class GradeResponse(BaseModel):
 class HealthResponse(BaseModel):
     status: Literal["ok"] = "ok"
     indexed_chunks: int
-    tutor_model: str
+    rag_model: str
 
 
 class ErrorResponse(BaseModel):

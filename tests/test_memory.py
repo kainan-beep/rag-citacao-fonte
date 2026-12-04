@@ -1,21 +1,21 @@
-"""Testes da memória (etapa 5) com tutor falso: sem API, sem cota."""
+"""Testes da memória (etapa 5) com RAG falso: sem API, sem cota."""
 
 from langchain_core.chat_history import BaseChatMessageHistory
 from langchain_core.messages import AIMessage, HumanMessage
 
-from src.lc.chain import TutorAnswer, build_answer_chain
+from src.lc.chain import RagAnswer, build_answer_chain
 from src.memory.history import SQLiteChatHistory
 from src.memory.personalize import greeting, student_context
-from src.memory.session import TutorSession
+from src.memory.session import RagSession
 from src.memory.store import MemoryStore
 
 ART5 = {"subject": "direito-constitucional", "reference": "Art. 5º", "source": "cf.txt"}
 
 
-def fake_tutor(calls: list):
-    def answer(question: str, student: str) -> TutorAnswer:
-        calls.append(student)  # guarda o bloco <aluno> que o tutor recebeu
-        return TutorAnswer(f"resposta para: {question}", [ART5], "ctx")
+def fake_rag(calls: list):
+    def answer(question: str, student: str) -> RagAnswer:
+        calls.append(student)  # guarda o bloco <aluno> que o RAG recebeu
+        return RagAnswer(f"resposta para: {question}", [ART5], "ctx")
 
     return answer
 
@@ -50,19 +50,19 @@ def test_mistake_stays_open_until_a_later_correct_answer(tmp_path):
 
 
 def test_new_session_remembers_previous_mistake(tmp_path):
-    """Critério de pronto da etapa 5: numa sessão nova, o tutor lembra do erro anterior."""
+    """Critério de pronto da etapa 5: numa sessão nova, o RAG lembra do erro anterior."""
     path = str(tmp_path / "m.db")
     calls: list = []
 
     # sessão 1: pergunta sobre o Art. 5º e o aluno erra o exercício
-    first = TutorSession(MemoryStore(path), "aluno-demo", fake_tutor(calls))
+    first = RagSession(MemoryStore(path), "aluno-demo", fake_rag(calls))
     assert first.start() is None  # aluno novo: sem saudação
     first.ask("A polícia pode entrar numa casa à noite?")
     first.record_result("Art. 5º", correct=False)
     first.store.close()
 
     # sessão 2: outro objeto, mesmo arquivo (como abrir o programa no dia seguinte)
-    second = TutorSession(MemoryStore(path), "aluno-demo", fake_tutor(calls))
+    second = RagSession(MemoryStore(path), "aluno-demo", fake_rag(calls))
     assert second.start() == "Da última vez você errou: Art. 5º. Quer revisar antes de seguir?"
     second.ask("E o direito de resposta?")
     student_block = calls[-1]

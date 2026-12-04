@@ -26,7 +26,7 @@ PROMPT_PATH = Path(__file__).parent.parent.parent / "prompts" / "condense.md"
 
 def format_history(history: list[BaseMessage]) -> str:
     return "\n".join(
-        f"{'Aluno' if isinstance(m, HumanMessage) else 'Tutor'}: {str(m.content)[:300]}"
+        f"{'Aluno' if isinstance(m, HumanMessage) else 'RAG'}: {str(m.content)[:300]}"
         for m in history
     )
 

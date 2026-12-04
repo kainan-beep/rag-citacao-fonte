@@ -1,4 +1,4 @@
-"""Testes do cliente da Groq (tutor e juiz) com respostas HTTP simuladas: sem rede, sem cota."""
+"""Testes do cliente da Groq (RAG e juiz) com respostas HTTP simuladas: sem rede, sem cota."""
 
 import json
 
@@ -55,16 +55,16 @@ def test_from_env_returns_none_without_key(monkeypatch):
     assert GroqClient.from_env("GROQ_JUDGE_MODEL", "m") is None
 
 
-def test_tutor_mode_has_no_json_format_and_works_inside_a_langchain_chain():
+def test_rag_mode_has_no_json_format_and_works_inside_a_langchain_chain():
     seen = {}
 
     def handler(request: httpx.Request) -> httpx.Response:
         seen["body"] = json.loads(request.content)
-        return ok("resposta do tutor")
+        return ok("resposta do RAG")
 
     chain = ChatPromptTemplate.from_template("Pergunta: {q}") | client_with(handler).as_runnable()
-    assert chain.invoke({"q": "crase?"}) == "resposta do tutor"
-    assert "response_format" not in seen["body"]  # tutor responde texto livre
+    assert chain.invoke({"q": "crase?"}) == "resposta do RAG"
+    assert "response_format" not in seen["body"]  # RAG responde texto livre
     assert "Pergunta: crase?" in seen["body"]["messages"][0]["content"]
 
 

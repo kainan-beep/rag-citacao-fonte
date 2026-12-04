@@ -1,8 +1,8 @@
-"""Uma sessão de estudo: junta a memória, o perfil e a resposta do tutor.
+"""Uma sessão de estudo: junta a memória, o perfil e a resposta do RAG.
 
 Fluxo de cada pergunta:
   pergunta de continuação → reescrita com o histórico (se houver conversa) →
-  perfil + conversa recente → bloco <aluno> → tutor responde (RAG) →
+  perfil + conversa recente → bloco <aluno> → RAG responde →
   salva pergunta e resposta no histórico → registra as referências citadas como "estudadas"
 
 Erros e acertos entram por record_result(). Na etapa 6, o agente corretor vai chamar isso
@@ -13,18 +13,18 @@ from collections.abc import Callable
 
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
 
-from src.lc.chain import TutorAnswer
+from src.lc.chain import RagAnswer
 from src.memory.history import SQLiteChatHistory
 from src.memory.personalize import greeting, student_context
 from src.memory.store import MemoryStore
 
-# (pergunta, bloco <aluno>) → resposta do tutor
-AnswerFn = Callable[[str, str], TutorAnswer]
+# (pergunta, bloco <aluno>) → resposta do RAG
+AnswerFn = Callable[[str, str], RagAnswer]
 # (pergunta, histórico) → pergunta que se entende sozinha (ver rewrite.py)
 RewriteFn = Callable[[str, list[BaseMessage]], str]
 
 
-class TutorSession:
+class RagSession:
     def __init__(
         self,
         store: MemoryStore,
@@ -43,7 +43,7 @@ class TutorSession:
     def start(self) -> str | None:
         return greeting(self.store.profile(self.user_id))
 
-    def ask(self, question: str) -> TutorAnswer:
+    def ask(self, question: str) -> RagAnswer:
         history = self.history.messages
         context = student_context(self.store.profile(self.user_id), history)
         # "e qual é a pena?" → "qual é a pena prevista para o racismo?": é isso que vai à busca

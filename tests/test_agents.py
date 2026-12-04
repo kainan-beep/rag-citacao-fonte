@@ -8,11 +8,11 @@ from langchain_core.retrievers import BaseRetriever
 
 from src.agents.grader import Verdict, grade_choice, grade_open
 from src.agents.json_call import AgentError
-from src.agents.orchestrator import TutorAgent
+from src.agents.orchestrator import RagAgent
 from src.agents.quiz import generate_quiz
 from src.agents.router import Intent, quiz_choice, route
-from src.lc.chain import TutorAnswer
-from src.memory.session import TutorSession
+from src.lc.chain import RagAnswer
+from src.memory.session import RagSession
 from src.memory.store import MemoryStore
 
 ART5_XLII = Document(
@@ -154,11 +154,11 @@ def test_open_grading_without_material_says_so_and_records_nothing():
 
 
 def make_agent(tmp_path, llm):
-    def tutor(question, student):
-        return TutorAnswer("explicação", [{"reference": "Art. 5º", "subject": "d", "source": "s"}])
+    def rag(question, student):
+        return RagAnswer("explicação", [{"reference": "Art. 5º", "subject": "d", "source": "s"}])
 
-    session = TutorSession(MemoryStore(str(tmp_path / "m.db")), "aluno-demo", tutor)
-    return TutorAgent(session, FakeRetriever(docs=[ART5_XLII]), llm)
+    session = RagSession(MemoryStore(str(tmp_path / "m.db")), "aluno-demo", rag)
+    return RagAgent(session, FakeRetriever(docs=[ART5_XLII]), llm)
 
 
 def test_quiz_then_wrong_letter_records_mistake_without_errei(tmp_path):
@@ -189,7 +189,7 @@ def test_greeting_names_the_subject_when_the_reference_alone_says_nothing(tmp_pa
     store = MemoryStore(str(tmp_path / "m.db"))
     store.log_study("ana", "informatica", "parágrafo 4", "mistake")
     store.log_study("ana", "direito-constitucional", "Art. 5º", "mistake")
-    session = TutorSession(store, "ana", lambda q, s: TutorAnswer("x", []))
+    session = RagSession(store, "ana", lambda q, s: RagAnswer("x", []))
     assert session.start() == (
         "Da última vez você errou: parágrafo 4 de informatica, Art. 5º. "
         "Quer revisar antes de seguir?"
@@ -201,17 +201,17 @@ def test_greeting_names_the_subject_when_the_reference_alone_says_nothing(tmp_pa
 ROUTE_QUIZ = {"intent": "gerar_questao", "topic": "racismo", "student_answer": None}
 
 
-def capture_tutor(questions: list):
-    def tutor(question, student):
+def capture_rag(questions: list):
+    def rag(question, student):
         questions.append(question)
-        return TutorAnswer("explicação", [])
+        return RagAnswer("explicação", [])
 
-    return tutor
+    return rag
 
 
-def agent_with(tmp_path, llm, tutor):
-    session = TutorSession(MemoryStore(str(tmp_path / "m.db")), "aluno-demo", tutor)
-    return TutorAgent(session, FakeRetriever(docs=[ART5_XLII]), llm)
+def agent_with(tmp_path, llm, rag):
+    session = RagSession(MemoryStore(str(tmp_path / "m.db")), "aluno-demo", rag)
+    return RagAgent(session, FakeRetriever(docs=[ART5_XLII]), llm)
 
 
 def test_bug1_letter_with_justification_is_graded_against_the_key(tmp_path):
@@ -220,7 +220,7 @@ def test_bug1_letter_with_justification_is_graded_against_the_key(tmp_path):
         QUIZ,
         {"intent": "corrigir", "topic": "racismo", "choice": "C", "about_quiz": False},
     )
-    agent = agent_with(tmp_path, llm, capture_tutor([]))
+    agent = agent_with(tmp_path, llm, capture_rag([]))
     agent.handle("me faz uma questão sobre racismo")
     reply = agent.handle("acho que é a C, porque o racismo prescreve")
 
@@ -231,7 +231,7 @@ def test_bug1_letter_with_justification_is_graded_against_the_key(tmp_path):
 
 def test_bug2_another_quiz_uses_the_last_topic(tmp_path):
     llm = replies(ROUTE_QUIZ, QUIZ, ROUTE_QUIZ, QUIZ)
-    agent = agent_with(tmp_path, llm, capture_tutor([]))
+    agent = agent_with(tmp_path, llm, capture_rag([]))
     agent.handle("me faz uma questão sobre racismo")
     agent.handle("B")  # responde e encerra a primeira
     agent.handle("faz outra")
@@ -245,7 +245,7 @@ def test_bug3_doubt_about_pending_quiz_carries_the_question_but_not_the_key(tmp_
         QUIZ,
         {"intent": "explicar", "topic": "alternativa B", "about_quiz": True},
     )
-    agent = agent_with(tmp_path, llm, capture_tutor(asked))
+    agent = agent_with(tmp_path, llm, capture_rag(asked))
     agent.handle("me faz uma questão sobre racismo")
     agent.handle("não entendi por que a B tá errada")
 
@@ -256,7 +256,7 @@ def test_bug3_doubt_about_pending_quiz_carries_the_question_but_not_the_key(tmp_
 
 def test_letter_without_pending_quiz_gets_a_clear_message_without_llm(tmp_path):
     llm = replies()  # se chamar o LLM, quebra
-    reply = agent_with(tmp_path, llm, capture_tutor([])).handle("B")
+    reply = agent_with(tmp_path, llm, capture_rag([])).handle("B")
     assert reply.text.startswith("Não há questão pendente")
     assert llm.prompts == []
 
@@ -271,7 +271,7 @@ def test_another_quiz_tells_the_generator_which_questions_to_avoid(tmp_path):
     llm = replies(
         ROUTE_QUIZ, QUIZ, ROUTE_QUIZ, {**QUIZ, "statement": "Outra questão sobre racismo"}
     )
-    agent = agent_with(tmp_path, llm, capture_tutor([]))
+    agent = agent_with(tmp_path, llm, capture_rag([]))
     agent.handle("me faz uma questão sobre racismo")
     agent.handle("B")
     agent.handle("faz outra")
