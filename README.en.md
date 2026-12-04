@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/kainan-beep/study-rag-concursos/actions/workflows/ci.yml/badge.svg)](https://github.com/kainan-beep/study-rag-concursos/actions/workflows/ci.yml)
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
-![Tests](https://img.shields.io/badge/tests-152-brightgreen)
+![Tests](https://img.shields.io/badge/tests-156-brightgreen)
 ![Coverage](https://img.shields.io/badge/coverage-83%25-brightgreen)
 
 [Português](README.md) · **English**
@@ -18,11 +18,11 @@
 | **Quality** | correct citation in **96%** of the 30 eval questions; off-material → "I don't know" in **100%** |
 | **Cost** | **US$ 0.96** per 1,000 questions · typical answer in **0.78 s** |
 | **Privacy** | embedding runs on the machine: the material doesn't leave it during indexing |
-| **Engineering** | 152 tests with no network · CI on every commit · `pip-audit` with 0 vulnerabilities |
+| **Engineering** | 156 tests with no network · CI on every commit · Docker image tested in CI · `pip-audit` with 0 vulnerabilities |
 
 Every number is sourced: see [Where each number comes from](#where-each-number-comes-from).
 
-**Contents:** [Example](#real-example) · [API](#api) · [Architecture](#architecture) · [Results](#results) · [PoC: cost and latency](#poc-evaluation-cost-latency-and-quality) · [Hashing](#why-hash-based-incremental-indexing) · [Embeddings](#why-you-dont-swap-the-embedding-model-casually) · [Limitations](#rag-limitations-and-how-this-project-handles-them) · [How to run](#how-to-run)
+**Contents:** [Example](#real-example) · [API](#api) · [Architecture](#architecture) · [Results](#results) · [PoC: cost and latency](#poc-evaluation-cost-latency-and-quality) · [Hashing](#why-hash-based-incremental-indexing) · [Embeddings](#why-you-dont-swap-the-embedding-model-casually) · [Limitations](#rag-limitations-and-how-this-project-handles-them) · [Docker](#docker-the-same-environment-on-my-pc-in-ci-and-on-the-server) · [How to run](#how-to-run)
 
 > The RAG works in Portuguese (the study material is Brazilian law and exam content), so examples below are kept in Portuguese with translations.
 
@@ -225,7 +225,7 @@ The three data paths (indexing, asking and evaluating), each with its own diagra
 | Editing 1 section with the folder watcher on | **1 updated, 17 skipped** (measured when the material had 18 chunks, before the PDF), and the next question already uses the new text |
 | Questions outside the material | "I don't know" **without calling the LLM** |
 | Dependency vulnerabilities (`pip-audit`) | **0**, with no ignores (Chroma was replaced by sqlite-vec, see [decision 0003](docs/decisions/0003-chromadb-server-vulns.md)) |
-| Tests | **152**, run in ~4 s without any API calls, 83% coverage |
+| Tests | **156**, run in ~4 s without any API calls, 83% coverage |
 | LLM-as-a-Judge evaluation (30 questions) | correctness **4.67** · citation **4.67** · faithfulness **4.93** (1–5 scale). Qwen RAG and a gpt-oss judge, from another model family, on Groq ([decision 0004](docs/decisions/0004-groq-for-eval.md), [report](docs/assets/eval-report.md), [run history](#where-each-number-comes-from)) |
 | Correct citation, measured without an LLM | **89% → 96%** after splitting Art. 5 · off-material questions → "I don't know" in **100%** |
 | Wrong "I don't know" answers | **2** out of 27 in-material questions: retrieval brought Art. 5 passages, but not the right clause ([limitations](docs/rag-limitations.md)) |
@@ -419,7 +419,7 @@ RAG isn't magic: it trades "the model makes things up" for "the model answers wi
 | **US$ 0.96**, **0.78 s**, **3.2 s** | PoC cost of 1,000 questions, p50 and p95 | `python -m src.cli poc` → [result](eval/results/poc-2026-12-04.json) |
 | Correctness **4.53 → 4.80 → 4.73 → 4.67**; correct citation **89% → 96%**; wrong "I don't know" **3 → 1 → 2** | 30-question eval runs: before and after splitting Art. 5 (Gemini), after switching to the local embedding, and after renaming "tutor" to "RAG" in the prompt | [`eval/results/`](eval/results/) and the [report](docs/assets/eval-report.md) |
 | **75% / 79%** agreement | Judge scores vs. a human's, on 8 answers | [`eval/human_scores.jsonl`](eval/human_scores.jsonl), [details](docs/judge-agreement.md) |
-| **152 tests**, **83%** coverage | Run with a fake LLM and embedding, no network | `pytest` |
+| **156 tests**, **83%** coverage | Run with a fake LLM and embedding, no network | `pytest` |
 
 ## The journey, stage by stage
 
@@ -455,8 +455,45 @@ python -m src.cli serve            # start the API (docs at http://127.0.0.1:800
 python -m src.cli eval             # LLM-as-a-Judge on the 30 questions (public-only index)
 python -m src.cli poc              # cost, tokens and latency of 10 questions
 python -m src.cli calibrate        # measure the "I don't know" threshold for the embedding model
-pytest                             # 152 tests, no API calls
+pytest                             # 156 tests, no API calls
 ```
+
+## Docker: the same environment on my PC, in CI and on the server
+
+**The problem Docker solves:** the project runs on my Windows machine with Python 3.13, but servers are usually Linux, with another Python version and other system libraries. `sqlite-vec` and `fastembed` use native code (compiled per system), so "works on my machine" doesn't mean it works on the server.
+
+**What a container is:** a box with everything the program needs (OS, Python, libraries and code), described in one file, the [`Dockerfile`](Dockerfile). Anyone with Docker runs the same box, on any machine.
+
+```text
+  Without Docker                           With Docker
+  ──────────────                           ───────────
+  my PC: Windows, Python 3.13              my PC   ─┐
+  server: Linux, Python 3.11, other        CI      ─┼─► the SAME image: Linux,
+          library versions                 server   ┘   Python 3.12, pinned versions
+  → "works here, breaks there"             → tested once, runs the same everywhere
+```
+
+**Why it matters:**
+- **Compatibility:** the server doesn't need Python or the right libraries, only Docker. Versions are pinned in `requirements.txt` and in the base image (`python:3.12-slim-bookworm`).
+- **Proof in CI:** on every commit, GitHub builds the image on a clean Linux and checks that the dependencies load ([`ci.yml`](.github/workflows/ci.yml), `docker` job). If an update breaks on Linux, it shows up before reaching the server.
+- **Repeatable deploys:** shipping a new version means swapping the image; rolling back means using the previous one.
+
+**How the image is designed:**
+
+| Choice | Why | Proof |
+|---|---|---|
+| No `.env` and no `data/private/` in the image | An image can be shared; secrets and copyrighted material can't | [`.dockerignore`](.dockerignore) and [test](tests/test_docker.py#L13) |
+| Unprivileged user (`rag`), not root | If someone exploits the API, they don't own the container | [test](tests/test_docker.py#L19) and CI (`whoami`) |
+| Embedding model (2.2 GB) in a volume, outside the image | The image stays small and the model downloads once | `FASTEMBED_CACHE_PATH=/cache` in the [`Dockerfile`](Dockerfile) |
+| Dependencies installed before the code | Changing code doesn't reinstall everything (layer cache): faster builds | `COPY` order in the [`Dockerfile`](Dockerfile) |
+| API on `0.0.0.0` only inside the container; `-p 127.0.0.1:8000:8000` outside | The API has no login: it stays reachable only from this machine | `--host` [test](tests/test_cli.py#L96) |
+
+```powershell
+docker build -t study-rag .
+docker run --env-file .env -p 127.0.0.1:8000:8000 -v rag-model:/cache study-rag
+```
+
+On the first run, the container downloads the model into the `rag-model` volume, indexes `data/` and starts the API at `http://127.0.0.1:8000/docs`.
 
 ## Data
 In the repository, only free material: Brazilian legislation (not copyrighted, Law 9,610/98, art. 8, IV) and synthetic texts written for this project. Copyrighted material (course handouts and PDFs) stays only in `data/private/`, ignored by Git; it is indexed only with `--include-private`, and the eval, PoC and calibration use a public-only index. Details in [data/README.md](data/README.md).

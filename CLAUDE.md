@@ -34,6 +34,7 @@ Plano completo: [docs/plan.md](docs/plan.md).
 | Monitor | watchdog |
 | Framework | LangChain: só `langchain-core` + `langchain-google-genai` (o `langchain-community` está em descontinuação) |
 | API | FastAPI + Pydantic |
+| Container | Docker (`Dockerfile`, base `python:3.12-slim-bookworm`, sem root), testado no CI — decisão 0006 |
 | Qualidade | pytest, pytest-cov, ruff, pip-audit, bandit, pre-commit, GitHub Actions |
 
 ## Estrutura

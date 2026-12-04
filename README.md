@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/kainan-beep/study-rag-concursos/actions/workflows/ci.yml/badge.svg)](https://github.com/kainan-beep/study-rag-concursos/actions/workflows/ci.yml)
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
-![Testes](https://img.shields.io/badge/testes-152-brightgreen)
+![Testes](https://img.shields.io/badge/testes-156-brightgreen)
 ![Cobertura](https://img.shields.io/badge/cobertura-83%25-brightgreen)
 
 **Português** · [English](README.en.md)
@@ -18,11 +18,11 @@
 | **Qualidade** | citação certa em **96%** das 30 perguntas do eval; fora do material → "não sei" em **100%** |
 | **Custo** | **US$ 0,96** por 1.000 perguntas · resposta típica em **0,78 s** |
 | **Privacidade** | embedding roda na máquina: o material não sai dela na indexação |
-| **Engenharia** | 152 testes sem rede · CI em todo commit · `pip-audit` com 0 vulnerabilidades |
+| **Engenharia** | 156 testes sem rede · CI em todo commit · imagem Docker testada no CI · `pip-audit` com 0 vulnerabilidades |
 
 Cada número tem fonte: veja [De onde vem cada número](#de-onde-vem-cada-número).
 
-**Índice:** [Exemplo](#exemplo-real) · [API](#api) · [Arquitetura](#arquitetura) · [Resultados](#resultados) · [PoC: custo e latência](#avaliação-da-poc-custo-latência-e-qualidade) · [Hash](#por-que-indexação-incremental-com-hash) · [Embeddings](#por-que-não-se-troca-o-modelo-de-embedding-à-toa) · [Limitações](#limitações-do-rag-e-como-lidar-com-elas) · [Como rodar](#como-rodar)
+**Índice:** [Exemplo](#exemplo-real) · [API](#api) · [Arquitetura](#arquitetura) · [Resultados](#resultados) · [PoC: custo e latência](#avaliação-da-poc-custo-latência-e-qualidade) · [Hash](#por-que-indexação-incremental-com-hash) · [Embeddings](#por-que-não-se-troca-o-modelo-de-embedding-à-toa) · [Limitações](#limitações-do-rag-e-como-lidar-com-elas) · [Docker](#docker-o-mesmo-ambiente-no-pc-no-ci-e-no-servidor) · [Como rodar](#como-rodar)
 
 ## O problema
 Quem estuda para concurso acumula PDFs, leis, resumos e aulas de várias matérias, e perde tempo procurando onde está cada coisa. O material muda (leis são alteradas, resumos são reescritos). Um chatbot comum inventa a resposta e não diz de onde tirou.
@@ -221,7 +221,7 @@ Os três caminhos de dados (indexar, perguntar e avaliar), com um diagrama para 
 | Editar 1 seção com o monitor ligado | **1 atualizado, 17 ignorados** (medido quando o material tinha 18 trechos, antes do PDF), e a próxima pergunta já usa o texto novo |
 | Perguntas fora do material | "não sei" **sem chamar o LLM** |
 | Vulnerabilidades em dependências (`pip-audit`) | **0**, sem nenhum ignore (troquei o Chroma pelo sqlite-vec, ver [decisão 0003](docs/decisions/0003-chromadb-server-vulns.md)) |
-| Testes | **152**, rodam em ~4 s sem gastar API, cobertura de 83% |
+| Testes | **156**, rodam em ~4 s sem gastar API, cobertura de 83% |
 | Avaliação LLM-as-a-Judge (30 perguntas) | acerto **4,67** · citação **4,67** · fidelidade **4,93** (notas de 1 a 5). RAG Qwen e juiz gpt-oss, de outra família, na Groq ([decisão 0004](docs/decisions/0004-groq-for-eval.md), [relatório](docs/assets/eval-report.md), [histórico das rodadas](#de-onde-vem-cada-número)) |
 | Citação certa, medida sem LLM | **89% → 96%** depois de dividir o Art. 5º · fora do material → "não sei" em **100%** |
 | "Não sei" indevido | **2** de 27 perguntas do material: a busca trouxe trechos do Art. 5º, mas não o inciso certo ([limitações](docs/rag-limitations.md)) |
@@ -428,7 +428,7 @@ Todo número deste README pode ser reproduzido ou conferido:
 | **4 CVEs** do Chroma | Motivo da troca pelo sqlite-vec | [decisão 0003](docs/decisions/0003-chromadb-server-vulns.md) |
 | **1.000 requisições/dia** (Groq) | Limite lido nos cabeçalhos da API nesta conta | [decisão 0004](docs/decisions/0004-groq-for-eval.md) |
 | **75% / 79%** de concordância | Notas do juiz comparadas com as de uma pessoa em 8 respostas | [`eval/human_scores.jsonl`](eval/human_scores.jsonl) e [detalhes](docs/judge-agreement.md) |
-| **152 testes**, **83%** de cobertura | Rodam com LLM e embedding falsos, sem rede | `pytest` |
+| **156 testes**, **83%** de cobertura | Rodam com LLM e embedding falsos, sem rede | `pytest` |
 
 ## A jornada, etapa por etapa
 
@@ -469,8 +469,45 @@ python -m src.cli eval             # LLM-as-a-Judge nas 30 perguntas (índice s�
 python -m src.cli poc              # custo, tokens e latência de 10 perguntas
 python -m src.cli calibrate        # mede o limite do "não sei" do modelo de embedding
 python -m src.cli serve            # sobe a API (documentação em http://127.0.0.1:8000/docs)
-pytest                             # 152 testes, sem chamar a API
+pytest                             # 156 testes, sem chamar a API
 ```
+
+## Docker: o mesmo ambiente no PC, no CI e no servidor
+
+**O problema que o Docker resolve:** o projeto roda no meu Windows com Python 3.13, mas o servidor costuma ser Linux, com outra versão do Python e outras bibliotecas do sistema. O `sqlite-vec` e o `fastembed` usam código nativo (compilado para cada sistema), então "funciona na minha máquina" não garante que funcione no servidor.
+
+**O que é um container:** uma caixa com tudo que o programa precisa (sistema, Python, bibliotecas e código), descrita num arquivo, o [`Dockerfile`](Dockerfile). Quem tem Docker roda a mesma caixa, em qualquer máquina.
+
+```text
+  Sem Docker                               Com Docker
+  ──────────                               ──────────
+  meu PC: Windows, Python 3.13             meu PC  ─┐
+  servidor: Linux, Python 3.11, outras     CI      ─┼─► a MESMA imagem: Linux,
+            versões das bibliotecas        servidor ┘   Python 3.12, versões fixas
+  → "funciona aqui, quebra lá"             → testada uma vez, roda igual em todo lugar
+```
+
+**Por que isso importa:**
+- **Compatibilidade:** o servidor não precisa ter Python nem as bibliotecas certas, só o Docker. As versões vêm fixas no `requirements.txt` e na imagem base (`python:3.12-slim-bookworm`).
+- **Prova no CI:** a cada commit, o GitHub constrói a imagem num Linux limpo e confere que as dependências carregam ([`ci.yml`](.github/workflows/ci.yml), job `docker`). Se uma atualização quebrar no Linux, o erro aparece antes de chegar ao servidor.
+- **Implantação repetível:** subir uma versão nova é trocar a imagem; voltar atrás é usar a imagem anterior.
+
+**Como a imagem foi pensada:**
+
+| Escolha | Por quê | Prova |
+|---|---|---|
+| Sem `.env` e sem `data/private/` na imagem | Imagem pode ser compartilhada; segredo e material com direito autoral não | [`.dockerignore`](.dockerignore) e [teste](tests/test_docker.py#L13) |
+| Usuário sem privilégio (`rag`), não root | Se alguém explorar a API, não manda no container | [teste](tests/test_docker.py#L19) e CI (`whoami`) |
+| Modelo de embedding (2,2 GB) num volume, fora da imagem | A imagem fica pequena e o modelo baixa uma vez só | `FASTEMBED_CACHE_PATH=/cache` no [`Dockerfile`](Dockerfile) |
+| Dependências instaladas antes do código | Mudar o código não reinstala tudo (cache de camadas): build mais rápido | ordem dos `COPY` no [`Dockerfile`](Dockerfile) |
+| API em `0.0.0.0` só dentro do container; `-p 127.0.0.1:8000:8000` fora | A API não tem login: continua acessível só desta máquina | [teste](tests/test_cli.py#L96) do `--host` |
+
+```powershell
+docker build -t study-rag .
+docker run --env-file .env -p 127.0.0.1:8000:8000 -v rag-model:/cache study-rag
+```
+
+Na primeira vez, o container baixa o modelo para o volume `rag-model`, indexa `data/` e sobe a API em `http://127.0.0.1:8000/docs`.
 
 ## Dados
 No repositório, só material livre: legislação (sem direito autoral, Lei 9.610/98, art. 8º, IV) e textos sintéticos escritos para o projeto. Material com direito autoral (apostilas, PDFs de curso) fica só em `data/private/`, ignorado pelo Git; ele só é indexado com `--include-private`, e o eval, a PoC e a calibração usam um índice só público. Detalhes em [data/README.md](data/README.md).

@@ -287,3 +287,14 @@ na máquina (`multilingual-e5-large`, [decisão 0005](decisions/0005-local-embed
   "não sei" fora do material **100%**, "não sei" indevido continua **2**, roteador **20/20**.
   A queda está toda em Direito Constitucional (perguntas do Art. 5º) e em uma nota de citação
   de raciocínio lógico. Fonte: `eval/results/eval-2026-12-04-1547.json`.
+
+## Docker (2026-12-04)
+
+- **Por quê:** compatibilidade com o servidor. `sqlite-vec` e `fastembed` têm código nativo; o
+  projeto roda no Windows, o servidor costuma ser Linux. A imagem fixa sistema, Python 3.12 e
+  versões das bibliotecas.
+- **Feito:** `Dockerfile` (base fixa, usuário sem root, modelo num volume), `.dockerignore`
+  (sem `.env`, `data/private/` e bancos), `serve --host` e um job `docker` no CI.
+- **Problema:** esta máquina não tem Docker. A prova de que a imagem funciona fica no CI, num
+  Linux limpo, a cada commit. Decisão: [0006](decisions/0006-docker.md).
+- **Testes:** 152 → 156.
