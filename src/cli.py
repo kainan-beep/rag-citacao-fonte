@@ -168,7 +168,7 @@ def run_chat(embedder, store: VectorStore, user_id: str) -> None:
     print(f"RAG ({model}) · aluno: {user_id}. {CHAT_HELP}")
     hello = session.start()
     if hello:
-        print(f"\nTutor: {hello}")
+        print(f"\nRAG: {hello}")
     while True:
         try:
             line = input("\nVocê: ").strip()
