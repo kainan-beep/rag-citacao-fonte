@@ -8,11 +8,11 @@
     "questions_in_material": 27,
     "hit_at_3": 0.963,
     "false_not_found": 0,
-    "off_topic_questions": 13,
-    "off_topic_rejected": 1.0,
+    "off_topic_questions": 43,
+    "off_topic_rejected": 0.953,
     "private_in_top_3": 0.0,
-    "p50_search_ms": 3.0,
-    "p95_search_ms": 3.8
+    "p50_search_ms": 2.9,
+    "p95_search_ms": 3.4
   },
   "full": {
     "limit": 0.184,
@@ -21,10 +21,10 @@
     "questions_in_material": 27,
     "hit_at_3": 0.963,
     "false_not_found": 0,
-    "off_topic_questions": 13,
-    "off_topic_rejected": 0.692,
+    "off_topic_questions": 43,
+    "off_topic_rejected": 0.814,
     "private_in_top_3": 0.593,
-    "p50_search_ms": 12.8,
+    "p50_search_ms": 12.7,
     "p95_search_ms": 13.7
   },
   "full_recalibrated": {
@@ -34,10 +34,10 @@
     "questions_in_material": 27,
     "hit_at_3": 0.889,
     "false_not_found": 2,
-    "off_topic_questions": 13,
-    "off_topic_rejected": 1.0,
+    "off_topic_questions": 43,
+    "off_topic_rejected": 0.953,
     "private_in_top_3": 0.593,
-    "p50_search_ms": 12.6,
-    "p95_search_ms": 13.4
+    "p50_search_ms": 12.8,
+    "p95_search_ms": 14.7
   }
 }

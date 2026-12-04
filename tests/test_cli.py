@@ -12,6 +12,7 @@ import pytest
 from langchain_core.runnables import RunnableLambda
 
 from src import cli
+from src.retrieval.store import VectorStore
 from tests.fakes import TOY_MAX_DISTANCE, FakeLLM
 
 ROOT = Path(__file__).parent.parent
@@ -121,3 +122,23 @@ def test_scale_reports_recalibrated_limit_next_to_public_one(workdir, monkeypatc
     run(monkeypatch, "scale")
     result = json.loads(next(Path("document/results").glob("scale-*.json")).read_text("utf-8"))
     assert (result["full"]["limit"], result["full_recalibrated"]["limit"]) == (0.5, 0.3)
+
+
+def test_eval_ignores_local_limit_even_after_dotenv_reload(workdir, monkeypatch):
+    from dotenv import load_dotenv
+
+    from src.embeddings import max_distance_for
+
+    Path(".env").write_text("RAG_DISTANCE_LIMIT=0.01\n", encoding="utf-8")
+    monkeypatch.setattr("src.cli.public_index", lambda embedder: VectorStore(":memory:"))
+    monkeypatch.setattr("src.embeddings.DISTANCE_LIMITS", {"fake-bow-v1": 0.5})
+    seen = []
+
+    def fake_calibrate(embedder, store):
+        load_dotenv()  # como faz o rag_chat() no eval
+        seen.append(max_distance_for(embedder.embed_model))
+
+    monkeypatch.setattr("src.cli.run_calibrate_command", fake_calibrate)
+    monkeypatch.setenv("RAG_DISTANCE_LIMIT", "0.01")
+    run(monkeypatch, "calibrate")
+    assert seen == [0.5]  # o valor do .env não volta

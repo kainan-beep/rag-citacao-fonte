@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-04",
+  "reranker": "BAAI/bge-reranker-v2-m3-int8",
+  "index": "local completo (3.167 pedaços)",
+  "candidates_per_question": 10,
+  "questions_in_material": 27,
+  "off_topic_questions": 43,
+  "hit_at_3_before": 26,
+  "hit_at_3_after": 26,
+  "lowest_scores_in_material": [
+    -5.04,
+    -2.17,
+    -0.38,
+    1.35,
+    2.45
+  ],
+  "highest_scores_off_topic": [
+    -3.81,
+    -3.66,
+    -3.49,
+    -2.69,
+    2.64
+  ],
+  "separates": false,
+  "seconds_per_question_cpu": 9.7,
+  "decision": "não adotado; limite de distância 0,170 mantido"
+}

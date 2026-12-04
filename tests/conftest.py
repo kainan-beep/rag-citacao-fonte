@@ -7,6 +7,15 @@ import pytest
 
 
 @pytest.fixture(autouse=True)
+def ignore_local_distance_limit(monkeypatch):
+    """O .env local pode ter RAG_DISTANCE_LIMIT (índice com PDFs privados): testes não o usam.
+
+    Vazio em vez de apagado, porque o load_dotenv() não sobrescreve variável já definida.
+    """
+    monkeypatch.setenv("RAG_DISTANCE_LIMIT", "")
+
+
+@pytest.fixture(autouse=True)
 def close_sqlite_connections(monkeypatch):
     """Fecha, no fim de cada teste, toda conexão SQLite aberta durante ele.
 

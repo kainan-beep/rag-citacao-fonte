@@ -132,7 +132,7 @@ Todo número deste README pode ser reproduzido ou conferido:
 | **4 CVEs** do Chroma | Motivo da troca pelo sqlite-vec | [decisão 0003](decisions/0003-chromadb-server-vulns.md) |
 | **1.000 requisições/dia** (Groq) | Limite lido nos cabeçalhos da API nesta conta | [decisão 0004](decisions/0004-groq-for-eval.md) |
 | **75% / 79%** de concordância | Notas do juiz comparadas com as de uma pessoa em 8 respostas | [`config/eval/human_scores.jsonl`](../config/eval/human_scores.jsonl) e [detalhes](other/judge-agreement.md) |
-| **176 testes**, **84%** de cobertura | Rodam com LLM e embedding falsos, sem rede | `pytest` |
+| **177 testes**, **84%** de cobertura | Rodam com LLM e embedding falsos, sem rede | `pytest` |
 
 ## A jornada, etapa por etapa
 
@@ -222,7 +222,7 @@ Além das escolhas em [Por que essas escolhas](../README.md#por-que-essas-escolh
 | Usuário sem privilégio (`rag`), não root | Se alguém explorar a API, não manda no container | [teste](../tests/test_docker.py#L19) e CI (`whoami`) |
 | Modelo de embedding (2,2 GB) num volume, fora da imagem | A imagem fica pequena e o modelo baixa uma vez só | `FASTEMBED_CACHE_PATH=/cache` no [`Dockerfile`](../Dockerfile) |
 | Dependências instaladas antes do código | Mudar o código não reinstala tudo (cache de camadas): build mais rápido | ordem dos `COPY` no [`Dockerfile`](../Dockerfile) |
-| API em `0.0.0.0` só dentro do container; `-p 127.0.0.1:8000:8000` fora | A API não tem login: continua acessível só desta máquina | [teste](../tests/test_cli.py#L98) do `--host` |
+| API em `0.0.0.0` só dentro do container; `-p 127.0.0.1:8000:8000` fora | A API não tem login: continua acessível só desta máquina | [teste](../tests/test_cli.py#L99) do `--host` |
 
 ```powershell
 docker build -t rag-api .

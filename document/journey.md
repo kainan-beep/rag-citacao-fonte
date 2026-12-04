@@ -342,3 +342,9 @@ na máquina (`multilingual-e5-large`, [decisão 0005](decisions/0005-local-embed
 - **Recalibração:** no índice grande nenhum limite separa os grupos (material até 0,182, fora a
   partir de 0,171). Escolhi 0,170 via `RAG_DISTANCE_LIMIT`: fora do tema barrado 69% → 100%,
   ao custo de 2 "não sei" indevidos (hit@3 96,3% → 88,9%). O índice público segue com 0,184.
+- **Mais perguntas fora do tema (10 → 40):** com 43, o 0,170 barra 95,3% (2 passam) e até o índice
+  público com 0,184 deixa 2 passarem. A amostra de 13 era otimista.
+- **Reranker testado e descartado:** `bge-reranker-v2-m3-int8` (fastembed, local) sobre os 10
+  melhores trechos. hit@3 igual (26/27), notas sem separar os grupos e ~9,7 s a mais por pergunta
+  na CPU. Mais custo sem ganho; o limite de distância fica.
+

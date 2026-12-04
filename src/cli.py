@@ -89,7 +89,9 @@ def run_command(args, embedder, store: VectorStore, registry_path: str) -> None:
 
     if args.command in ("eval", "poc", "calibrate"):
         # números publicados: sempre sobre o índice só com material público
-        os.environ.pop("RAG_DISTANCE_LIMIT", None)  # e com o limite calibrado para ele
+        # e com o limite calibrado para ele: vazio (não pop), senão um load_dotenv() posterior
+        # recolocaria o valor do .env
+        os.environ["RAG_DISTANCE_LIMIT"] = ""
         with closing(public_index(embedder)) as public:
             if args.command == "eval":
                 run_eval_command(embedder, public, args.limit, args.pause)
@@ -378,7 +380,8 @@ def run_scale_command(embedder, public: VectorStore, full: VectorStore) -> None:
     off_topic = load_questions(EVAL_DIR / "off_topic.jsonl")
     # limite do índice completo (pode vir de RAG_DISTANCE_LIMIT) e o calibrado no público
     full_limit = embeddings.max_distance_for(embedder.embed_model)
-    override = os.environ.pop("RAG_DISTANCE_LIMIT", None)
+    override = os.environ.get("RAG_DISTANCE_LIMIT", "")
+    os.environ["RAG_DISTANCE_LIMIT"] = ""
     try:
         public_limit = embeddings.max_distance_for(embedder.embed_model)
     finally:

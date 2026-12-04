@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/kainan-beep/rag-citacao-fonte/actions/workflows/ci.yml/badge.svg)](https://github.com/kainan-beep/rag-citacao-fonte/actions/workflows/ci.yml)
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
-![Testes](https://img.shields.io/badge/testes-176-brightgreen)
+![Testes](https://img.shields.io/badge/testes-177-brightgreen)
 ![Cobertura](https://img.shields.io/badge/cobertura-84%25-brightgreen)
 
 **Português** · [English](README.en.md)
@@ -18,7 +18,7 @@
 | **Qualidade** | citação certa em **96%** das 30 perguntas do eval; pergunta fora do material → avisa que não encontrou, sem inventar, em **100%** |
 | **Custo** | **US$ 0,96** por 1.000 perguntas · resposta típica em **0,78 s** |
 | **Privacidade** | embedding roda na máquina: o material não sai dela na indexação |
-| **Engenharia** | 176 testes sem rede · CI em todo commit · imagem Docker testada no CI · `pip-audit` com 0 vulnerabilidades |
+| **Engenharia** | 177 testes sem rede · CI em todo commit · imagem Docker testada no CI · `pip-audit` com 0 vulnerabilidades |
 
 Cada número tem fonte: veja [De onde vem cada número](document/detalhes.md#de-onde-vem-cada-número).
 
@@ -236,7 +236,7 @@ Os três caminhos de dados (indexar, perguntar e avaliar), com um diagrama para 
 | Editar 1 seção com o monitor ligado | **1 atualizado, 17 ignorados** (medido quando o material tinha 18 trechos, antes do PDF), e a próxima pergunta já usa o texto novo |
 | Perguntas fora do material | "não sei" **sem chamar o LLM** |
 | Vulnerabilidades em dependências (`pip-audit`) | **0**, sem nenhum ignore (troquei o Chroma pelo sqlite-vec, ver [decisão 0003](document/decisions/0003-chromadb-server-vulns.md)) |
-| Testes | **176**, rodam em ~4 s sem gastar API, cobertura de 84% |
+| Testes | **177**, rodam em ~4 s sem gastar API, cobertura de 84% |
 | Avaliação LLM-as-a-Judge (30 perguntas) | acerto **4,67** · citação **4,67** · fidelidade **5,0** (notas de 1 a 5). RAG Qwen e juiz gpt-oss, de outra família, na Groq ([decisão 0004](document/decisions/0004-groq-for-eval.md), [relatório](assets/eval-report.md), [histórico das rodadas](document/detalhes.md#de-onde-vem-cada-número)) |
 | Citação certa, medida sem LLM | **89% → 96%** depois de dividir o Art. 5º · pergunta fora do material → avisa que não encontrou, sem inventar, em **100%** |
 | "Não sei" indevido | **2** de 27 perguntas do material: a busca trouxe trechos do Art. 5º, mas não o inciso certo ([limitações](document/rag-limitations.md)) |
@@ -246,16 +246,18 @@ Os três caminhos de dados (indexar, perguntar e avaliar), com um diagrama para 
 ### E com 3.167 pedaços?
 Os números acima usam só o material público (28 pedaços). Para ver se a busca aguenta um acervo maior, indexei **localmente** também os PDFs da minha faculdade, que uso para estudo pessoal. Eles têm direito autoral, por isso **não sobem ao GitHub** e **não vão para nenhum LLM**: a medição só faz busca na minha máquina (`python -m src.cli scale`). O resultado guarda só números agregados, sem trecho nem nome de arquivo ([resultado](document/results/scale-2026-12-04.json)).
 
-As mesmas 27 perguntas do material e 13 fora do tema, nos dois índices:
+As mesmas 27 perguntas do material e 43 fora do tema (inclusive "quase do tema", como direito fora dos artigos indexados), nos dois índices:
 
 | | 28 pedaços (público) | 3.167 pedaços, limite 0,184 | 3.167 pedaços, limite 0,170 |
 |---|---|---|---|
 | Trecho certo entre os 3 primeiros (hit@3) | **96,3%** | **96,3%** | 88,9% |
 | "Não sei" indevido | 0 de 27 | 0 de 27 | 2 de 27 |
-| Fora do tema barrado pelo "não sei" | **100%** | 69% (4 de 13 passaram) | **100%** |
-| Tempo da busca (p50) | 3,0 ms | 12,8 ms | 12,6 ms |
+| Fora do tema barrado pelo "não sei" | **95,3%** (2 de 43 passaram) | 81,4% (8 passaram) | **95,3%** (2 passaram) |
+| Tempo da busca (p50) | 2,9 ms | 12,7 ms | 12,8 ms |
 
-A busca não se perdeu no meio de 100 vezes mais pedaços. O que piorou foi o limite do "não sei" (0,184), calibrado com 28 pedaços: com mais assunto no índice, perguntas como "Excel" ou "fotossíntese" passaram a cair perto de algum trecho (0,171 a 0,177), mais perto do que a pior pergunta do material (0,182). Nenhum limite separa os dois grupos. Recalibrei para **0,170**, que barra todas as perguntas fora do tema e custa 2 "não sei" indevidos: avisar que não encontrou é melhor do que responder fora do material. Lição: **o limite depende do acervo, não só do modelo**. O índice público segue com 0,184. O índice grande usa `RAG_DISTANCE_LIMIT=0.170` (ignorado no eval). Próximo passo para recuperar os 2: reranking.
+A busca não se perdeu no meio de 100 vezes mais pedaços. O que piorou foi o limite do "não sei", calibrado com 28 pedaços: com mais assunto no índice, mais perguntas de fora caem perto de algum trecho. Nenhum limite separa os dois grupos. Recalibrei para **0,170**: volta a barrar 95% das perguntas de fora, ao custo de 2 "não sei" indevidos (avisar que não encontrou é melhor do que responder fora do material). Lição: **o limite depende do acervo, não só do modelo**. O índice público segue com 0,184. O índice grande usa `RAG_DISTANCE_LIMIT=0.170` (ignorado no eval).
+
+**Testei um reranker e ele não entrou.** Um segundo modelo (`bge-reranker-v2-m3`, local) relia os 10 melhores trechos e dava uma nota de relevância. O hit@3 ficou igual (26 de 27), as notas também não separaram os dois grupos (uma pergunta de fora teve nota maior que 3 do material) e cada pergunta ficou **~9,7 s** mais lenta na CPU ([resultado](document/results/rerank-2026-12-04.json), [script](scripts/rerank_experiment.py)). Mais custo sem ganho: fica o limite de distância.
 
 ## Avaliação da PoC: custo, latência e qualidade
 
@@ -315,8 +317,8 @@ RAG não é mágica: troca "o modelo inventa" por "o modelo responde com o que a
 
 | Limitação | O que o projeto já faz (✓) | Próximo passo (→) |
 |---|---|---|
-| A busca pode trazer o trecho errado | chunk por estrutura, filtro por matéria, eval mede a citação | busca híbrida (palavra-chave + vetor) e reranking |
-| Limite do "não sei" depende do modelo e do acervo | limite calibrado por modelo; sem calibração, erro na hora; `RAG_DISTANCE_LIMIT` para índice maior ([escala](#e-com-3167-pedaços)) | com 3.167 pedaços nenhum limite separa os grupos: reranking |
+| A busca pode trazer o trecho errado | chunk por estrutura, filtro por matéria, eval mede a citação | busca híbrida (palavra-chave + vetor); reranker testado sem ganho ([escala](#e-com-3167-pedaços)) |
+| Limite do "não sei" depende do modelo e do acervo | limite calibrado por modelo; sem calibração, erro na hora; `RAG_DISTANCE_LIMIT` para índice maior ([escala](#e-com-3167-pedaços)) | nenhum limite separa os grupos com 3.167 pedaços; reranker testado e descartado (lento, não separou): mais perguntas de calibração do acervo |
 | Só 3 trechos podem não bastar para perguntas amplas | k configurável; o juiz aponta respostas incompletas | k dinâmico conforme o tipo de pergunta |
 | Pedaços desiguais (Art. 5º: 13.464 caracteres) | artigo longo dividido por incisos, com o caput | medir tokens por pedaço; 2 perguntas do Art. 5º ainda falham |
 | O LLM ainda pode inventar | "só com os trechos", "não sei" sem LLM, juiz mede fidelidade | mais notas humanas para calibrar o juiz |
@@ -344,7 +346,7 @@ python -m src.cli eval             # LLM-as-a-Judge nas 30 perguntas (índice s�
 python -m src.cli poc              # custo, tokens e latência de 10 perguntas
 python -m src.cli calibrate        # mede o limite do "não sei" do modelo de embedding
 python -m src.cli serve            # sobe a API (documentação em http://127.0.0.1:8000/docs)
-pytest                             # 176 testes, sem chamar a API
+pytest                             # 177 testes, sem chamar a API
 ```
 
 ## Para aprofundar
