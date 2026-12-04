@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/kainan-beep/study-tutor-rag/actions/workflows/ci.yml/badge.svg)](https://github.com/kainan-beep/study-tutor-rag/actions/workflows/ci.yml)
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
-![Testes](https://img.shields.io/badge/testes-151-brightgreen)
+![Testes](https://img.shields.io/badge/testes-152-brightgreen)
 ![Cobertura](https://img.shields.io/badge/cobertura-83%25-brightgreen)
 
 **Português** · [English](README.en.md)
@@ -18,7 +18,7 @@
 | **Qualidade** | citação certa em **96%** das 30 perguntas do eval; fora do material → "não sei" em **100%** |
 | **Custo** | **US$ 0,96** por 1.000 perguntas · resposta típica em **0,78 s** |
 | **Privacidade** | embedding roda na máquina: o material não sai dela na indexação |
-| **Engenharia** | 151 testes sem rede · CI em todo commit · `pip-audit` com 0 vulnerabilidades |
+| **Engenharia** | 152 testes sem rede · CI em todo commit · `pip-audit` com 0 vulnerabilidades |
 
 Cada número tem fonte: veja [De onde vem cada número](#de-onde-vem-cada-número).
 
@@ -221,11 +221,11 @@ Os três caminhos de dados (indexar, perguntar e avaliar), com um diagrama para 
 | Editar 1 seção com o monitor ligado | **1 atualizado, 17 ignorados** (medido quando o material tinha 18 trechos, antes do PDF), e a próxima pergunta já usa o texto novo |
 | Perguntas fora do material | "não sei" **sem chamar o LLM** |
 | Vulnerabilidades em dependências (`pip-audit`) | **0**, sem nenhum ignore (troquei o Chroma pelo sqlite-vec, ver [decisão 0003](docs/decisions/0003-chromadb-server-vulns.md)) |
-| Testes | **151**, rodam em ~4 s sem gastar API, cobertura de 83% |
+| Testes | **152**, rodam em ~4 s sem gastar API, cobertura de 83% |
 | Avaliação LLM-as-a-Judge (30 perguntas) | acerto **4,67** · citação **4,67** · fidelidade **4,93** (notas de 1 a 5). RAG Qwen e juiz gpt-oss, de outra família, na Groq ([decisão 0004](docs/decisions/0004-groq-for-eval.md), [relatório](docs/assets/eval-report.md), [histórico das rodadas](#de-onde-vem-cada-número)) |
 | Citação certa, medida sem LLM | **89% → 96%** depois de dividir o Art. 5º · fora do material → "não sei" em **100%** |
 | "Não sei" indevido | **2** de 27 perguntas do material: a busca trouxe trechos do Art. 5º, mas não o inciso certo ([limitações](docs/rag-limitations.md)) |
-| Roteador (qual agente atende) | **20 de 20** frases para o agente certo, incluindo 10 difíceis (gíria, injeção, "faz outra", resposta com justificativa) que dependem do contexto da conversa ([casos](eval/router_cases.jsonl)) |
+| Roteador (qual agente atende) | **20 de 20** frases para o agente certo, incluindo 10 difíceis (gíria, injeção, "faz outra", resposta com justificativa) que dependem do contexto da conversa ([casos](eval/router_cases.jsonl), [resultado](eval/results/router-2026-12-04.json)) |
 | Concordância juiz × pessoa | **75%** das notas iguais e **79%** com até 1 ponto de diferença, **em 8 respostas** avaliadas à mão ([detalhes](docs/judge-agreement.md)) |
 
 ## Avaliação da PoC: custo, latência e qualidade
@@ -428,7 +428,7 @@ Todo número deste README pode ser reproduzido ou conferido:
 | **4 CVEs** do Chroma | Motivo da troca pelo sqlite-vec | [decisão 0003](docs/decisions/0003-chromadb-server-vulns.md) |
 | **1.000 requisições/dia** (Groq) | Limite lido nos cabeçalhos da API nesta conta | [decisão 0004](docs/decisions/0004-groq-for-eval.md) |
 | **75% / 79%** de concordância | Notas do juiz comparadas com as de uma pessoa em 8 respostas | [`eval/human_scores.jsonl`](eval/human_scores.jsonl) e [detalhes](docs/judge-agreement.md) |
-| **151 testes**, **83%** de cobertura | Rodam com LLM e embedding falsos, sem rede | `pytest` |
+| **152 testes**, **83%** de cobertura | Rodam com LLM e embedding falsos, sem rede | `pytest` |
 
 ## A jornada, etapa por etapa
 
@@ -469,11 +469,11 @@ python -m src.cli eval             # LLM-as-a-Judge nas 30 perguntas (índice s�
 python -m src.cli poc              # custo, tokens e latência de 10 perguntas
 python -m src.cli calibrate        # mede o limite do "não sei" do modelo de embedding
 python -m src.cli serve            # sobe a API (documentação em http://127.0.0.1:8000/docs)
-pytest                             # 151 testes, sem chamar a API
+pytest                             # 152 testes, sem chamar a API
 ```
 
 ## Dados
-Só material livre: legislação (sem direito autoral, Lei 9.610/98, art. 8º, IV) e textos sintéticos escritos para o projeto. Detalhes em [data/README.md](data/README.md).
+No repositório, só material livre: legislação (sem direito autoral, Lei 9.610/98, art. 8º, IV) e textos sintéticos escritos para o projeto. Material com direito autoral (apostilas, PDFs de curso) fica só em `data/private/`, ignorado pelo Git; ele só é indexado com `--include-private`, e o eval, a PoC e a calibração usam um índice só público. Detalhes em [data/README.md](data/README.md).
 
 ## Transparência
 Desenvolvido com auxílio de LLM, com outputs testados.

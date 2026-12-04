@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/kainan-beep/study-tutor-rag/actions/workflows/ci.yml/badge.svg)](https://github.com/kainan-beep/study-tutor-rag/actions/workflows/ci.yml)
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
-![Tests](https://img.shields.io/badge/tests-151-brightgreen)
+![Tests](https://img.shields.io/badge/tests-152-brightgreen)
 ![Coverage](https://img.shields.io/badge/coverage-83%25-brightgreen)
 
 [Português](README.md) · **English**
@@ -18,7 +18,7 @@
 | **Quality** | correct citation in **96%** of the 30 eval questions; off-material → "I don't know" in **100%** |
 | **Cost** | **US$ 0.96** per 1,000 questions · typical answer in **0.78 s** |
 | **Privacy** | embedding runs on the machine: the material doesn't leave it during indexing |
-| **Engineering** | 151 tests with no network · CI on every commit · `pip-audit` with 0 vulnerabilities |
+| **Engineering** | 152 tests with no network · CI on every commit · `pip-audit` with 0 vulnerabilities |
 
 Every number is sourced: see [Where each number comes from](#where-each-number-comes-from).
 
@@ -225,11 +225,11 @@ The three data paths (indexing, asking and evaluating), each with its own diagra
 | Editing 1 section with the folder watcher on | **1 updated, 17 skipped** (measured when the material had 18 chunks, before the PDF), and the next question already uses the new text |
 | Questions outside the material | "I don't know" **without calling the LLM** |
 | Dependency vulnerabilities (`pip-audit`) | **0**, with no ignores (Chroma was replaced by sqlite-vec, see [decision 0003](docs/decisions/0003-chromadb-server-vulns.md)) |
-| Tests | **151**, run in ~4 s without any API calls, 83% coverage |
+| Tests | **152**, run in ~4 s without any API calls, 83% coverage |
 | LLM-as-a-Judge evaluation (30 questions) | correctness **4.67** · citation **4.67** · faithfulness **4.93** (1–5 scale). Qwen RAG and a gpt-oss judge, from another model family, on Groq ([decision 0004](docs/decisions/0004-groq-for-eval.md), [report](docs/assets/eval-report.md), [run history](#where-each-number-comes-from)) |
 | Correct citation, measured without an LLM | **89% → 96%** after splitting Art. 5 · off-material questions → "I don't know" in **100%** |
 | Wrong "I don't know" answers | **2** out of 27 in-material questions: retrieval brought Art. 5 passages, but not the right clause ([limitations](docs/rag-limitations.md)) |
-| Router (which agent handles it) | **20 out of 20** messages to the right agent, including 10 hard ones (slang, injection, "make another", answers with justification) that depend on conversation context ([cases](eval/router_cases.jsonl)) |
+| Router (which agent handles it) | **20 out of 20** messages to the right agent, including 10 hard ones (slang, injection, "make another", answers with justification) that depend on conversation context ([cases](eval/router_cases.jsonl), [result](eval/results/router-2026-12-04.json)) |
 | Judge × human agreement | **75%** identical scores and **79%** within 1 point, **on 8 answers** checked by hand ([details](docs/judge-agreement.md)) |
 
 ## PoC evaluation: cost, latency and quality
@@ -419,7 +419,7 @@ RAG isn't magic: it trades "the model makes things up" for "the model answers wi
 | **US$ 0.96**, **0.78 s**, **3.2 s** | PoC cost of 1,000 questions, p50 and p95 | `python -m src.cli poc` → [result](eval/results/poc-2026-12-04.json) |
 | Correctness **4.53 → 4.80 → 4.73 → 4.67**; correct citation **89% → 96%**; wrong "I don't know" **3 → 1 → 2** | 30-question eval runs: before and after splitting Art. 5 (Gemini), after switching to the local embedding, and after renaming "tutor" to "RAG" in the prompt | [`eval/results/`](eval/results/) and the [report](docs/assets/eval-report.md) |
 | **75% / 79%** agreement | Judge scores vs. a human's, on 8 answers | [`eval/human_scores.jsonl`](eval/human_scores.jsonl), [details](docs/judge-agreement.md) |
-| **151 tests**, **83%** coverage | Run with a fake LLM and embedding, no network | `pytest` |
+| **152 tests**, **83%** coverage | Run with a fake LLM and embedding, no network | `pytest` |
 
 ## The journey, stage by stage
 
@@ -455,11 +455,11 @@ python -m src.cli serve            # start the API (docs at http://127.0.0.1:800
 python -m src.cli eval             # LLM-as-a-Judge on the 30 questions (public-only index)
 python -m src.cli poc              # cost, tokens and latency of 10 questions
 python -m src.cli calibrate        # measure the "I don't know" threshold for the embedding model
-pytest                             # 151 tests, no API calls
+pytest                             # 152 tests, no API calls
 ```
 
 ## Data
-Only free material: Brazilian legislation (not copyrighted, Law 9,610/98, art. 8, IV) and synthetic texts written for this project. Details in [data/README.md](data/README.md).
+In the repository, only free material: Brazilian legislation (not copyrighted, Law 9,610/98, art. 8, IV) and synthetic texts written for this project. Copyrighted material (course handouts and PDFs) stays only in `data/private/`, ignored by Git; it is indexed only with `--include-private`, and the eval, PoC and calibration use a public-only index. Details in [data/README.md](data/README.md).
 
 ## Transparency
 Built with the help of an LLM, with outputs tested.

@@ -111,3 +111,5 @@ Cada etapa termina com: código funcionando + testes + `scripts/check.ps1` verde
 | 2026-12-03 | 5 | Memória por aluno (SQLite + interface do LangChain), saudação com erros em aberto, bloco <aluno> no prompt | Follow-up resolvido: pergunta reescrita com o histórico antes da busca (trecho certo do 3º ao 1º lugar) |
 | 2026-12-04 | 6 | Roteador (10/10) + explicador, gerador de questões e corretor; memória registra erros sozinha | Roteamento para perguntas "de contagem" (SQL) ainda não existe |
 | 2026-12-04 | 7 | API FastAPI (/ask, /quiz, /grade, /health), README final em PT e EN | Revisar o roteador com calma |
+| 2026-12-04 | 6 | Revisão do roteador com 10 frases difíceis: 4 bugs de contexto corrigidos, 20/20 ([resultado](../eval/results/router-2026-12-04.json)) | |
+| 2026-12-04 | 8 | Embedding local (fastembed + multilingual-e5-large), limite do "não sei" por modelo (`calibrate`), PoC de custo e latência (US$ 0,96 por 1.000 perguntas), "tutor" renomeado para "RAG" | Margem estreita do limite (0,005); busca híbrida |
