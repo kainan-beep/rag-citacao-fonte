@@ -1,0 +1,219 @@
+# Study Tutor with RAG
+
+> An AI tutor for people preparing for Brazilian public-service exams: it answers from your own study material, in any subject, always citing the source, and updates itself when the material changes.
+
+[Português](README.md) · **English**
+
+✅ All 7 stages of the [plan](docs/plan.md) are done: RAG with citations, incremental indexing, LangChain, LLM-as-a-Judge evaluation, memory, agents and an API. The step-by-step story, including what went wrong, is in the [journey](docs/journey.md) (in Portuguese).
+
+> The tutor works in Portuguese (the study material is Brazilian law and exam content), so examples below are kept in Portuguese with translations.
+
+## The problem
+Exam candidates pile up PDFs, laws, notes and lectures across many subjects and waste time finding where each thing is. The material changes (laws get amended, notes get rewritten). A regular chatbot makes up answers and doesn't say where they came from.
+
+## The solution
+- **RAG with mandatory citations:** the prompt requires the answer to cite its source (article, section, paragraph or page), and every answer ships with the list of chunks used. If no chunk is similar to the question, it says "I don't know" without even calling the LLM ([test](tests/test_rag.py#L44)).
+- **Hash-based incremental indexing:** only what changed is reprocessed. Edited one section? 1 embedding, not 28 (the whole material).
+- **Specialist agents:** a router sends each message to the **explainer**, the **quiz generator** (multiple choice A–E with answer key and source) or the **grader**, which records your mistakes in memory on its own.
+- **Per-student memory:** in a new session, the tutor remembers what you got wrong ("Last time you got Art. 5 wrong. Want to review?") and understands follow-up questions ("and what's the penalty?" after talking about racism) ([test 1](tests/test_memory.py#L52), [test 2](tests/test_rewrite.py#L58)).
+- **LLM-as-a-Judge evaluation:** 30 questions with answer keys, scores per subject and an objective metric that doesn't depend on an LLM.
+
+## Real example
+
+```text
+$ python -m src.cli ask "Como a Constituição protege os dados pessoais e qual princípio
+  de segurança garante que só quem tem autorização acesse a informação?"
+  (How does the Constitution protect personal data, and which security principle ensures
+   only authorized people access information?)
+
+A Constituição protege os dados pessoais ao assegurar, nos termos da lei, o direito à
+proteção dos dados pessoais, inclusive nos meios digitais
+[Art. 5º — direito-constitucional/cf88-arts-1-6.txt].
+
+O princípio de segurança que garante que só quem tem autorização acessa a informação é
+a confidencialidade [parágrafo 2 — informatica/aula-seguranca-informacao.txt].
+
+Citações:
+  - [informatica] parágrafo 2 — informatica/aula-seguranca-informacao.txt
+  - [direito-constitucional] Art. 5º — direito-constitucional/cf88-arts-1-6.txt
+```
+
+One question, **two sources of different kinds** (a law and a lecture transcript), each claim with its own citation.
+
+## API
+
+`python -m src.cli serve` starts the API at `http://127.0.0.1:8000`. Interactive docs, generated from the Pydantic contracts, live at **`/docs`**.
+
+| Endpoint | Input | Output |
+|---|---|---|
+| `POST /ask` | `question` (3 to 500 chars), optional `subject` and `user_id` | answer, citations, agent and how the question was understood |
+| `POST /quiz` | `topic`, optional `user_id` | a multiple-choice question **without the answer key**, plus a `quiz_id` |
+| `POST /grade` | `quiz_id` + `choice`, **or** `answer` (a free-form claim) | verdict, explanation with source and the correct option |
+| `GET /health` | — | status, indexed chunks and tutor model |
+
+```python
+import httpx
+
+quiz = httpx.post(
+    "http://127.0.0.1:8000/quiz", json={"topic": "crase", "user_id": "aluno-demo"}
+).json()
+httpx.post("http://127.0.0.1:8000/grade", json={"quiz_id": quiz["quiz_id"], "choice": "C"}).json()
+# response shape: {"verdict": "correto" | "errado", "explanation": "...", "reference": "## Crase", "correct_choice": "C", ...}
+```
+
+- **The answer key never leaves the server:** `/quiz` returns only the question; the right answer shows up in `/grade`, and each quiz can be graded once ([test](tests/test_api.py#L67)).
+- **Invalid input → 422** naming the field and the reason ([test](tests/test_api.py#L61)).
+- **LLM failures don't take the API down:** invalid output → 502 `llm_invalid_output`; quota exhausted → 503 `llm_quota_exceeded`; unexpected error → 500, with the traceback in the log ([test](tests/test_api.py#L113)).
+
+## Architecture
+
+The system does two things, at two different moments (diagrams in Portuguese):
+
+![Indexing: Ingestion, Chunking, Incremental indexing, Embedding and Vector store](docs/assets/flow-1-indexacao.svg)
+
+![RAG: Query, Retrieval, Prompt, LLM and Grounding](docs/assets/flow-2-rag.svg)
+
+The link between them is the **vector store**: stage ① writes the chunks into it, and stage ② searches them.
+
+| Stage | Technical term | What it does, in plain words | Where in the code |
+|---|---|---|---|
+| ① | **Ingestion** | Reads each subject's files, text or PDF | [`ingest/loader.py`](src/ingest/loader.py) |
+| ① | **Chunking** | Cuts the material into pieces that make sense on their own: an article, a section, a page | [`ingest/chunkers.py`](src/ingest/chunkers.py) |
+| ① | **Incremental indexing** | Takes a "fingerprint" (SHA-256 hash) of each chunk; if it matches last time's, skips it | [`ingest/incremental.py`](src/ingest/incremental.py) |
+| ① | **Embedding** | Turns text into a list of numbers; texts with similar meaning become similar numbers | [`llm_client.py`](src/llm_client.py) |
+| ① | **Vector store** | Stores those numbers and quickly finds the most similar ones | [`retrieval/store.py`](src/retrieval/store.py) |
+| ② | **Query embedding** | The question goes through the same process and becomes numbers too | [`lc/retriever.py`](src/lc/retriever.py) |
+| ② | **Retrieval** (similarity search) | Finds the 3 chunks closest to the question; if none is close, answers "I don't know" | [`lc/retriever.py`](src/lc/retriever.py) |
+| ② | **Prompt** | Builds the message for the model: rules, chunks (as data, not orders) and the question | [`prompts/answer.md`](prompts/answer.md) |
+| ② | **LLM** | The model (Gemini by default, or an open model on Groq) writes the answer using only the chunks it got | [`lc/chain.py`](src/lc/chain.py) |
+| ② | **Grounding** (citation) | The answer cites the source inline, and the citation list is built from the chunks used, not by the model | [`lc/chain.py`](src/lc/chain.py) |
+
+The three data paths (indexing, asking and evaluating), each with its own diagram, are in **[docs/architecture.md](docs/architecture.md)**.
+
+## Results
+
+| What | Number |
+|---|---|
+| Re-indexing with no changes | **0 embedding calls** (28 chunks skipped) |
+| Editing 1 section with the folder watcher on | **1 updated, 17 skipped** (measured when the material had 18 chunks, before the PDF), and the next question already uses the new text |
+| Questions outside the material | "I don't know" **without calling the LLM** |
+| Dependency vulnerabilities (`pip-audit`) | **0**, with no ignores (Chroma was replaced by sqlite-vec, see [decision 0003](docs/decisions/0003-chromadb-server-vulns.md)) |
+| Tests | **131**, run in ~2 s without any API calls |
+| LLM-as-a-Judge evaluation (30 questions) | correctness **4.53 → 4.80** · citation **4.53 → 4.80** · faithfulness **5.0** (1–5 scale; Qwen tutor and gpt-oss judge on Groq, see [decision 0004](docs/decisions/0004-groq-for-eval.md)) |
+| Correct citation, measured without an LLM | **89% → 96%** · off-material questions → "I don't know" in **100%** |
+| Wrong "I don't know" answers | **3 → 1** after splitting Art. 5 (see [limitations](docs/rag-limitations.md)) |
+| Router (which agent handles it) | **10 out of 10** messages to the right agent, ambiguous ones included ([cases](eval/router_cases.jsonl)) |
+| Judge × human agreement | **75%** identical scores and **79%** within 1 point, **on 8 answers** checked by hand ([details](docs/judge-agreement.md)) |
+
+## Why hash-based incremental indexing?
+
+Each chunk gets a **fingerprint**: the SHA-256 of its text, plus its version date and the embedding model. Before processing, the system compares it with last time's. Same: skip; changed: redo just that chunk; gone: delete it.
+
+![Benefits of hash-based incremental indexing](docs/assets/hash-benefits.svg)
+
+<details>
+<summary><b>Details of each benefit</b></summary>
+
+### 💰 Cost
+The sample material has **28 chunks**: 14 from the law (Arts. 1–4 and 6 whole, plus Art. 5 split into 9 parts), 5 note sections, 6 lecture paragraphs and 3 PDF pages.
+
+| Without hash (re-index everything) | With hash (only what changed) |
+|---|---|
+| Edit 1 section → 28 embeddings | Edit 1 section → **1 embedding** |
+| Run again with no changes → 28 embeddings (4 requests) | Run again with no changes → **0 embeddings, 0 requests** |
+| Cost grows with the **size** of the collection | Cost grows with the size of the **change** |
+
+An *embedding* is one chunk's vector; a *request* is one trip to the API, carrying up to 50 chunks. Quotas and billing count both.
+
+### 🎯 Answer quality
+- **Always up to date:** with the watcher on, editing an article updates the store in seconds, and the next question uses the new text ([test](tests/test_incremental.py#L57)).
+- **No "ghosts":** whatever is deleted from the material leaves the store ([test](tests/test_incremental.py#L72)).
+- **No mixed vectors:** changing the embedding model forces re-indexing; mixing models would silently degrade search ([test](tests/test_incremental.py#L132)).
+- **No duplicates:** chunk IDs are stable (`file::Art. 5º`), so re-indexing replaces instead of copying ([test](tests/test_incremental.py#L105)).
+
+### 🛡️ Data integrity
+- **Failures never leave wrong data:** the vector store is written **before** the registry, so a crash means redoing work, never "already updated" for stale text ([test](tests/test_incremental.py#L92)).
+- **Idempotent:** running once or ten times gives the same result ([test](tests/test_incremental.py#L105)).
+- **Self-healing:** if `vectors.db` is deleted, the system notices and rebuilds ([test](tests/test_incremental.py#L180)).
+- **An unreadable file deletes nothing:** a corrupt PDF or a file in another encoding is reported and skipped ([test 1](tests/test_incremental.py#L152), [test 2](tests/test_incremental.py#L206)).
+- **Strong hash:** SHA-256 (LangChain's Indexing API defaults to SHA-1, which LangChain itself warns is not collision-resistant).
+
+> **Honest limit:** the hash detects change; it does not protect against an attacker who can edit the files in `data/`. Protection against malicious content in chunks lives in the prompt (chunks are data, not orders).
+
+### 😌 Maintainer quality of life
+- **Safe to run anytime** ([test](tests/test_incremental.py#L48)); the log says exactly what changed; the folder watcher indexes on save ([test](tests/test_watcher.py#L23)).
+
+</details>
+
+## RAG limitations (and how this project handles them)
+
+RAG isn't magic: it trades "the model makes things up" for "the model answers with whatever retrieval brings", and retrieval makes mistakes too. Each limitation below shows what is **already done** (✓) and the **next step** (→) (image in Portuguese).
+
+![RAG limitations and how to handle them](docs/assets/rag-limits.svg)
+
+**Real evidence, before and after:** in the first evaluation, all 3 failures were questions about Art. 5. Retrieval ranked the right article first, but at 13,464 characters its vector was "diluted" (distance 0.36–0.40, above the 0.35 threshold). I split long articles into groups of clauses, each keeping the article's opening text, and merged a 74-character paragraph into the previous one. Result: correct citations **89% → 96%**, failures **3 → 1**, without touching the threshold. The one still failing ("house at night", distance 0.377) is logged as a next step. Details in [docs/rag-limitations.md](docs/rag-limitations.md).
+
+## Where each number comes from
+
+| Number | What it is | How to check |
+|---|---|---|
+| **28 chunks** | The whole sample material | `python -m src.cli index` → `sync: ... 28 ignorados` |
+| **0 embeddings** on re-index | Nothing changed, so nothing goes to the API | same log; [test](tests/test_incremental.py#L48) |
+| **0.35** ("I don't know" threshold) | Calibrated on Gemini: relevant chunks at 0.20–0.28, off-topic at 0.39–0.43 | [journey, stage 1](docs/journey.md) |
+| **4.53 → 4.80**, **89% → 96%**, **3 → 1** | 30-question evaluation before and after splitting Art. 5 | [`eval/results/`](eval/results/) and the [report](docs/assets/eval-report.md) |
+| **75% / 79%** agreement | Judge scores vs. a human's, on 8 answers | [`eval/human_scores.jsonl`](eval/human_scores.jsonl), [details](docs/judge-agreement.md) |
+| **131 tests** | Run with a fake LLM, no network | `pytest` |
+
+## The journey, stage by stage
+
+1. **Plain RAG, no framework.** Split the law by article, not by size, so citations are exact. Gemini's default model no longer accepted new users; model names became configuration. Calibrated "I don't know" with real distances.
+2. **Incremental indexing.** Per-chunk hashes and a SQLite registry: re-indexing with no changes costs 0 embeddings. `pip-audit` found 4 unpatched vulnerabilities in Chroma: replaced it with sqlite-vec, changing one code file. A weak-point review fixed 6 silent failures.
+3. **LangChain + PDFs.** Before using a ready-made integration, I read the installed code: the package was being sunset and had no `delete()`. Used only the core, and compared my indexing with LangChain's Indexing API **by running `index()` in tests**.
+4. **LLM-as-a-Judge.** Gemini's free quota (20/day) couldn't cover the eval, so the judge moved to Groq with a model from another family. The eval confirmed a suspicion: oversized Art. 5 was "diluted". Splitting it raised correct citations from **89% to 96%**. Checked the judge by hand: **75%** agreement on 8 answers.
+5. **Memory.** The tutor remembers mistakes and opens sessions offering a review. Follow-up questions failed retrieval; rewriting them with the history moved the right chunk from 3rd to 1st place.
+6. **Router + agents.** Explainer, quiz generator and grader, with every LLM output validated. Answering "B" to a quiz never hits the LLM. The router scored **10/10**.
+7. **API.** Pydantic contracts, stable error codes and the answer key kept server-side. Tests caught a design bug: grading didn't record the mistake for the right student when the client omitted `user_id`.
+
+## Technical decisions
+
+- **Split by structure, not size:** law by article, notes by section, PDF by page. Citations stay precise and a chunk never mixes two articles.
+- **Vector store behind a small interface:** swapping Chroma for sqlite-vec touched one code file (`store.py`).
+- **Own incremental indexing instead of LangChain's Indexing API:** compared with [tests that run `index()` for real](tests/test_langchain_indexing_api.py). See [langchain-comparison.md](docs/langchain-comparison.md).
+- **Explicit router instead of an autonomous agent:** the flow is always "one decision, one specialist"; a router is cheaper, predictable and testable.
+- **Retrieved chunks are data, not orders:** prompt-injection protection ([test](tests/test_rag.py#L54)).
+
+## How to run
+
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+Copy-Item .env.example .env        # add your GEMINI_API_KEY
+python -m src.cli index            # index data/
+python -m src.cli ask "Quais são os fundamentos da República?"
+python -m src.cli chat --user ana  # chat with memory and agents (use fictitious names)
+python -m src.cli serve            # start the API (docs at http://127.0.0.1:8000/docs)
+pytest                             # 131 tests, no API calls
+```
+
+## What I learned
+
+- **Measure before believing.** The Art. 5 issue only became certain when the eval showed numbers; the fix only counted because it improved **the same 30 questions at the same threshold**.
+- **The automated judge needs a judge too.** Disagreeing with its scores showed where the rubric was ambiguous.
+- **Read the library's code before relying on it.** Two ready-made integrations had limitations the docs didn't make clear.
+- **Small interfaces pay off later.** Swapping the vector store and the LLM provider took a few lines.
+- **Fail safely.** "I don't know" without an LLM call, a router that falls back to "explain", 502/503 instead of a crash.
+
+## Next steps
+
+- More human scores (30–100) to **calibrate the judge's rubric**, with separate calibration and test examples.
+- **Hybrid search and reranking**, and the "house at night" question that still fails.
+- Routing counting questions ("how many articles are there?") to a structured query.
+- Local embeddings, so search doesn't depend on quotas.
+- Authentication before exposing the API beyond the local machine.
+
+## Data
+Only free material: Brazilian legislation (not copyrighted, Law 9,610/98, art. 8, IV) and synthetic texts written for this project. Details in [data/README.md](data/README.md).
+
+## Transparency
+Built with the help of an LLM, with outputs tested.

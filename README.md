@@ -2,7 +2,9 @@
 
 > Tutor com IA para quem estuda para concurso: responde sobre o seu material de estudo, de qualquer matéria, sempre citando a fonte, e se atualiza sozinho quando o material muda.
 
-🚧 **Em construção** (etapas 1 a 6 concluídas; falta a API). Acompanhe a [jornada](docs/journey.md) e o [plano](docs/plan.md).
+**Português** · [English](README.en.md)
+
+✅ As 7 etapas do [plano](docs/plan.md) estão concluídas: RAG com citação, indexação incremental, LangChain, avaliação com LLM-as-a-Judge, memória, agentes e API. O passo a passo, com o que deu errado, está na [jornada](docs/journey.md).
 
 ## O problema
 Quem estuda para concurso acumula PDFs, leis, resumos e aulas de várias matérias, e perde tempo procurando onde está cada coisa. O material muda (leis são alteradas, resumos são reescritos). Um chatbot comum inventa a resposta e não diz de onde tirou.
@@ -34,6 +36,31 @@ Citações:
 
 Uma pergunta, **duas fontes de tipos diferentes** (lei e transcrição de aula), cada afirmação com a sua citação.
 
+## API
+
+`python -m src.cli serve` sobe a API em `http://127.0.0.1:8000`. A documentação interativa, gerada a partir dos contratos Pydantic, fica em **`/docs`**.
+
+| Endpoint | Entrada | Saída |
+|---|---|---|
+| `POST /ask` | `question` (3 a 500 caracteres), `subject` e `user_id` opcionais | resposta, citações, agente e como a pergunta foi entendida |
+| `POST /quiz` | `topic`, `user_id` opcional | questão de múltipla escolha **sem o gabarito** e um `quiz_id` |
+| `POST /grade` | `quiz_id` + `choice`, **ou** `answer` (afirmação livre) | veredito, explicação com referência e a alternativa certa |
+| `GET /health` | — | status, trechos indexados e modelo do tutor |
+
+```python
+import httpx
+
+quiz = httpx.post(
+    "http://127.0.0.1:8000/quiz", json={"topic": "crase", "user_id": "aluno-demo"}
+).json()
+httpx.post("http://127.0.0.1:8000/grade", json={"quiz_id": quiz["quiz_id"], "choice": "C"}).json()
+# formato da resposta: {"verdict": "correto" | "errado", "explanation": "...", "reference": "## Crase", "correct_choice": "C", ...}
+```
+
+- **O gabarito não sai do servidor:** `/quiz` só devolve o enunciado; a resposta certa aparece em `/grade`, e cada questão é corrigida uma vez ([teste](tests/test_api.py#L67)).
+- **Entrada inválida → 422** dizendo o campo e o motivo ([teste](tests/test_api.py#L61)).
+- **Falha do LLM não derruba a API:** saída inválida → 502 `llm_invalid_output`; cota esgotada → 503 `llm_quota_exceeded`; erro inesperado → 500, com o traceback no log ([teste](tests/test_api.py#L113)).
+
 ## Arquitetura
 
 O sistema faz duas coisas, em dois momentos diferentes:
@@ -54,12 +81,12 @@ O elo entre as duas etapas é o **banco vetorial**: a etapa ① guarda os pedaç
 | ② | **Query embedding** | A pergunta passa pelo mesmo processo e vira números também | [`lc/retriever.py`](src/lc/retriever.py) |
 | ② | **Retrieval** (busca por similaridade) | Acha os 3 pedaços mais próximos da pergunta; se nenhum estiver perto, responde "não sei" | [`lc/retriever.py`](src/lc/retriever.py) |
 | ② | **Prompt** | Monta a mensagem para o modelo: as regras, os pedaços (como dados, não como ordens) e a pergunta | [`prompts/answer.md`](prompts/answer.md) |
-| ② | **LLM** | O Gemini escreve a resposta usando só os pedaços que recebeu | [`lc/chain.py`](src/lc/chain.py) |
+| ② | **LLM** | O modelo (Gemini por padrão, ou um modelo aberto na Groq) escreve a resposta usando só os pedaços que recebeu | [`lc/chain.py`](src/lc/chain.py) |
 | ② | **Grounding** (citação) | A resposta cita a fonte no texto, e a lista de citações é montada a partir dos trechos usados, sem depender do modelo | [`lc/chain.py`](src/lc/chain.py) |
 
 Os três caminhos de dados (indexar, perguntar e avaliar), com um diagrama para cada um, estão em **[docs/architecture.md](docs/architecture.md)**.
 
-## Resultados até agora
+## Resultados
 
 | O quê | Número |
 |---|---|
@@ -67,7 +94,7 @@ Os três caminhos de dados (indexar, perguntar e avaliar), com um diagrama para 
 | Editar 1 seção com o monitor ligado | **1 atualizado, 17 ignorados** (medido quando o material tinha 18 trechos, antes do PDF), e a próxima pergunta já usa o texto novo |
 | Perguntas fora do material | "não sei" **sem chamar o LLM** |
 | Vulnerabilidades em dependências (`pip-audit`) | **0**, sem nenhum ignore (troquei o Chroma pelo sqlite-vec, ver [decisão 0003](docs/decisions/0003-chromadb-server-vulns.md)) |
-| Testes | **111**, rodam em ~2 s sem gastar API |
+| Testes | **131**, rodam em ~2 s sem gastar API |
 | Avaliação LLM-as-a-Judge (30 perguntas) | acerto **4,53 → 4,80** · citação **4,53 → 4,80** · fidelidade **5,0** (notas de 1 a 5; tutor Qwen e juiz gpt-oss na Groq, ver [decisão 0004](docs/decisions/0004-groq-for-eval.md)) |
 | Citação certa, medida sem LLM | **89% → 96%** · fora do material → "não sei" em **100%** |
 | "Não sei" indevido | **3 → 1** depois de dividir o Art. 5º (ver [limitações](docs/rag-limitations.md)) |
@@ -144,13 +171,26 @@ Todo número deste README pode ser reproduzido ou conferido:
 | **4 CVEs** do Chroma | Motivo da troca pelo sqlite-vec | [decisão 0003](docs/decisions/0003-chromadb-server-vulns.md) |
 | **1.000 requisições/dia** (Groq) | Limite lido nos cabeçalhos da API nesta conta | [decisão 0004](docs/decisions/0004-groq-for-eval.md) |
 | **75% / 79%** de concordância | Notas do juiz comparadas com as de uma pessoa em 8 respostas | [`eval/human_scores.jsonl`](eval/human_scores.jsonl) e [detalhes](docs/judge-agreement.md) |
-| **111 testes** | Rodam com LLM falso, sem rede | `pytest` |
+| **131 testes** | Rodam com LLM falso, sem rede | `pytest` |
+
+## A jornada, etapa por etapa
+
+1. **RAG simples, sem framework.** Cortei a lei por artigo, não por tamanho, para a citação ser exata. O modelo padrão do Gemini já não aceitava usuários novos; virou configuração no `.env`. Calibrei o "não sei" com distâncias reais: relevante a 0,20–0,28, fora do tema a 0,39–0,43, limite em 0,35.
+2. **Indexação incremental.** Hash por pedaço e registro em SQLite: reindexar sem mudanças custa 0 embeddings. O `pip-audit` achou 4 vulnerabilidades sem correção no Chroma: troquei pelo sqlite-vec, e só um arquivo de código mudou. Uma revisão de pontos fracos corrigiu 6 falhas silenciosas, entre elas trocar o modelo de embedding sem reindexar.
+3. **LangChain + PDFs.** Antes de usar a integração pronta, li o código instalado: o pacote estava em descontinuação e não tinha `delete()`. Usei só o núcleo e comparei a minha indexação com a Indexing API **rodando o `index()` de verdade em testes**.
+4. **LLM-as-a-Judge.** A cota grátis do Gemini (20 por dia) não cobria o eval: o juiz foi para a Groq, com um modelo de outra família. O eval achou o problema que eu tinha só suspeitado: o Art. 5º, gigante, ficava "diluído". Dividi por incisos e a citação certa subiu de **89% para 96%**. Conferi o juiz à mão: **75%** de concordância em 8 respostas.
+5. **Memória.** O tutor lembra os erros e abre a sessão oferecendo revisão. A pergunta de continuação ("e qual é a pena?") falhava na busca; reescrevê-la com o histórico levou o trecho certo do 3º para o 1º lugar.
+6. **Roteador + agentes.** Explicador, gerador de questões e corretor, com toda saída do LLM validada. Responder "B" a uma questão não passa pelo LLM. O roteador acertou **10 de 10** casos.
+7. **API.** Contratos Pydantic, erros com código estável e o gabarito guardado no servidor. Os testes acharam um bug de desenho: a correção não registrava o erro na memória certa quando o cliente não repetia o `user_id`.
+
+Os detalhes, com números de antes e depois, estão em [docs/journey.md](docs/journey.md).
 
 ## Decisões técnicas
 
 - **Cortar por estrutura, não por tamanho:** lei por artigo, resumo por seção, PDF por página. A citação fica precisa e um trecho nunca mistura dois artigos.
 - **Banco vetorial atrás de uma interface pequena:** trocar o Chroma pelo sqlite-vec mexeu em um arquivo de código só (`store.py`).
 - **Indexação própria em vez da Indexing API do LangChain:** comparei as duas com [testes que rodam o `index()` de verdade](tests/test_langchain_indexing_api.py). Ver [langchain-comparison.md](docs/langchain-comparison.md).
+- **Roteador explícito em vez de agente autônomo:** o fluxo é sempre "uma decisão e um especialista"; um roteador é mais barato, previsível e testável do que deixar o LLM escolher ferramentas livremente.
 - **Trechos recuperados são dados, não ordens:** proteção contra prompt injection ([teste](tests/test_rag.py#L54)).
 
 ## Como rodar
@@ -166,8 +206,25 @@ python -m src.cli ask "Qual a negação de 'se estudo, sou aprovado'?" --subject
 python -m src.cli watch            # reindexa sozinho quando um arquivo muda
 python -m src.cli chat --user ana  # conversa com memória e agentes (use nomes fictícios)
 python -m src.cli router-eval      # confere o roteador nos 10 casos
-pytest                             # 111 testes, sem chamar a API
+python -m src.cli serve            # sobe a API (documentação em http://127.0.0.1:8000/docs)
+pytest                             # 131 testes, sem chamar a API
 ```
+
+## O que aprendi
+
+- **Medir antes de acreditar.** A falha do Art. 5º só virou certeza quando o eval mostrou os números; a correção só valeu porque melhorou **as mesmas 30 perguntas com o mesmo limite**.
+- **O juiz automático também precisa de juiz.** Discordar das notas dele revelou onde a régua estava ambígua.
+- **Ler o código da biblioteca antes de usar.** Duas integrações prontas tinham limitações que a documentação não deixava claras.
+- **Interfaces pequenas pagam a conta depois.** Trocar o banco vetorial e o provedor do LLM custou poucas linhas.
+- **Falhar com segurança.** "Não sei" sem chamar o LLM, roteador que cai para "explicar", erros 502/503 em vez de queda.
+
+## Próximos passos
+
+- Mais notas humanas (30 a 100) para **calibrar a régua do juiz** com exemplos separados entre calibração e teste.
+- **Busca híbrida e reranking**, e a pergunta da "casa à noite", que ainda falha.
+- Roteamento de perguntas de contagem ("quantos artigos há?") para consulta estruturada.
+- Embeddings locais, para a busca não depender de cota.
+- Autenticação, antes de expor a API fora da máquina local.
 
 ## Dados
 Só material livre: legislação (sem direito autoral, Lei 9.610/98, art. 8º, IV) e textos sintéticos escritos para o projeto. Detalhes em [data/README.md](data/README.md).
@@ -175,6 +232,3 @@ Só material livre: legislação (sem direito autoral, Lei 9.610/98, art. 8º, I
 ## Transparência
 Desenvolvido com auxílio de LLM, com outputs testados.
 
----
-
-*English version will be added in stage 7.*

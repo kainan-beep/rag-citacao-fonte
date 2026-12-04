@@ -78,7 +78,7 @@ Cada etapa termina com: código funcionando + testes + `scripts/check.ps1` verde
 - Roteador JSON → explicador / gerador de questões / corretor. 10/10 testes.
 - Gerador de questões escolhe matéria e trecho; questão de múltipla escolha + gabarito com citação.
 
-### Etapa 7 — API + README (`v1.0`)
+### Etapa 7 — API + README ✅ (`v1.0`)
 - `POST /ask`, `POST /quiz`, `POST /grade`, `GET /health`; Pydantic; erros claros.
 - README PT-BR + EN em formato storytelling.
 
@@ -110,3 +110,4 @@ Cada etapa termina com: código funcionando + testes + `scripts/check.ps1` verde
 | 2026-12-03 | 4 | Calibrar o juiz fica para depois de juntar mais notas humanas (8 é pouco para separar calibração e teste) | |
 | 2026-12-03 | 5 | Memória por aluno (SQLite + interface do LangChain), saudação com erros em aberto, bloco <aluno> no prompt | Follow-up resolvido: pergunta reescrita com o histórico antes da busca (trecho certo do 3º ao 1º lugar) |
 | 2026-12-04 | 6 | Roteador (10/10) + explicador, gerador de questões e corretor; memória registra erros sozinha | Roteamento para perguntas "de contagem" (SQL) ainda não existe |
+| 2026-12-04 | 7 | API FastAPI (/ask, /quiz, /grade, /health), README final em PT e EN | Revisar o roteador com calma |
