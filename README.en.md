@@ -1,6 +1,6 @@
 # Source-citing RAG for documents that change
 
-> A RAG that answers about documents that change, always citing the source (article, section or page), and says "I don't know" when the answer isn't in the material. Tested on public data: laws, notes, lecture transcripts and a PDF.
+> A RAG that answers about documents that change, always citing the source (article, section or page), and, when the answer isn't in the material, says it couldn't find it instead of making one up. Tested on public data: laws, notes, lecture transcripts and a PDF.
 
 [![CI](https://github.com/kainan-beep/study-rag-concursos/actions/workflows/ci.yml/badge.svg)](https://github.com/kainan-beep/study-rag-concursos/actions/workflows/ci.yml)
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
@@ -15,7 +15,7 @@
 
 | | |
 |---|---|
-| **Quality** | correct citation in **96%** of the 30 eval questions; off-material → "I don't know" in **100%** |
+| **Quality** | correct citation in **96%** of the 30 eval questions; off-material question → says it couldn't find it, without making things up, in **100%** |
 | **Cost** | **US$ 0.96** per 1,000 questions · typical answer in **0.78 s** |
 | **Privacy** | embedding runs on the machine: the material doesn't leave it during indexing |
 | **Engineering** | 156 tests with no network · CI on every commit · Docker image tested in CI · `pip-audit` with 0 vulnerabilities |
@@ -29,14 +29,14 @@ Every number is sourced: see [Where each number comes from](docs/details.en.md#w
 ## The problem
 Technical and regulatory knowledge lives scattered across PDFs, manuals, policies and rules that change over time. Finding the right answer takes time, and a regular chatbot makes up an answer without saying where it came from: on a technical or regulated subject, that is worse than not answering.
 
-This RAG answers **only from the documents**, cites the source of every claim (article, section, paragraph or page), says "I don't know" when the documents don't have the answer, and updates itself when a file changes. To measure all of this with reproducible numbers, it was tested on **public data**: Brazilian legislation (which gets amended), notes (rewritten), lecture transcripts and a PDF.
+This RAG answers **only from the documents**, cites the source of every claim (article, section, paragraph or page), says it couldn't find it when the documents don't have the answer (instead of making one up), and updates itself when a file changes. To measure all of this with reproducible numbers, it was tested on **public data**: Brazilian legislation (which gets amended), notes (rewritten), lecture transcripts and a PDF.
 
 ## Where it fits
 The test set is public, but the design fits any area with documents that change and questions that need a source:
 
 | Situation | Documents | Typical question | What this project solves |
 |---|---|---|---|
-| Technical product catalog | labels, data sheets, manuals | "What is this product's recommended rate?" | answer with the document page; "I don't know" when the document doesn't say |
+| Technical product catalog | labels, data sheets, manuals | "What is this product's recommended rate?" | answer with the document page; if the document doesn't say, it says so instead of guessing |
 | Policies that change | commercial and credit policies, standard contracts | "What is the payment deadline for this option?" | incremental indexing: the new version replaces the old one, and the old one leaves search |
 | Procedures and safety | operating procedures, internal rules | "What is the equipment shutdown procedure?" | section-based chunking and exact citation of the procedure |
 | Team training | the same material | "Quiz me on this product" | quiz generator and grader, with per-person memory of hits and misses |
@@ -45,7 +45,7 @@ The test set is public, but the design fits any area with documents that change 
 **To use it with other documents:** swap `data/` (each folder becomes an area), add a chunker if the format needs it, write eval questions with answers, recalibrate the "I don't know" threshold (`python -m src.cli calibrate`) and run the LLM in a [corporate cloud](docs/details.en.md#improvement-the-llm-in-a-corporate-cloud-azure-openai-or-aws-bedrock). The code doesn't change.
 
 ## The solution
-- **RAG with mandatory citations:** the prompt requires the answer to cite its source (article, section, paragraph or page), and every answer ships with the list of chunks used. If no chunk is similar to the question, it says "I don't know" without even calling the LLM ([test](tests/test_lc_chain.py#L63)).
+- **RAG with mandatory citations:** the prompt requires the answer to cite its source (article, section, paragraph or page), and every answer ships with the list of chunks used. If no chunk is similar to the question, it answers "Não sei com base no material." (I don't know based on the material) without even calling the LLM: better to admit it found nothing than to make something up ([test](tests/test_lc_chain.py#L63)).
 - **Hash-based incremental indexing:** only what changed is reprocessed. Edited one section? 1 embedding, not 28 (the whole material).
 - **Specialist agents:** a router sends each message to the **explainer**, the **quiz generator** (to train whoever uses the material; multiple choice A–E with answer key and source) or the **grader**, which records your mistakes in memory on its own.
 - **Per-user memory:** in a new session, the RAG remembers what you got wrong ("Last time you got Art. 5 wrong. Want to review?") and understands follow-up questions ("and what's the penalty?" after talking about racism) ([test 1](tests/test_memory.py#L52), [test 2](tests/test_rewrite.py#L58)).

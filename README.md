@@ -1,6 +1,6 @@
 # RAG com citação de fonte para documentos que mudam
 
-> RAG que responde sobre documentos que mudam, sempre citando a fonte (artigo, seção ou página), e diz "não sei" quando a resposta não está no material. Testado com dados públicos: leis, resumos, transcrições de aula e PDF.
+> RAG que responde sobre documentos que mudam, sempre citando a fonte (artigo, seção ou página), e, quando a resposta não está no material, avisa que não encontrou em vez de inventar. Testado com dados públicos: leis, resumos, transcrições de aula e PDF.
 
 [![CI](https://github.com/kainan-beep/study-rag-concursos/actions/workflows/ci.yml/badge.svg)](https://github.com/kainan-beep/study-rag-concursos/actions/workflows/ci.yml)
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
@@ -15,7 +15,7 @@
 
 | | |
 |---|---|
-| **Qualidade** | citação certa em **96%** das 30 perguntas do eval; fora do material → "não sei" em **100%** |
+| **Qualidade** | citação certa em **96%** das 30 perguntas do eval; pergunta fora do material → avisa que não encontrou, sem inventar, em **100%** |
 | **Custo** | **US$ 0,96** por 1.000 perguntas · resposta típica em **0,78 s** |
 | **Privacidade** | embedding roda na máquina: o material não sai dela na indexação |
 | **Engenharia** | 156 testes sem rede · CI em todo commit · imagem Docker testada no CI · `pip-audit` com 0 vulnerabilidades |
@@ -27,14 +27,14 @@ Cada número tem fonte: veja [De onde vem cada número](docs/detalhes.md#de-onde
 ## O problema
 Conhecimento técnico e normativo vive espalhado em PDFs, manuais, políticas e normas que mudam com o tempo. Achar a resposta certa toma tempo, e um chatbot comum inventa a resposta sem dizer de onde tirou: num assunto técnico ou regulado, isso é pior do que não responder.
 
-Este RAG responde **só com o que está nos documentos**, cita a fonte de cada afirmação (artigo, seção, parágrafo ou página), diz "não sei" quando o documento não traz a resposta e se atualiza sozinho quando um arquivo muda. Para medir tudo isso com números reproduzíveis, ele foi testado com **dados públicos**: legislação brasileira (que é alterada), resumos (reescritos), transcrições de aula e um PDF.
+Este RAG responde **só com o que está nos documentos**, cita a fonte de cada afirmação (artigo, seção, parágrafo ou página), avisa que não encontrou quando o documento não traz a resposta (em vez de inventar uma) e se atualiza sozinho quando um arquivo muda. Para medir tudo isso com números reproduzíveis, ele foi testado com **dados públicos**: legislação brasileira (que é alterada), resumos (reescritos), transcrições de aula e um PDF.
 
 ## Onde se encaixa
 O conjunto de teste é público, mas o desenho serve a qualquer área com documentos que mudam e perguntas que precisam de fonte:
 
 | Situação | Documentos | Pergunta típica | O que deste projeto resolve |
 |---|---|---|---|
-| Catálogo técnico de produtos | bulas, fichas técnicas, manuais | "Qual a dose recomendada deste produto?" | resposta com a página do documento; "não sei" quando o documento não diz |
+| Catálogo técnico de produtos | bulas, fichas técnicas, manuais | "Qual a dose recomendada deste produto?" | resposta com a página do documento; se o documento não diz, avisa em vez de inventar |
 | Políticas que mudam | políticas comerciais e de crédito, contratos-padrão | "Qual o prazo de pagamento nesta modalidade?" | indexação incremental: a versão nova substitui a antiga e a velha sai da busca |
 | Procedimentos e segurança | procedimentos operacionais, normas internas | "Qual o procedimento de parada do equipamento?" | corte por seção e citação exata do procedimento |
 | Treinamento de equipe | o mesmo material acima | "Me faz uma questão sobre este produto" | gerador de questões e corretor, com memória de acertos e erros por pessoa |
@@ -43,7 +43,7 @@ O conjunto de teste é público, mas o desenho serve a qualquer área com docume
 **Para usar com outros documentos:** trocar `data/` (cada pasta vira uma área), criar um chunker se o formato pedir, escrever as perguntas do eval com gabarito, recalibrar o limite do "não sei" (`python -m src.cli calibrate`) e usar o LLM numa [nuvem corporativa](docs/detalhes.md#melhoria-o-llm-numa-nuvem-corporativa-azure-openai-ou-aws-bedrock). O código não muda.
 
 ## A solução
-- **RAG com citação obrigatória:** o prompt exige que a resposta cite a fonte (artigo, seção, parágrafo ou página), e toda resposta vem com a lista dos trechos usados. Se nenhum trecho do material é parecido com a pergunta, responde "não sei" sem nem chamar o LLM ([teste](tests/test_lc_chain.py#L63)).
+- **RAG com citação obrigatória:** o prompt exige que a resposta cite a fonte (artigo, seção, parágrafo ou página), e toda resposta vem com a lista dos trechos usados. Se nenhum trecho do material é parecido com a pergunta, responde "Não sei com base no material." sem nem chamar o LLM: melhor admitir que não encontrou do que inventar ([teste](tests/test_lc_chain.py#L63)).
 - **Indexação incremental com hash:** só reprocessa o que mudou. Editou uma seção? 1 embedding, não 28 (o material inteiro).
 - **Agentes especialistas:** um roteador manda cada mensagem para o **explicador**, o **gerador de questões** (múltipla escolha A–E com gabarito e referência, para treinar quem usa o material) ou o **corretor**, que registra seus erros na memória sozinho.
 - **Memória por usuário:** numa sessão nova, o RAG lembra o que você errou ("Da última vez você errou: Art. 5º. Quer revisar?") e entende perguntas de continuação ("e qual é a pena?" depois de falar de racismo) ([teste 1](tests/test_memory.py#L52), [teste 2](tests/test_rewrite.py#L58)).
@@ -238,7 +238,7 @@ Os três caminhos de dados (indexar, perguntar e avaliar), com um diagrama para 
 | Vulnerabilidades em dependências (`pip-audit`) | **0**, sem nenhum ignore (troquei o Chroma pelo sqlite-vec, ver [decisão 0003](docs/decisions/0003-chromadb-server-vulns.md)) |
 | Testes | **156**, rodam em ~4 s sem gastar API, cobertura de 83% |
 | Avaliação LLM-as-a-Judge (30 perguntas) | acerto **4,67** · citação **4,67** · fidelidade **4,93** (notas de 1 a 5). RAG Qwen e juiz gpt-oss, de outra família, na Groq ([decisão 0004](docs/decisions/0004-groq-for-eval.md), [relatório](docs/assets/eval-report.md), [histórico das rodadas](docs/detalhes.md#de-onde-vem-cada-número)) |
-| Citação certa, medida sem LLM | **89% → 96%** depois de dividir o Art. 5º · fora do material → "não sei" em **100%** |
+| Citação certa, medida sem LLM | **89% → 96%** depois de dividir o Art. 5º · pergunta fora do material → avisa que não encontrou, sem inventar, em **100%** |
 | "Não sei" indevido | **2** de 27 perguntas do material: a busca trouxe trechos do Art. 5º, mas não o inciso certo ([limitações](docs/rag-limitations.md)) |
 | Roteador (qual agente atende) | **20 de 20** frases para o agente certo, incluindo 10 difíceis (gíria, injeção, "faz outra", resposta com justificativa) que dependem do contexto da conversa ([casos](eval/router_cases.jsonl), [resultado](eval/results/router-2026-12-04.json)) |
 | Concordância juiz × pessoa | **75%** das notas iguais e **79%** com até 1 ponto de diferença, **em 8 respostas** avaliadas à mão ([detalhes](docs/judge-agreement.md)) |

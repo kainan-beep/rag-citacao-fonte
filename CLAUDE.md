@@ -18,7 +18,7 @@
 
 RAG com citação de fonte para **documentos que mudam** (PDFs, leis, manuais, resumos,
 transcrições): responde só com o material, **sempre citando a fonte** (arquivo +
-artigo/seção/página), diz "não sei" fora dele, com indexação incremental (hash), LLM-as-Judge,
+artigo/seção/página), avisa que não encontrou (em vez de inventar) fora dele, com indexação incremental (hash), LLM-as-Judge,
 memória por usuário, roteador + agentes (inclui questões para treino) e API FastAPI.
 Decisão de escopo: [docs/decisions/0002-escopo.md](docs/decisions/0002-escopo.md).
 Plano completo: [docs/plan.md](docs/plan.md).
