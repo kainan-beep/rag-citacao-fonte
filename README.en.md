@@ -113,7 +113,7 @@ The three data paths (indexing, asking and evaluating), each with its own diagra
 | Questions outside the material | "I don't know" **without calling the LLM** |
 | Dependency vulnerabilities (`pip-audit`) | **0**, with no ignores (Chroma was replaced by sqlite-vec, see [decision 0003](docs/decisions/0003-chromadb-server-vulns.md)) |
 | Tests | **151**, run in ~4 s without any API calls, 83% coverage |
-| LLM-as-a-Judge evaluation (30 questions) | correctness **4.73** · citation **4.73** · faithfulness **5.0** (1–5 scale) with the local embedding. With Gemini it was 4.80 · 4.80 · 5.0. Qwen RAG and gpt-oss judge on Groq ([decision 0004](docs/decisions/0004-groq-for-eval.md), [report](docs/assets/eval-report.md)) |
+| LLM-as-a-Judge evaluation (30 questions) | correctness **4.67** · citation **4.67** · faithfulness **4.93** (1–5 scale) with the local embedding and the current prompt (before renaming "tutor" to "RAG" in the prompt: 4.73 · 4.73 · 5.0). With Gemini it was 4.80 · 4.80 · 5.0. Qwen RAG and gpt-oss judge on Groq ([decision 0004](docs/decisions/0004-groq-for-eval.md), [report](docs/assets/eval-report.md)) |
 | Correct citation, measured without an LLM | **89% → 96%** · off-material questions → "I don't know" in **100%** (both kept with the local embedding) |
 | Wrong "I don't know" answers | **3 → 1** after splitting Art. 5; **2** with the local embedding: in both cases retrieval brought passages, but not the right clause (see [limitations](docs/rag-limitations.md)) |
 | Router (which agent handles it) | **20 out of 20** messages to the right agent, including 10 hard ones (slang, injection, "make another", answers with justification) that depend on conversation context ([cases](eval/router_cases.jsonl)) |
@@ -133,7 +133,7 @@ The three data paths (indexing, asking and evaluating), each with its own diagra
 | **Typical latency (p50)** | **0.78 s** | `p50_total_s` field in the run file |
 | Slowest latency (p95) | **3.2 s** | `p95_total_s` field |
 | Retrieval time | **55 ms** | `avg_retrieval_s` field |
-| **Quality** | correctness **4.73** and faithfulness **5.0**, on a 1-5 scale | [Eval report](docs/assets/eval-report.md): 30 questions graded by another model (gpt-oss-120b) |
+| **Quality** | correctness **4.67** and faithfulness **4.93**, on a 1-5 scale | [Eval report](docs/assets/eval-report.md): 30 questions graded by another model (gpt-oss-120b) |
 
 ![PoC cost and latency](docs/assets/poc-cost-latency.svg)
 
@@ -239,7 +239,7 @@ RAG isn't magic: it trades "the model makes things up" for "the model answers wi
 | **0.35** (Gemini's "I don't know" threshold) | Calibrated on Gemini: relevant chunks at 0.20–0.28, off-topic at 0.39–0.43 | [journey, stage 1](docs/journey.md) |
 | **0.184** (local model's "I don't know" threshold) | Midpoint between 0.182 (worst in-material question) and 0.187 (best off-topic one) | `python -m src.cli calibrate` → [result](eval/results/threshold-intfloat_multilingual-e5-large.json) |
 | **US$ 0.96**, **0.78 s**, **3.2 s** | PoC cost of 1,000 questions, p50 and p95 | `python -m src.cli poc` → [result](eval/results/poc-2026-12-04.json) |
-| **4.53 → 4.80**, **89% → 96%**, **3 → 1**; **4.73** with the local embedding | 30-question evaluation before and after splitting Art. 5, and after switching to the local embedding | [`eval/results/`](eval/results/) and the [report](docs/assets/eval-report.md) |
+| **4.53 → 4.80**, **89% → 96%**, **3 → 1**; **4.67** with the local embedding and the current prompt | 30-question evaluation before and after splitting Art. 5, and after switching to the local embedding | [`eval/results/`](eval/results/) and the [report](docs/assets/eval-report.md) |
 | **75% / 79%** agreement | Judge scores vs. a human's, on 8 answers | [`eval/human_scores.jsonl`](eval/human_scores.jsonl), [details](docs/judge-agreement.md) |
 | **151 tests**, **83%** coverage | Run with a fake LLM and embedding, no network | `pytest` |
 

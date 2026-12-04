@@ -280,4 +280,10 @@ na máquina (`multilingual-e5-large`, [decisão 0005](decisions/0005-local-embed
   sem o fastembed; `cli.py` sem testes (0% → 46%, cobertura geral 79% → 83%); conexões SQLite não
   fechadas; o modo local exigia a chave do Gemini; diagramas desenhados à mão agora saem todos de
   `scripts/make_diagrams.py`, lendo os números de `eval/results/`.
-- **Testes:** 145 → 150.
+- **Testes:** 145 → 151.
+
+- **2026-12-04 — Eval depois de renomear "tutor" para "RAG" nos prompts:** acerto 4,73 → **4,67**,
+  citação 4,73 → **4,67**, fidelidade 5,0 → **4,93**; citação certa sem LLM continua **96%**,
+  "não sei" fora do material **100%**, "não sei" indevido continua **2**, roteador **20/20**.
+  A queda está toda em Direito Constitucional (perguntas do Art. 5º) e em uma nota de citação
+  de raciocínio lógico. Fonte: `eval/results/eval-2026-12-04-1547.json`.
