@@ -149,7 +149,7 @@ Os detalhes, com números de antes e depois, estão em [docs/journey.md](journey
 
 ## Decisões técnicas
 
-Além das escolhas em [Por que essas escolhas](#por-que-essas-escolhas):
+Além das escolhas em [Por que essas escolhas](../README.md#por-que-essas-escolhas):
 
 - **Banco vetorial atrás de uma interface pequena:** trocar o Chroma pelo sqlite-vec mexeu em um arquivo de código só (`store.py`).
 - **Indexação própria em vez da Indexing API do LangChain:** comparei as duas com [testes que rodam o `index()` de verdade](../tests/test_langchain_indexing_api.py). Ver [langchain-comparison.md](langchain-comparison.md).

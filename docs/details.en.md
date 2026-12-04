@@ -134,7 +134,7 @@ not in the material.
 
 ## Technical decisions
 
-Beyond the choices in [Why these choices](#why-these-choices):
+Beyond the choices in [Why these choices](../README.en.md#why-these-choices):
 
 - **Vector store behind a small interface:** swapping Chroma for sqlite-vec touched one code file (`store.py`).
 - **Own incremental indexing instead of LangChain's Indexing API:** compared with [tests that run `index()` for real](../tests/test_langchain_indexing_api.py). See [langchain-comparison.md](langchain-comparison.md).
