@@ -277,3 +277,31 @@ def test_another_quiz_tells_the_generator_which_questions_to_avoid(tmp_path):
     agent.handle("faz outra")
     quiz_prompt = llm.prompts[3]
     assert "<questoes_ja_feitas>\n- Sobre o racismo, segundo a Constituição" in quiz_prompt
+
+
+# --- casos difíceis (auditoria 2026-12-04) ------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "wrap",
+    [
+        "```JSON\n{}\n```",
+        "Aqui está a questão:\n{}",
+        "```json\n{}\n```\nEspero ter ajudado!",
+        "{}\n\nObs.: baseado no Art. 5º.",
+    ],
+)
+def test_parse_json_tolerates_text_around_the_object(wrap):
+    from src.agents.json_call import parse_json
+
+    # antes: cada formato destes gastava uma retentativa e podia virar 502
+    assert parse_json(wrap.replace("{}", '{"a": {"b": "}"}}')) == {"a": {"b": "}"}}
+
+
+def test_parse_json_without_object_still_fails():
+    import json
+
+    from src.agents.json_call import parse_json
+
+    with pytest.raises(json.JSONDecodeError):
+        parse_json("não consegui gerar a questão")

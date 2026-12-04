@@ -8,7 +8,7 @@ Estes modelos Pydantic fazem três papéis ao mesmo tempo:
 
 from typing import Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 MAX_QUESTION = 500  # uma pergunta objetiva não precisa de mais que isso
 UserId = Field(
@@ -30,6 +30,9 @@ class Citation(BaseModel):
 
 
 class AskRequest(BaseModel):
+    # tira espaços antes de medir: "     " não passa mais no min_length (e não gasta LLM)
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     question: str = Field(min_length=3, max_length=MAX_QUESTION, examples=["O racismo prescreve?"])
     subject: str | None = Field(
         default=None,
@@ -53,6 +56,8 @@ class AskResponse(BaseModel):
 
 
 class QuizRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     topic: str = Field(min_length=2, max_length=200, examples=["crase"])
     user_id: str | None = UserId
 
@@ -74,6 +79,8 @@ class GradeRequest(BaseModel):
     """Dois modos, exatamente um por vez:
     - quiz_id + choice: corrige a resposta de uma questão gerada em /quiz;
     - answer: corrige uma afirmação livre do aluno."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
 
     quiz_id: str | None = Field(default=None, max_length=64)
     choice: Literal["A", "B", "C", "D", "E"] | None = None

@@ -363,3 +363,16 @@ na máquina (`multilingual-e5-large`, [decisão 0005](decisions/0005-local-embed
     recebe "não sei"; com `inf`, nenhuma. Agora só aceita (0, 2] e falha com mensagem clara.
 - **Fica para depois:** `## ` dentro de bloco de código num resumo ainda é lido como título.
 - **Número:** 177 → 189 testes; cobertura 84% → 85%; índice público inalterado (28 pedaços ignorados).
+
+## Auditoria da API e dos agentes (2026-12-04)
+
+- **Bugs achados e corrigidos (com teste de regressão):**
+  - Pergunta só com espaços ("     ") passava no `min_length=3` e gastava uma chamada de LLM.
+    Agora os pedidos tiram espaços antes de validar (`str_strip_whitespace`) → 422.
+  - A questão criada para "ana" podia ser corrigida com `user_id: "bob"`, e o acerto ia para a
+    memória do Bob. Agora → 403 `forbidden`, e a questão continua valendo para a dona.
+  - `parse_json` quebrava com "```JSON", com "Aqui está:" antes ou com um comentário depois do
+    objeto: cada caso gastava uma retentativa e podia virar 502. Agora lê o primeiro objeto
+    (`raw_decode`) e ignora o resto.
+- **Fica para depois:** o dicionário de questões pendentes é compartilhado entre threads sem trava.
+- **Número:** 189 → 198 testes.

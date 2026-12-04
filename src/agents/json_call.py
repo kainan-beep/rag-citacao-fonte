@@ -16,10 +16,16 @@ class AgentError(RuntimeError):
 
 
 def parse_json(raw: str) -> dict:
-    text = raw.strip()
-    if text.startswith("```"):  # alguns modelos embrulham em ```json ... ```
-        text = text.strip("`").removeprefix("json").strip()
-    return json.loads(text)
+    """Lê o primeiro objeto JSON do texto, ignorando o que vier em volta.
+
+    Modelos embrulham em ```json (ou ```JSON), escrevem "Aqui está:" antes ou um comentário
+    depois. Cada formato desses gastava uma retentativa. O raw_decode lê só o objeto e para.
+    """
+    start = raw.find("{")
+    if start == -1:
+        return json.loads(raw)  # sem objeto: deixa o erro do json explicar
+    obj, _ = json.JSONDecoder().raw_decode(raw, start)
+    return obj
 
 
 def call_json[M: BaseModel](

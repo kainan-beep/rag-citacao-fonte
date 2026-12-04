@@ -128,7 +128,9 @@ def create_app(services: Services) -> FastAPI:
             quiz_id=quiz_id, statement=q.statement, options=q.options, reference=q.reference
         )
 
-    @app.post("/grade", response_model=GradeResponse, responses=_docs(404, 502, 503), tags=["rag"])
+    @app.post(
+        "/grade", response_model=GradeResponse, responses=_docs(403, 404, 502, 503), tags=["rag"]
+    )
     def grade(body: GradeRequest) -> GradeResponse:
         """Corrige a resposta de uma questão (quiz_id + choice) ou uma afirmação (answer)."""
         correct_choice = None
@@ -138,6 +140,10 @@ def create_app(services: Services) -> FastAPI:
             if entry is None:
                 raise HTTPException(404, "questão não encontrada (já corrigida ou expirada)")
             q, owner = entry
+            if owner and user_id and user_id != owner:
+                # senão o acerto de outra pessoa entraria na memória deste aluno
+                quizzes[body.quiz_id] = entry  # continua valendo para a dona
+                raise HTTPException(403, "esta questão foi criada para outro aluno")
             user_id = user_id or owner  # a questão sabe para quem foi criada
             g: GradeResult = grade_choice(q, body.choice)
             correct_choice = q.correct
@@ -154,7 +160,7 @@ def create_app(services: Services) -> FastAPI:
 
     @app.exception_handler(HTTPException)
     async def http_error(_: Request, exc: HTTPException) -> JSONResponse:
-        codes = {404: "not_found"}
+        codes = {403: "forbidden", 404: "not_found"}
         return error(exc.status_code, codes.get(exc.status_code, "http_error"), str(exc.detail))
 
     # --- auxiliares ------------------------------------------------------------------------

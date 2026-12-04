@@ -147,3 +147,23 @@ def test_docs_publish_the_contract(tmp_path):
 
 def test_agent_error_class_is_the_one_the_api_maps():
     assert issubclass(AgentError, RuntimeError)
+
+
+# --- casos difíceis (auditoria 2026-12-04) ------------------------------------------------
+
+
+@pytest.mark.parametrize("blank", ["     ", "\n\n\t\t", "  a  "])
+def test_blank_question_is_rejected_before_calling_the_llm(tmp_path, blank):
+    # antes: "     " passava no min_length=3 e gastava uma chamada de LLM
+    assert make_client(tmp_path).post("/ask", json={"question": blank}).status_code == 422
+
+
+def test_quiz_cannot_be_graded_into_another_students_memory(tmp_path):
+    client = make_client(tmp_path, json_replies=[QUIZ])
+    quiz_id = client.post("/quiz", json={"topic": "racismo", "user_id": "ana"}).json()["quiz_id"]
+    r = client.post("/grade", json={"quiz_id": quiz_id, "choice": "B", "user_id": "bob"})
+    assert r.status_code == 403
+    assert r.json()["error"] == "forbidden"
+    # a questão continua valendo para a dona
+    r = client.post("/grade", json={"quiz_id": quiz_id, "choice": "B", "user_id": "ana"})
+    assert r.status_code == 200
