@@ -145,6 +145,17 @@ An *embedding* is one chunk's vector; a *request* is one trip to the API, carryi
 
 </details>
 
+## Why you don't swap the embedding model casually
+
+Each embedding model builds its own **vector space**, a kind of map of meanings. On Gemini's map, "crase" lands in one spot; on `multilingual-e5-large`'s, somewhere else, and even the size differs (3072 numbers vs 1024). Measuring the distance between a vector from one map and a vector from the other gives a meaningless result.
+
+That is why **the question must be embedded by the same model that indexed the documents**. If they differ, nothing errors out: the system confidently returns the wrong passages. It is a **silent loss**, the worst kind of RAG failure.
+
+How the project guards against it:
+- The model is part of each chunk's fingerprint: change the model and everything is reindexed ([test](tests/test_incremental.py#L132)). LangChain's `index()` API, in its default mode, does not notice the change ([test](tests/test_langchain_indexing_api.py#L56)).
+- **Local embeddings** (`EMBED_PROVIDER=local`, with fastembed and `multilingual-e5-large`) for copyrighted material in `data/private/`: the text never leaves the machine during indexing. Each provider has its own database (`vectors.db` and `vectors-local.db`), so the two spaces never mix ([test](tests/test_embeddings.py#L31)).
+- At question time, the retrieved passages still go into the prompt of the LLM that writes the answer. For nothing to leave the machine, the LLM would also need to be local.
+
 ## RAG limitations (and how this project handles them)
 
 RAG isn't magic: it trades "the model makes things up" for "the model answers with whatever retrieval brings", and retrieval makes mistakes too. Each limitation below shows what is **already done** (✓) and the **next step** (→) (image in Portuguese).

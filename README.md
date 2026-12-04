@@ -146,6 +146,17 @@ O plano gratuito do Gemini tem limites por minuto e por dia, e um acervo grande 
 
 </details>
 
+## Por que não se troca o modelo de embedding à toa
+
+Cada modelo de embedding cria o seu próprio **espaço vetorial**, uma espécie de mapa de significados. No mapa do Gemini, "crase" cai num lugar; no do `multilingual-e5-large`, cai em outro, e nem o tamanho bate (3072 números contra 1024). Medir a distância entre um vetor de um mapa e um vetor do outro dá um resultado sem sentido.
+
+Por isso **a pergunta precisa ser vetorizada pelo mesmo modelo que indexou os documentos**. Se os dois forem diferentes, o sistema não dá erro: ele devolve trechos errados com toda a confiança. É uma **perda silenciosa**, o pior tipo de falha num RAG.
+
+Como o projeto se protege:
+- O modelo faz parte da impressão digital de cada pedaço: trocou o modelo, tudo é reindexado ([teste](tests/test_incremental.py#L132)). A API `index()` do LangChain, no modo padrão, não percebe a troca ([teste](tests/test_langchain_indexing_api.py#L56)).
+- **Embedding local** (`EMBED_PROVIDER=local`, com fastembed e `multilingual-e5-large`) para o material com direito autoral em `data/private/`: o texto não sai da máquina na indexação. Cada provedor tem o seu banco (`vectors.db` e `vectors-local.db`), então os dois espaços nunca se misturam ([teste](tests/test_embeddings.py#L31)).
+- Na pergunta, os trechos encontrados ainda vão no prompt do LLM que escreve a resposta. Para nada sair da máquina, o LLM também teria que ser local.
+
 ## Limitações do RAG (e como lidar com elas)
 
 RAG não é mágica: troca "o modelo inventa" por "o modelo responde com o que a busca trouxer", e a busca também erra. Cada limitação abaixo tem o que **já está feito** (✓) e o **próximo passo** (→).
