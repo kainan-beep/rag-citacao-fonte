@@ -32,7 +32,12 @@ def main() -> None:
 
     parser = argparse.ArgumentParser(description="Tutor de estudos com RAG")
     sub = parser.add_subparsers(dest="command", required=True)
-    sub.add_parser("index", help="sincroniza data/ (incremental)")
+    ix = sub.add_parser("index", help="sincroniza data/ (incremental)")
+    ix.add_argument(
+        "--include-private",
+        action="store_true",
+        help="inclui data/private/ (o texto é enviado à API de embeddings: confira os termos)",
+    )
     sub.add_parser("watch", help="observa data/ e sincroniza a cada mudança")
     ask = sub.add_parser("ask", help="faz uma pergunta")
     ask.add_argument("question")
@@ -98,7 +103,13 @@ def main() -> None:
 
     registry = Registry()
     try:
-        sync_directory(DATA_DIR, llm, store, registry)  # alinha antes de qualquer coisa
+        private = getattr(args, "include_private", False)
+        if private:
+            print(
+                "Atenção: incluindo data/private/. O texto desses arquivos será enviado à API de "
+                "embeddings (no plano gratuito, o provedor pode usar o conteúdo)."
+            )
+        sync_directory(DATA_DIR, llm, store, registry, include_private=private)
         if args.command == "watch":
             watch(DATA_DIR, lambda: sync_directory(DATA_DIR, llm, store, registry))
     finally:

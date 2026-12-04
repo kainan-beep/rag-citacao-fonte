@@ -54,8 +54,19 @@ def load_pdf(path: Path, source: str, subject: str) -> list[Chunk]:
     return chunk_pdf(pages, source, subject, read_version_date(info_subject))
 
 
+# Material com direito autoral (ex.: PDFs de aula) fica em data/private/<matéria>/: fora do Git
+# e FORA da indexação por padrão, porque indexar envia o texto para a API de embeddings.
+PRIVATE_DIR = "private"
+
+
+def subject_of(path: Path, data_dir: Path) -> str:
+    parts = path.relative_to(data_dir).parts
+    # data/portugues/x.md → "portugues"; data/private/ia/aula.pdf → "ia"
+    return parts[1] if parts[0] == PRIVATE_DIR and len(parts) > 2 else parts[0]
+
+
 def load_file(path: Path, data_dir: Path) -> list[Chunk]:
-    subject = path.relative_to(data_dir).parts[0]  # nome da pasta = matéria
+    subject = subject_of(path, data_dir)  # nome da pasta = matéria
     source = path.relative_to(data_dir).as_posix()  # caminho relativo, igual em Windows e Linux
     if path.suffix == ".pdf":
         return make_ids_unique(load_pdf(path, source, subject))
@@ -63,10 +74,23 @@ def load_file(path: Path, data_dir: Path) -> list[Chunk]:
     return make_ids_unique(CHUNKERS[detect_doc_type(path, text)](text, source, subject))
 
 
-def source_files(data_dir: Path) -> list[Path]:
-    # só arquivos de texto dentro de uma pasta de matéria (ignora data/README.md)
-    return [p for p in sorted(data_dir.rglob("*")) if p.suffix in SUFFIXES and p.parent != data_dir]
+def source_files(data_dir: Path, include_private: bool = False) -> list[Path]:
+    """Arquivos de uma pasta de matéria (ignora data/README.md). data/private/ só entra com
+    include_private=True: é uma decisão consciente, não um efeito colateral de rodar index."""
+    files = []
+    for p in sorted(data_dir.rglob("*")):
+        if p.suffix not in SUFFIXES or p.parent == data_dir:
+            continue
+        parts = p.relative_to(data_dir).parts
+        if parts[0] == PRIVATE_DIR and (not include_private or len(parts) < 3):
+            continue  # privado sem permissão, ou solto em data/private/ sem pasta de matéria
+        files.append(p)
+    return files
 
 
-def load_chunks(data_dir: Path) -> list[Chunk]:
-    return [chunk for path in source_files(data_dir) for chunk in load_file(path, data_dir)]
+def load_chunks(data_dir: Path, include_private: bool = False) -> list[Chunk]:
+    return [
+        chunk
+        for path in source_files(data_dir, include_private)
+        for chunk in load_file(path, data_dir)
+    ]

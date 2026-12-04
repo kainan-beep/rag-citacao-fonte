@@ -220,3 +220,26 @@ def test_pdf_is_chunked_by_page_and_corrupt_pdf_is_skipped(tmp_path):
     store = VectorStore(str(tmp_path / "vectors.db"))
     report = sync_directory(data, FakeLLM(), store, Registry(str(tmp_path / "reg.db")))
     assert report.failed == 1
+
+
+def test_private_material_is_not_indexed_unless_explicitly_included(tmp_path):
+    data = tmp_path / "data"
+    (data / "direito").mkdir(parents=True)
+    (data / "direito" / "lei.txt").write_text("Art. 1º Texto público.\n", "utf-8")
+    (data / "private" / "ia").mkdir(parents=True)
+    (data / "private" / "ia" / "aula.txt").write_text(
+        "cabeçalho\n\n" + "Conteúdo da aula. " * 20, "utf-8"
+    )
+    llm, registry = FakeLLM(), Registry(str(tmp_path / "reg.db"))
+    store = VectorStore(str(tmp_path / "vectors.db"))
+
+    sync_directory(data, llm, store, registry)  # padrão: privado fica de fora
+    assert registry.sources() == {"direito/lei.txt"}
+
+    sync_directory(data, llm, store, registry, include_private=True)  # decisão consciente
+    assert "private/ia/aula.txt" in registry.sources()
+    hit = store.search(llm.embed_query("Conteúdo da aula"), k=1)[0]
+    assert hit.metadata["subject"] == "ia"  # matéria = pasta dentro de private/
+
+    report = sync_directory(data, llm, store, registry)  # index comum depois
+    assert report.removed == 0  # não apaga o privado achando que sumiu

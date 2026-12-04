@@ -100,11 +100,18 @@ def sync_source(
 
 
 def sync_directory(
-    data_dir: Path, llm: LLMClient, store: VectorStore, registry: Registry
+    data_dir: Path,
+    llm: LLMClient,
+    store: VectorStore,
+    registry: Registry,
+    include_private: bool = False,
 ) -> SyncReport:
     total = SyncReport()
     seen = set()
-    for path in source_files(data_dir):
+    if not include_private:
+        # o que já foi indexado de data/private/ não foi "apagado": só não foi olhado agora
+        seen |= {s for s in registry.sources() if s.startswith("private/")}
+    for path in source_files(data_dir, include_private):
         source = path.relative_to(data_dir).as_posix()
         # marcado como "visto" ANTES de ler: se a leitura falhar, o arquivo não pode
         # ser confundido com um arquivo apagado (o que removeria os chunks dele)
