@@ -2,7 +2,7 @@
 
 > A RAG assistant for people preparing for Brazilian public-service exams: it answers from your own study material, in any subject, always citing the source, and updates itself when the material changes.
 
-[![CI](https://github.com/kainan-beep/study-tutor-rag/actions/workflows/ci.yml/badge.svg)](https://github.com/kainan-beep/study-tutor-rag/actions/workflows/ci.yml)
+[![CI](https://github.com/kainan-beep/study-rag-concursos/actions/workflows/ci.yml/badge.svg)](https://github.com/kainan-beep/study-rag-concursos/actions/workflows/ci.yml)
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
 ![Tests](https://img.shields.io/badge/tests-152-brightgreen)
 ![Coverage](https://img.shields.io/badge/coverage-83%25-brightgreen)

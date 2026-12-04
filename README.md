@@ -2,7 +2,7 @@
 
 > RAG para quem estuda para concurso: responde sobre o seu material de estudo, de qualquer matéria, sempre citando a fonte, e se atualiza sozinho quando o material muda.
 
-[![CI](https://github.com/kainan-beep/study-tutor-rag/actions/workflows/ci.yml/badge.svg)](https://github.com/kainan-beep/study-tutor-rag/actions/workflows/ci.yml)
+[![CI](https://github.com/kainan-beep/study-rag-concursos/actions/workflows/ci.yml/badge.svg)](https://github.com/kainan-beep/study-rag-concursos/actions/workflows/ci.yml)
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
 ![Testes](https://img.shields.io/badge/testes-152-brightgreen)
 ![Cobertura](https://img.shields.io/badge/cobertura-83%25-brightgreen)
