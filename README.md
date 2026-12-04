@@ -94,12 +94,32 @@ Os três caminhos de dados (indexar, perguntar e avaliar), com um diagrama para 
 | Editar 1 seção com o monitor ligado | **1 atualizado, 17 ignorados** (medido quando o material tinha 18 trechos, antes do PDF), e a próxima pergunta já usa o texto novo |
 | Perguntas fora do material | "não sei" **sem chamar o LLM** |
 | Vulnerabilidades em dependências (`pip-audit`) | **0**, sem nenhum ignore (troquei o Chroma pelo sqlite-vec, ver [decisão 0003](docs/decisions/0003-chromadb-server-vulns.md)) |
-| Testes | **137**, rodam em ~2 s sem gastar API |
+| Testes | **145**, rodam em ~2 s sem gastar API |
 | Avaliação LLM-as-a-Judge (30 perguntas) | acerto **4,53 → 4,80** · citação **4,53 → 4,80** · fidelidade **5,0** (notas de 1 a 5; tutor Qwen e juiz gpt-oss na Groq, ver [decisão 0004](docs/decisions/0004-groq-for-eval.md)) |
 | Citação certa, medida sem LLM | **89% → 96%** · fora do material → "não sei" em **100%** |
 | "Não sei" indevido | **3 → 1** depois de dividir o Art. 5º (ver [limitações](docs/rag-limitations.md)) |
 | Roteador (qual agente atende) | **20 de 20** frases para o agente certo, incluindo 10 difíceis (gíria, injeção, "faz outra", resposta com justificativa) que dependem do contexto da conversa ([casos](eval/router_cases.jsonl)) |
 | Concordância juiz × pessoa | **75%** das notas iguais e **79%** com até 1 ponto de diferença, **em 8 respostas** avaliadas à mão ([detalhes](docs/judge-agreement.md)) |
+
+## Avaliação da PoC: custo, latência e qualidade
+
+Medido com `python -m src.cli poc --limit 10`: 10 perguntas reais do eval, tutor **Qwen3.8-27B na Groq**, busca com embedding local ([dados brutos](eval/results/poc-2026-12-04.json)).
+
+| O quê | Número | Leitura |
+|---|---|---|
+| **Custo** | **US$ 1,20 por 1.000 perguntas** | Preço da Groq: US$ 0,80 por 1 milhão de tokens de entrada e US$ 4,00 de saída ([fonte](https://console.groq.com/docs/models), consultada em 2026-12-04) |
+| Tokens por pergunta | **1.170 de entrada, 65 de saída** (média) | A entrada é quase toda feita dos trechos recuperados. Por isso cortar o contexto economiza mais que encurtar a resposta: US$ 0,94 dos US$ 1,20 vêm da entrada |
+| **Latência (p50)** | **0,78 s** | Metade das perguntas respondida em menos de 1 s |
+| Latência (p95) | **15 s** | Não é o modelo: as perguntas 8 e 9 esperaram 12 s e 14 s pela **cota grátis** (HTTP 429). Sem essa espera, o LLM levou **0,8 s em média** |
+| Busca (embedding + banco) | **65 ms** | Roda na máquina: menos de 2% do tempo total |
+| **Qualidade** | acerto **4,80**, fidelidade **5,0** (de 1 a 5) | LLM-as-a-Judge nas 30 perguntas (ver [Resultados](#resultados)) |
+
+O que reduziria cada um:
+- **Custo:** menos trechos no prompt (k menor), ou um modelo mais barato. O gpt-oss-20b custa US$ 0,17 de entrada, mas teria que passar pelo eval de qualidade antes.
+- **Latência:** plano pago (sem a fila da cota), streaming (a pessoa vê o texto chegando) e cache de perguntas repetidas.
+- **Qualidade:** o mesmo eval de 30 perguntas garante que cortar custo não piorou a resposta.
+
+A conta do custo e o percentil têm teste ([custo](tests/test_poc.py#L38), [tempo da busca separado do LLM](tests/test_poc.py#L15), [tokens lidos da API](tests/test_groq_client.py#L71)).
 
 ## Por que indexação incremental com hash?
 
