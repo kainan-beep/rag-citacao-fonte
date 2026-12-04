@@ -22,7 +22,7 @@
 
 Every number is sourced: see [Where each number comes from](#where-each-number-comes-from).
 
-**Contents:** [Example](#real-example) · [API](#api) · [Architecture](#architecture) · [Results](#results) · [PoC: cost and latency](#poc-evaluation-cost-latency-and-quality) · [Hashing](#why-hash-based-incremental-indexing) · [Embeddings](#why-you-dont-swap-the-embedding-model-casually) · [Limitations](#rag-limitations-and-how-this-project-handles-them) · [Docker](#docker-the-same-environment-on-my-pc-in-ci-and-on-the-server) · [How to run](#how-to-run)
+**Contents:** [Example](#real-example) · [API](#api) · [Architecture](#architecture) · [Results](#results) · [PoC: cost and latency](#poc-evaluation-cost-latency-and-quality) · [Hashing](#why-hash-based-incremental-indexing) · [Embeddings](#why-you-dont-swap-the-embedding-model-casually) · [Limitations](#rag-limitations-and-how-this-project-handles-them) · [Corporate cloud](#improvement-the-llm-in-a-corporate-cloud-azure-openai-or-aws-bedrock) · [Docker](#docker-the-same-environment-on-my-pc-in-ci-and-on-the-server) · [How to run](#how-to-run)
 
 > The RAG works in Portuguese (the study material is Brazilian law and exam content), so examples below are kept in Portuguese with translations.
 
@@ -403,7 +403,7 @@ RAG isn't magic: it trades "the model makes things up" for "the model answers wi
 | The LLM can still make things up | "only from the passages", "I don't know" without the LLM, judge measures faithfulness | more human scores to calibrate the judge |
 | Malicious document ("ignore the rules") | passages treated as data, delimited, with a test | suspicious-content filter at ingestion |
 | Outdated material | incremental indexing + folder watcher | — |
-| Depends on external services | local embedding; swappable `LLMClient`; retry on 429/503 | local LLM (e.g. Ollama) so nothing leaves the machine |
+| Depends on external services | local embedding; swappable `LLMClient`; retry on 429/503 | LLM in a corporate cloud (Azure OpenAI / Bedrock) or local (Ollama) |
 | Questions that aren't search ("how many articles are there?") | — | router sends them to a structured query (SQL) |
 
 **Real evidence, before and after:** in the first evaluation, all 3 failures were questions about Art. 5. Retrieval ranked the right article first, but at 13,464 characters its vector was "diluted" (distance 0.36–0.40, above the 0.35 threshold Gemini used). I split long articles into groups of clauses, each keeping the article's opening text, and merged a 74-character paragraph into the previous one. Result: correct citations **89% → 96%**, failures **3 → 1**, without touching the threshold. The one still failing then ("house at night", distance 0.377) was logged as a next step; with the local embedding there are 2 failures, both on Art. 5. Details in [docs/rag-limitations.md](docs/rag-limitations.md).
@@ -457,6 +457,44 @@ python -m src.cli poc              # cost, tokens and latency of 10 questions
 python -m src.cli calibrate        # measure the "I don't know" threshold for the embedding model
 pytest                             # 156 tests, no API calls
 ```
+
+## Improvement: the LLM in a corporate cloud (Azure OpenAI or AWS Bedrock)
+
+**Where the project is today:** embedding runs on the machine, so the material doesn't leave it during indexing. But on every question, the 3 retrieved passages go in the prompt to the LLM, which today is Gemini or Groq, on free plans of public APIs. That's fine for a portfolio. Not for a company with student data.
+
+**What a corporate cloud changes:** the same kind of model, but contracted inside the company's own cloud account, with a contract and data-use rules.
+
+```text
+  Today (portfolio)                         Improvement (company)
+  ─────────────────                         ─────────────────────
+  question + 3 passages                     question + 3 passages
+        │                                         │
+        ▼                                         ▼
+  public API (Gemini / Groq)                company's cloud account
+  free plan, standard terms                 (Azure OpenAI or AWS Bedrock)
+                                            · contract with the cloud provider
+                                            · data doesn't go to the model's maker
+                                            · region chosen by the company
+                                            · configurable retention
+```
+
+**What each one promises, per the official documentation (checked on 2026-12-04):**
+
+| | Azure OpenAI | AWS Bedrock |
+|---|---|---|
+| Training on your data | Prompts and completions don't train models without your permission ([source](https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/openai/data-privacy)) | The data-protection page doesn't mention training; confirm in the contract ([source](https://docs.aws.amazon.com/bedrock/latest/userguide/data-protection.html)) |
+| Does the model's maker see the data? | No: "NOT available to OpenAI" ([source](https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/openai/data-privacy)) | No: model providers have no access to prompts and completions ([source](https://docs.aws.amazon.com/bedrock/latest/userguide/data-protection.html)) |
+| Where data is processed | Standard deployment: in the chosen geography; "Global" deployment: any geography ([source](https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/openai/data-privacy)) | Option to process strictly within one region ([source](https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html)) |
+| Retention | Kept for abuse monitoring; a modified option exists, with approval ([source](https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/openai/data-privacy)) | Configurable, including no retention ("none" mode) ([source](https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html)) |
+
+**The link to LGPD** (Brazil's data protection law): it requires security measures for personal data ([art. 46](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm)) and allows sending data abroad only in listed cases, such as contractual safeguards ([art. 33](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm)). A contract with the provider, a chosen region and data kept out of training are exactly what a company uses to comply. That's why a company prefers Azure OpenAI or Bedrock over a public API, even at a higher price.
+
+**Things to check before choosing:**
+- **Region:** not every model runs inside the São Paulo region; some only through global routing, which leaves the country. Check the region table ([Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/models-region-compatibility.html)).
+- **"Global" is cheaper but spreads data:** Azure's global deployment may process in any geography. For student personal data, prefer regional.
+- **Marketing isn't a contract:** the signed terms are what count. The table above summarizes documentation; it doesn't replace legal review.
+
+**What it would take in code:** the project already has the `LLMClient` interface ([decision 0004](docs/decisions/0004-groq-for-eval.md) switched the judge's provider without touching anything else). It would need one new class (e.g. `BedrockClient`) and `RAG_PROVIDER=bedrock` in `.env`. Then rerun the 30-question eval and the PoC, because a new model can change quality, cost and latency.
 
 ## Docker: the same environment on my PC, in CI and on the server
 

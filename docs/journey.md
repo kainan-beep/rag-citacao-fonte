@@ -298,3 +298,17 @@ na máquina (`multilingual-e5-large`, [decisão 0005](decisions/0005-local-embed
 - **Problema:** esta máquina não tem Docker. A prova de que a imagem funciona fica no CI, num
   Linux limpo, a cada commit. Decisão: [0006](decisions/0006-docker.md).
 - **Testes:** 152 → 156.
+
+## Nuvem corporativa para o LLM (2026-12-04, pesquisa)
+
+- **Por quê:** o embedding já é local, mas os 3 trechos de cada pergunta vão para o LLM numa API
+  pública (Gemini/Groq, plano grátis). Numa empresa com dados de alunos, o caminho é contratar o
+  LLM dentro da própria nuvem (Azure OpenAI ou AWS Bedrock).
+- **O que a documentação oficial diz (consultada hoje):** Azure: prompts não treinam modelos sem
+  permissão e não ficam disponíveis para a OpenAI; implantação "Global" pode processar em qualquer
+  geografia. Bedrock: provedores de modelo não acessam prompts; retenção configurável (até
+  "none"); opção de processar numa região só. A página de proteção de dados do Bedrock não fala de
+  treino: anotei "confirmar no contrato" em vez de afirmar.
+- **Ligação com a LGPD:** art. 46 (segurança) e art. 33 (transferência internacional).
+- **Não implementado:** ficou como melhoria no README, com o caminho no código (`LLMClient` +
+  nova classe + rodar de novo eval e PoC).

@@ -22,7 +22,7 @@
 
 Cada número tem fonte: veja [De onde vem cada número](#de-onde-vem-cada-número).
 
-**Índice:** [Exemplo](#exemplo-real) · [API](#api) · [Arquitetura](#arquitetura) · [Resultados](#resultados) · [PoC: custo e latência](#avaliação-da-poc-custo-latência-e-qualidade) · [Hash](#por-que-indexação-incremental-com-hash) · [Embeddings](#por-que-não-se-troca-o-modelo-de-embedding-à-toa) · [Limitações](#limitações-do-rag-e-como-lidar-com-elas) · [Docker](#docker-o-mesmo-ambiente-no-pc-no-ci-e-no-servidor) · [Como rodar](#como-rodar)
+**Índice:** [Exemplo](#exemplo-real) · [API](#api) · [Arquitetura](#arquitetura) · [Resultados](#resultados) · [PoC: custo e latência](#avaliação-da-poc-custo-latência-e-qualidade) · [Hash](#por-que-indexação-incremental-com-hash) · [Embeddings](#por-que-não-se-troca-o-modelo-de-embedding-à-toa) · [Limitações](#limitações-do-rag-e-como-lidar-com-elas) · [Nuvem corporativa](#melhoria-o-llm-numa-nuvem-corporativa-azure-openai-ou-aws-bedrock) · [Docker](#docker-o-mesmo-ambiente-no-pc-no-ci-e-no-servidor) · [Como rodar](#como-rodar)
 
 ## O problema
 Quem estuda para concurso acumula PDFs, leis, resumos e aulas de várias matérias, e perde tempo procurando onde está cada coisa. O material muda (leis são alteradas, resumos são reescritos). Um chatbot comum inventa a resposta e não diz de onde tirou.
@@ -404,7 +404,7 @@ RAG não é mágica: troca "o modelo inventa" por "o modelo responde com o que a
 | O LLM ainda pode inventar | "só com os trechos", "não sei" sem LLM, juiz mede fidelidade | mais notas humanas para calibrar o juiz |
 | Documento malicioso ("ignore as regras") | trechos tratados como dados, delimitados, com teste | filtro de conteúdo suspeito na ingestão |
 | Material desatualizado | indexação incremental + monitor de pasta | — |
-| Depende de serviços externos | embedding local; `LLMClient` trocável; nova tentativa em 429/503 | LLM local (ex.: Ollama) para nada sair da máquina |
+| Depende de serviços externos | embedding local; `LLMClient` trocável; nova tentativa em 429/503 | LLM numa nuvem corporativa (Azure OpenAI / Bedrock) ou local (Ollama) |
 | Pergunta que não é de busca ("quantos artigos há?") | — | roteador manda para consulta estruturada (SQL) |
 
 **Prova real, com antes e depois:** na primeira avaliação, as 3 falhas foram perguntas sobre o Art. 5º. A busca achava o artigo certo em 1º lugar, mas, com 13.464 caracteres, o vetor dele ficava "diluído" (distância 0,36 a 0,40, acima do limite de 0,35 que o Gemini usava). Dividi artigos longos em grupos de incisos, cada um com o caput, e juntei o parágrafo de 74 caracteres ao anterior. Resultado: citação certa de **89% para 96%**, falhas de **3 para 1**, sem mexer no limite. A pergunta que ainda falhava ("casa à noite", distância 0,377) ficou registrada como próximo passo; com o embedding local, são 2 falhas, ambas no Art. 5º. Detalhes em [docs/rag-limitations.md](docs/rag-limitations.md).
@@ -471,6 +471,44 @@ python -m src.cli calibrate        # mede o limite do "não sei" do modelo de em
 python -m src.cli serve            # sobe a API (documentação em http://127.0.0.1:8000/docs)
 pytest                             # 156 testes, sem chamar a API
 ```
+
+## Melhoria: o LLM numa nuvem corporativa (Azure OpenAI ou AWS Bedrock)
+
+**Onde o projeto está hoje:** o embedding roda na máquina, então o material não sai dela na indexação. Mas, a cada pergunta, os 3 trechos encontrados vão no prompt para o LLM, que hoje é o Gemini ou a Groq, em planos gratuitos de API pública. Para um portfólio, serve. Para uma empresa com dados de alunos, não.
+
+**O que muda numa nuvem corporativa:** o mesmo tipo de modelo, mas contratado dentro da conta de nuvem da empresa, com contrato e regras de uso de dados.
+
+```text
+  Hoje (portfólio)                          Melhoria (empresa)
+  ────────────────                          ──────────────────
+  pergunta + 3 trechos                      pergunta + 3 trechos
+        │                                         │
+        ▼                                         ▼
+  API pública (Gemini / Groq)               conta da empresa na nuvem
+  plano grátis, termos padrão               (Azure OpenAI ou AWS Bedrock)
+                                            · contrato com o provedor da nuvem
+                                            · dados não vão para quem fez o modelo
+                                            · região escolhida pela empresa
+                                            · retenção configurável
+```
+
+**O que cada um promete, segundo a documentação oficial (consultada em 2026-12-04):**
+
+| | Azure OpenAI | AWS Bedrock |
+|---|---|---|
+| Treino com os seus dados | Prompts e respostas não treinam modelos sem a sua permissão ([fonte](https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/openai/data-privacy)) | A página de proteção de dados não fala de treino; confirmar no contrato ([fonte](https://docs.aws.amazon.com/bedrock/latest/userguide/data-protection.html)) |
+| Quem fez o modelo vê os dados? | Não: "NOT available to OpenAI" ([fonte](https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/openai/data-privacy)) | Não: os provedores de modelo não têm acesso a prompts e respostas ([fonte](https://docs.aws.amazon.com/bedrock/latest/userguide/data-protection.html)) |
+| Onde os dados são processados | Implantação padrão: na geografia escolhida; implantação "Global": em qualquer geografia ([fonte](https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/openai/data-privacy)) | Opção de processar só dentro de uma região ([fonte](https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html)) |
+| Retenção | Guarda para monitorar abuso; existe opção modificada, com aprovação ([fonte](https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/openai/data-privacy)) | Configurável, inclusive sem retenção (modo "none") ([fonte](https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html)) |
+
+**A ligação com a LGPD:** a lei exige medidas de segurança para dados pessoais ([art. 46](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm)) e só permite mandar dados para fora do país em casos previstos, como garantias contratuais ([art. 33](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm)). Contrato com o provedor, região escolhida e dados fora do treino são exatamente as peças que a empresa usa para cumprir isso. É por isso que uma empresa prefere Azure OpenAI ou Bedrock a uma API pública, mesmo pagando mais.
+
+**Cuidados antes de escolher:**
+- **Região:** nem todo modelo roda dentro da região de São Paulo; alguns só por roteamento global, que sai do país. Conferir a tabela de regiões ([Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/models-region-compatibility.html)).
+- **"Global" barateia, mas espalha:** a implantação global do Azure pode processar em qualquer geografia. Para dado pessoal de aluno, preferir a regional.
+- **Promessa de marketing não é contrato:** o que vale são os termos assinados. A tabela acima resume a documentação, não substitui o jurídico.
+
+**Como seria no código:** o projeto já tem a interface `LLMClient` ([decisão 0004](docs/decisions/0004-groq-for-eval.md) trocou o juiz de provedor sem mexer no resto). Bastaria uma classe nova (por exemplo `BedrockClient`) e `RAG_PROVIDER=bedrock` no `.env`. Depois, rodar de novo o eval de 30 perguntas e a PoC, porque trocar o modelo pode mudar qualidade, custo e latência.
 
 ## Docker: o mesmo ambiente no PC, no CI e no servidor
 
