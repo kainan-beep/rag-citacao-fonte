@@ -217,7 +217,7 @@ RAG isn't magic: it trades "the model makes things up" for "the model answers wi
 | **0.35** ("I don't know" threshold) | Calibrated on Gemini: relevant chunks at 0.20–0.28, off-topic at 0.39–0.43 | [journey, stage 1](docs/journey.md) |
 | **4.53 → 4.80**, **89% → 96%**, **3 → 1** | 30-question evaluation before and after splitting Art. 5 | [`eval/results/`](eval/results/) and the [report](docs/assets/eval-report.md) |
 | **75% / 79%** agreement | Judge scores vs. a human's, on 8 answers | [`eval/human_scores.jsonl`](eval/human_scores.jsonl), [details](docs/judge-agreement.md) |
-| **137 tests** | Run with a fake LLM, no network | `pytest` |
+| **145 tests** | Run with a fake LLM, no network | `pytest` |
 
 ## The journey, stage by stage
 
@@ -248,7 +248,7 @@ python -m src.cli index            # index data/
 python -m src.cli ask "Quais são os fundamentos da República?"
 python -m src.cli chat --user ana  # chat with memory and agents (use fictitious names)
 python -m src.cli serve            # start the API (docs at http://127.0.0.1:8000/docs)
-pytest                             # 137 tests, no API calls
+pytest                             # 145 tests, no API calls
 ```
 
 ## Data

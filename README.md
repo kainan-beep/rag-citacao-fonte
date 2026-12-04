@@ -226,7 +226,7 @@ Todo número deste README pode ser reproduzido ou conferido:
 | **4 CVEs** do Chroma | Motivo da troca pelo sqlite-vec | [decisão 0003](docs/decisions/0003-chromadb-server-vulns.md) |
 | **1.000 requisições/dia** (Groq) | Limite lido nos cabeçalhos da API nesta conta | [decisão 0004](docs/decisions/0004-groq-for-eval.md) |
 | **75% / 79%** de concordância | Notas do juiz comparadas com as de uma pessoa em 8 respostas | [`eval/human_scores.jsonl`](eval/human_scores.jsonl) e [detalhes](docs/judge-agreement.md) |
-| **137 testes** | Rodam com LLM falso, sem rede | `pytest` |
+| **145 testes** | Rodam com LLM falso, sem rede | `pytest` |
 
 ## A jornada, etapa por etapa
 
@@ -262,7 +262,7 @@ python -m src.cli watch            # reindexa sozinho quando um arquivo muda
 python -m src.cli chat --user ana  # conversa com memória e agentes (use nomes fictícios)
 python -m src.cli router-eval      # confere o roteador nos 20 casos
 python -m src.cli serve            # sobe a API (documentação em http://127.0.0.1:8000/docs)
-pytest                             # 137 testes, sem chamar a API
+pytest                             # 145 testes, sem chamar a API
 ```
 
 ## Dados

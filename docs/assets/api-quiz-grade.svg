@@ -46,12 +46,14 @@
 
 <!-- erros -->
 <text x="24" y="430" font-size="14" font-weight="700" fill="#111827">Quando algo dá errado, a API responde com um código estável em vez de cair:</text>
-<rect x="24" y="444" width="282" height="40" rx="8" fill="#fffbeb" stroke="#d97706" stroke-opacity="0.6"/>
-<text x="38" y="469" font-size="13" fill="#1f2937"><tspan font-weight="700">422</tspan> entrada inválida (campo e motivo)</text>
-<rect x="318" y="444" width="282" height="40" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-opacity="0.45"/>
-<text x="332" y="469" font-size="13" fill="#1f2937"><tspan font-weight="700">502</tspan> o LLM devolveu saída inválida</text>
-<rect x="612" y="444" width="282" height="40" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-opacity="0.45"/>
-<text x="626" y="469" font-size="13" fill="#1f2937"><tspan font-weight="700">503</tspan> cota do LLM esgotada</text>
-<rect x="906" y="444" width="298" height="40" rx="8" fill="#f9fafb" stroke="#6b7280" stroke-opacity="0.5"/>
-<text x="920" y="469" font-size="13" fill="#1f2937"><tspan font-weight="700">500</tspan> erro inesperado (detalhe no log)</text>
+<rect x="24" y="444" width="228" height="40" rx="8" fill="#fffbeb" stroke="#d97706" stroke-opacity="0.6"/>
+<text x="38" y="469" font-size="13" fill="#1f2937"><tspan font-weight="700">422</tspan> entrada inválida</text>
+<rect x="262" y="444" width="228" height="40" rx="8" fill="#f9fafb" stroke="#6b7280" stroke-opacity="0.5"/>
+<text x="276" y="469" font-size="13" fill="#1f2937"><tspan font-weight="700">404</tspan> questão já corrigida</text>
+<rect x="500" y="444" width="228" height="40" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-opacity="0.45"/>
+<text x="514" y="469" font-size="13" fill="#1f2937"><tspan font-weight="700">502</tspan> LLM: saída inválida</text>
+<rect x="738" y="444" width="228" height="40" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-opacity="0.45"/>
+<text x="752" y="469" font-size="13" fill="#1f2937"><tspan font-weight="700">503</tspan> cota do LLM esgotada</text>
+<rect x="976" y="444" width="228" height="40" rx="8" fill="#f9fafb" stroke="#6b7280" stroke-opacity="0.5"/>
+<text x="990" y="469" font-size="13" fill="#1f2937"><tspan font-weight="700">500</tspan> erro inesperado (log)</text>
 </svg>
