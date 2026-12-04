@@ -119,7 +119,7 @@ not in the material.
 | **US$ 0.96**, **0.78 s**, **3.2 s** | PoC cost of 1,000 questions, p50 and p95 | `python -m src.cli poc` → [result](results/poc-2026-12-04.json) |
 | Correctness **4.53 → 4.80 → 4.73 → 4.67**; correct citation **89% → 96%**; wrong "I don't know" **3 → 1 → 2** | 30-question eval runs: before and after splitting Art. 5 (Gemini), after switching to the local embedding, , after renaming "tutor" to "RAG" in the prompt, and after making the prompts domain-neutral (correctness 4.67, faithfulness 5.0) | [`document/results/`](results) and the [report](../assets/eval-report.md) |
 | **75% / 79%** agreement | Judge scores vs. a human's, on 8 answers | [`config/eval/human_scores.jsonl`](../config/eval/human_scores.jsonl), [details](other/judge-agreement.md) |
-| **201 tests**, **85%** coverage | Run with a fake LLM and embedding, no network | `pytest` |
+| **202 tests**, **85%** coverage | Run with a fake LLM and embedding, no network | `pytest` |
 
 ## The journey, stage by stage
 

@@ -164,3 +164,14 @@ def test_notes_keep_text_before_first_section():
 def test_notes_title_and_metadata_alone_make_no_extra_chunk():
     text = "# Título\n\n> version_date: 2026-01-01\n> Material sintético.\n\n## Crase\nTexto."
     assert refs(chunk_notes(text, "a.md", "portugues")) == ["## Crase"]
+
+
+def test_notes_ignore_heading_inside_code_block():
+    # "## " dentro de ``` é código (ex.: comentário de shell), não um título novo
+    text = (
+        "## Comandos\nRode:\n```bash\n## isto é comentário\nls\n```\n"
+        "Fim.\n~~~\n## outro\n~~~\n## Crase\nx"
+    )
+    chunks = chunk_notes(text, "a.md", "portugues")
+    assert refs(chunks) == ["## Comandos", "## Crase"]
+    assert "## isto é comentário" in chunks[0].text and "## outro" in chunks[0].text

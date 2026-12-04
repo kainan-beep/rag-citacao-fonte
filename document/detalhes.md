@@ -132,7 +132,7 @@ Todo número deste README pode ser reproduzido ou conferido:
 | **4 CVEs** do Chroma | Motivo da troca pelo sqlite-vec | [decisão 0003](decisions/0003-chromadb-server-vulns.md) |
 | **1.000 requisições/dia** (Groq) | Limite lido nos cabeçalhos da API nesta conta | [decisão 0004](decisions/0004-groq-for-eval.md) |
 | **75% / 79%** de concordância | Notas do juiz comparadas com as de uma pessoa em 8 respostas | [`config/eval/human_scores.jsonl`](../config/eval/human_scores.jsonl) e [detalhes](other/judge-agreement.md) |
-| **201 testes**, **85%** de cobertura | Rodam com LLM e embedding falsos, sem rede | `pytest` |
+| **202 testes**, **85%** de cobertura | Rodam com LLM e embedding falsos, sem rede | `pytest` |
 
 ## A jornada, etapa por etapa
 

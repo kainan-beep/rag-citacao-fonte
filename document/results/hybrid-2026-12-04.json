@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-04",
+  "method": "vetor (e5-large, top 10) + palavra-chave (FTS5/BM25, top 10), fusão RRF (k=60)",
+  "questions_in_material": 27,
+  "public_28_chunks": {
+    "vector_hit_at_3": 26,
+    "hybrid_hit_at_3": 27
+  },
+  "full_3167_chunks": {
+    "vector_hit_at_3": 26,
+    "hybrid_hit_at_3": 26
+  },
+  "decision": "não adotada: +1 pergunta só no índice pequeno, nenhum ganho no grande; exigiria uma segunda tabela sincronizada com a indexação incremental"
+}

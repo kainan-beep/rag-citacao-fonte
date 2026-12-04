@@ -381,3 +381,13 @@ na máquina (`multilingual-e5-large`, [decisão 0005](decisions/0005-local-embed
   (o GIL esconde a corrida). Com `sys.setswitchinterval(1e-6)` o teste falha sem trava (3 de 3
   rodadas) e passa com ela. Custo: a suíte foi de ~4 s para ~10 s.
 - **Número:** 189 → 201 testes.
+
+## Refinos: bloco de código e busca híbrida (2026-12-04)
+
+- **`## ` dentro de bloco de código** (``` ou ~~~) num resumo virava título novo. Corrigido com teste.
+- **Busca híbrida testada e não adotada:** vetor + palavra-chave (FTS5/BM25), fusão RRF.
+  Índice público: hit@3 26 → 27 de 27. Índice com os PDFs: 26 → 26 (a pergunta sobre proteção de
+  dados pessoais continua errando: o material grande tem muito "dados pessoais"). Ganho só no
+  índice pequeno não paga uma segunda tabela sincronizada com a indexação incremental
+  ([resultado](results/hybrid-2026-12-04.json), [script](../scripts/hybrid_experiment.py)).
+

@@ -127,10 +127,24 @@ def _has_content(preamble: str) -> bool:
     )
 
 
+FENCE_RE = re.compile(r"^(```|~~~)", re.MULTILINE)
+
+
+def _sections_outside_code(text: str) -> list[re.Match]:
+    """Títulos "## " fora de blocos ``` / ~~~ (dentro deles, "## " é código, ex.: comentário)."""
+    fences = [m.start() for m in FENCE_RE.finditer(text)]
+    # pares abre/fecha; bloco sem fechamento vai até o fim do texto
+    blocks = [
+        (fences[i], fences[i + 1] if i + 1 < len(fences) else len(text))
+        for i in range(0, len(fences), 2)
+    ]
+    return [m for m in SECTION_RE.finditer(text) if not any(a < m.start() < b for a, b in blocks)]
+
+
 def chunk_notes(text: str, source: str, subject: str) -> list[Chunk]:
     """Um chunk por seção '## Título' de um resumo em Markdown."""
     version_date = read_version_date(text)
-    starts = list(SECTION_RE.finditer(text))
+    starts = _sections_outside_code(text)
     chunks = []
     # texto antes do 1º "## " (ou o arquivo todo, se não houver seções) não pode sumir do índice
     preamble = text[: starts[0].start() if starts else len(text)].strip()
