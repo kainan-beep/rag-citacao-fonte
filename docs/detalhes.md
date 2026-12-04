@@ -158,7 +158,7 @@ Além das escolhas em [Por que essas escolhas](../README.md#por-que-essas-escolh
 
 ## Melhoria: o LLM numa nuvem corporativa (Azure OpenAI ou AWS Bedrock)
 
-**Onde o projeto está hoje:** o embedding roda na máquina, então o material não sai dela na indexação. Mas, a cada pergunta, os 3 trechos encontrados vão no prompt para o LLM, que hoje é o Gemini ou a Groq, em planos gratuitos de API pública. Para um portfólio, serve. Para uma empresa com dados de alunos, não.
+**Onde o projeto está hoje:** o embedding roda na máquina, então o material não sai dela na indexação. Mas, a cada pergunta, os 3 trechos encontrados vão no prompt para o LLM, que hoje é o Gemini ou a Groq, em planos gratuitos de API pública. Para um portfólio, serve. Para uma empresa com dados de clientes ou da equipe, não.
 
 **O que muda numa nuvem corporativa:** o mesmo tipo de modelo, mas contratado dentro da conta de nuvem da empresa, com contrato e regras de uso de dados.
 
@@ -189,7 +189,7 @@ Além das escolhas em [Por que essas escolhas](../README.md#por-que-essas-escolh
 
 **Cuidados antes de escolher:**
 - **Região:** nem todo modelo roda dentro da região de São Paulo; alguns só por roteamento global, que sai do país. Conferir a tabela de regiões ([Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/models-region-compatibility.html)).
-- **"Global" barateia, mas espalha:** a implantação global do Azure pode processar em qualquer geografia. Para dado pessoal de aluno, preferir a regional.
+- **"Global" barateia, mas espalha:** a implantação global do Azure pode processar em qualquer geografia. Para dado pessoal de clientes ou da equipe, preferir a regional.
 - **Promessa de marketing não é contrato:** o que vale são os termos assinados. A tabela acima resume a documentação, não substitui o jurídico.
 
 **Como seria no código:** o projeto já tem a interface `LLMClient` ([decisão 0004](decisions/0004-groq-for-eval.md) trocou o juiz de provedor sem mexer no resto). Bastaria uma classe nova (por exemplo `BedrockClient`) e `RAG_PROVIDER=bedrock` no `.env`. Depois, rodar de novo o eval de 30 perguntas e a PoC, porque trocar o modelo pode mudar qualidade, custo e latência.
@@ -225,8 +225,8 @@ Além das escolhas em [Por que essas escolhas](../README.md#por-que-essas-escolh
 | API em `0.0.0.0` só dentro do container; `-p 127.0.0.1:8000:8000` fora | A API não tem login: continua acessível só desta máquina | [teste](../tests/test_cli.py#L96) do `--host` |
 
 ```powershell
-docker build -t study-rag .
-docker run --env-file .env -p 127.0.0.1:8000:8000 -v rag-model:/cache study-rag
+docker build -t rag-api .
+docker run --env-file .env -p 127.0.0.1:8000:8000 -v rag-model:/cache rag-api
 ```
 
 Na primeira vez, o container baixa o modelo para o volume `rag-model`, indexa `data/` e sobe a API em `http://127.0.0.1:8000/docs`.

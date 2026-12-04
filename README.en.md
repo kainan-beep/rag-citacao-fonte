@@ -1,6 +1,6 @@
-# Source-citing RAG: civil-service exam case
+# Source-citing RAG for documents that change
 
-> A RAG that answers about documents that change, always citing the source (article, section or page), and says "I don't know" when the answer isn't in the material. Test case with public data: Brazilian civil-service exam material (laws, notes, lectures and PDFs).
+> A RAG that answers about documents that change, always citing the source (article, section or page), and says "I don't know" when the answer isn't in the material. Tested on public data: laws, notes, lecture transcripts and a PDF.
 
 [![CI](https://github.com/kainan-beep/study-rag-concursos/actions/workflows/ci.yml/badge.svg)](https://github.com/kainan-beep/study-rag-concursos/actions/workflows/ci.yml)
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
@@ -22,32 +22,33 @@
 
 Every number is sourced: see [Where each number comes from](docs/details.en.md#where-each-number-comes-from).
 
-**Contents:** [Problem](#the-problem) · [3tentos](#from-exams-to-agribusiness-the-same-rag-at-3tentos) · [Example](#real-example) · [API](#api) · [Architecture](#architecture) · [Results](#results) · [Cost and latency](#poc-evaluation-cost-latency-and-quality) · [Limitations](#rag-limitations-and-how-this-project-handles-them) · [How to run](#how-to-run) · [Going deeper](#going-deeper)
+**Contents:** [Problem](#the-problem) · [Where it fits](#where-it-fits) · [Example](#real-example) · [API](#api) · [Architecture](#architecture) · [Results](#results) · [Cost and latency](#poc-evaluation-cost-latency-and-quality) · [Limitations](#rag-limitations-and-how-this-project-handles-them) · [How to run](#how-to-run) · [Going deeper](#going-deeper)
 
-> The RAG works in Portuguese (the study material is Brazilian law and exam content), so examples below are kept in Portuguese with translations.
+> The RAG works in Portuguese (the test data is Brazilian law and course material), so examples below are kept in Portuguese with translations.
 
 ## The problem
-Important knowledge lives scattered across PDFs, regulations and notes that change over time. Finding the right answer takes time, and a regular chatbot makes up an answer without saying where it came from: on a technical or regulated subject, that is worse than not answering.
+Technical and regulatory knowledge lives scattered across PDFs, manuals, policies and rules that change over time. Finding the right answer takes time, and a regular chatbot makes up an answer without saying where it came from: on a technical or regulated subject, that is worse than not answering.
 
-This project solves it in a concrete case, with public data: studying for Brazilian civil-service exams. Laws get amended, notes get rewritten, lectures get transcribed; every answer cites the article, section or page, and the index updates itself when a file changes.
+This RAG answers **only from the documents**, cites the source of every claim (article, section, paragraph or page), says "I don't know" when the documents don't have the answer, and updates itself when a file changes. To measure all of this with reproducible numbers, it was tested on **public data**: Brazilian legislation (which gets amended), notes (rewritten), lecture transcripts and a PDF.
 
-## From exams to agribusiness: the same RAG at 3tentos
-3tentos works on three fronts: selling farm inputs, grain origination and industrialization (soybeans into meal and biodiesel; corn into DDG and ethanol), and uses barter to finance growers ([source](https://www.infomoney.com.br/business/3tentos-um-ecossistema-raro-em-expansao-e-queridinha-do-mercado-financeiro/)). Each front has documents that change and questions that need a source. These are use hypotheses, not company requests:
+## Where it fits
+The test set is public, but the design fits any area with documents that change and questions that need a source:
 
-| Front | Documents | Typical question | What this project brings |
+| Situation | Documents | Typical question | What this project solves |
 |---|---|---|---|
-| Input stores | labels and data sheets for crop protection, seeds and fertilizers | "What is this product's rate for soybeans?" | answer with the label page; "I don't know" when the label doesn't say |
-| Sales and barter | commercial and credit policies, standard contracts | "What is the deadline to pay for inputs in grain?" | incremental indexing: a new policy replaces the old one, and the old version leaves search |
-| Industry | operating procedures and safety rules | "What is the boiler shutdown procedure?" | section-based chunking and exact citation of the procedure |
-| Sales and inventory | tables, not text | "How much seed did we sell in March?" | the router sends it to a SQL query, not to the RAG (known limitation) |
+| Technical product catalog | labels, data sheets, manuals | "What is this product's recommended rate?" | answer with the document page; "I don't know" when the document doesn't say |
+| Policies that change | commercial and credit policies, standard contracts | "What is the payment deadline for this option?" | incremental indexing: the new version replaces the old one, and the old one leaves search |
+| Procedures and safety | operating procedures, internal rules | "What is the equipment shutdown procedure?" | section-based chunking and exact citation of the procedure |
+| Team training | the same material | "Quiz me on this product" | quiz generator and grader, with per-person memory of hits and misses |
+| Business numbers | sales and inventory tables, not text | "How much did we sell in March?" | the router sends it to a SQL query, not to the RAG (known limitation) |
 
-**What changes to take it to agribusiness:** swap `data/` (each folder becomes an area), add a chunker if the format needs it, write eval questions with answers, recalibrate the "I don't know" threshold (`python -m src.cli calibrate`) and run the LLM in a [corporate cloud](docs/details.en.md#improvement-the-llm-in-a-corporate-cloud-azure-openai-or-aws-bedrock). The code doesn't change.
+**To use it with other documents:** swap `data/` (each folder becomes an area), add a chunker if the format needs it, write eval questions with answers, recalibrate the "I don't know" threshold (`python -m src.cli calibrate`) and run the LLM in a [corporate cloud](docs/details.en.md#improvement-the-llm-in-a-corporate-cloud-azure-openai-or-aws-bedrock). The code doesn't change.
 
 ## The solution
 - **RAG with mandatory citations:** the prompt requires the answer to cite its source (article, section, paragraph or page), and every answer ships with the list of chunks used. If no chunk is similar to the question, it says "I don't know" without even calling the LLM ([test](tests/test_lc_chain.py#L63)).
 - **Hash-based incremental indexing:** only what changed is reprocessed. Edited one section? 1 embedding, not 28 (the whole material).
-- **Specialist agents:** a router sends each message to the **explainer**, the **quiz generator** (multiple choice A–E with answer key and source) or the **grader**, which records your mistakes in memory on its own.
-- **Per-student memory:** in a new session, the RAG remembers what you got wrong ("Last time you got Art. 5 wrong. Want to review?") and understands follow-up questions ("and what's the penalty?" after talking about racism) ([test 1](tests/test_memory.py#L52), [test 2](tests/test_rewrite.py#L58)).
+- **Specialist agents:** a router sends each message to the **explainer**, the **quiz generator** (to train whoever uses the material; multiple choice A–E with answer key and source) or the **grader**, which records your mistakes in memory on its own.
+- **Per-user memory:** in a new session, the RAG remembers what you got wrong ("Last time you got Art. 5 wrong. Want to review?") and understands follow-up questions ("and what's the penalty?" after talking about racism) ([test 1](tests/test_memory.py#L52), [test 2](tests/test_rewrite.py#L58)).
 - **LLM-as-a-Judge evaluation:** 30 questions with answer keys, scores per subject and an objective metric that doesn't depend on an LLM.
 
 ```text
@@ -69,7 +70,7 @@ AGENTS: who handles each message
   └────────────────────┘    └────────────────────┘    └──────────┬─────────┘
                                                                  ▼
                                                ┌──────────────────────────────────┐
-                                               │ Student memory: hits and         │
+                                               │ Per-user memory: hits and        │
                                                │ mistakes ("Last time you         │
                                                │ missed Art. 5. Review it?")      │
                                                └──────────────────────────────────┘
@@ -133,7 +134,7 @@ When something goes wrong, the API answers with a stable code instead of crashin
 import httpx
 
 quiz = httpx.post(
-    "http://127.0.0.1:8000/quiz", json={"topic": "crase", "user_id": "aluno-demo"}
+    "http://127.0.0.1:8000/quiz", json={"topic": "crase", "user_id": "usuario-demo"}
 ).json()
 httpx.post("http://127.0.0.1:8000/grade", json={"quiz_id": quiz["quiz_id"], "choice": "C"}).json()
 # response shape: {"verdict": "correto" | "errado", "explanation": "...", "reference": "## Crase", "correct_choice": "C", ...}
@@ -175,7 +176,7 @@ The system does two things, at two different moments:
 ```
 
 ```text
-② RAG: runs for every student question
+② RAG: runs for every user question
 
   "Quais são os Poderes da União?" (what are the branches of government?)
             │

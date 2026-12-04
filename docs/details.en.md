@@ -129,7 +129,7 @@ not in the material.
 4. **LLM-as-a-Judge.** Gemini's free quota (20/day) couldn't cover the eval, so the judge moved to Groq with a model from another family. The eval confirmed a suspicion: oversized Art. 5 was "diluted". Splitting it raised correct citations from **89% to 96%**. Checked the judge by hand: **75%** agreement on 8 answers.
 5. **Memory.** The RAG remembers mistakes and opens sessions offering a review. Follow-up questions failed retrieval; rewriting them with the history moved the right chunk from 3rd to 1st place.
 6. **Router + agents.** Explainer, quiz generator and grader, with every LLM output validated. Answering "B" to a quiz never hits the LLM. A review with hard messages found 4 context bugs ("make another" without a topic, answers with justification not graded, and more); with conversation context, the router reached **20/20**.
-7. **API.** Pydantic contracts, stable error codes and the answer key kept server-side. Tests caught a design bug: grading didn't record the mistake for the right student when the client omitted `user_id`.
+7. **API.** Pydantic contracts, stable error codes and the answer key kept server-side. Tests caught a design bug: grading didn't record the mistake for the right user when the client omitted `user_id`.
 8. **Local embedding.** To use copyrighted material without sending it to an API, embedding moved onto the machine. The swap showed in practice that everything depending on the model must follow it, including the "I don't know" threshold; recalibrating became the `calibrate` command. The PoC cost dropped from US$ 1.20 to US$ 0.96 per 1,000 questions.
 
 ## Technical decisions
@@ -143,7 +143,7 @@ Beyond the choices in [Why these choices](../README.en.md#why-these-choices):
 
 ## Improvement: the LLM in a corporate cloud (Azure OpenAI or AWS Bedrock)
 
-**Where the project is today:** embedding runs on the machine, so the material doesn't leave it during indexing. But on every question, the 3 retrieved passages go in the prompt to the LLM, which today is Gemini or Groq, on free plans of public APIs. That's fine for a portfolio. Not for a company with student data.
+**Where the project is today:** embedding runs on the machine, so the material doesn't leave it during indexing. But on every question, the 3 retrieved passages go in the prompt to the LLM, which today is Gemini or Groq, on free plans of public APIs. That's fine for a portfolio. Not for a company with customer or staff data.
 
 **What a corporate cloud changes:** the same kind of model, but contracted inside the company's own cloud account, with a contract and data-use rules.
 
@@ -174,7 +174,7 @@ Beyond the choices in [Why these choices](../README.en.md#why-these-choices):
 
 **Things to check before choosing:**
 - **Region:** not every model runs inside the São Paulo region; some only through global routing, which leaves the country. Check the region table ([Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/models-region-compatibility.html)).
-- **"Global" is cheaper but spreads data:** Azure's global deployment may process in any geography. For student personal data, prefer regional.
+- **"Global" is cheaper but spreads data:** Azure's global deployment may process in any geography. For personal data of customers or staff, prefer regional.
 - **Marketing isn't a contract:** the signed terms are what count. The table above summarizes documentation; it doesn't replace legal review.
 
 **What it would take in code:** the project already has the `LLMClient` interface ([decision 0004](decisions/0004-groq-for-eval.md) switched the judge's provider without touching anything else). It would need one new class (e.g. `BedrockClient`) and `RAG_PROVIDER=bedrock` in `.env`. Then rerun the 30-question eval and the PoC, because a new model can change quality, cost and latency.
@@ -210,8 +210,8 @@ Beyond the choices in [Why these choices](../README.en.md#why-these-choices):
 | API on `0.0.0.0` only inside the container; `-p 127.0.0.1:8000:8000` outside | The API has no login: it stays reachable only from this machine | `--host` [test](../tests/test_cli.py#L96) |
 
 ```powershell
-docker build -t study-rag .
-docker run --env-file .env -p 127.0.0.1:8000:8000 -v rag-model:/cache study-rag
+docker build -t rag-api .
+docker run --env-file .env -p 127.0.0.1:8000:8000 -v rag-model:/cache rag-api
 ```
 
 On the first run, the container downloads the model into the `rag-model` volume, indexes `data/` and starts the API at `http://127.0.0.1:8000/docs`.

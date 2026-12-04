@@ -16,16 +16,17 @@
 
 ## Objetivo
 
-RAG de estudos para concursos que responde sobre o **material do aluno** (PDFs, leis,
-resumos, transcrições de aula — qualquer matéria) **sempre citando a fonte** (arquivo +
-artigo/seção/página), com indexação incremental (hash), LLM-as-Judge, memória,
-roteador + agentes e API FastAPI. Decisão de escopo: [docs/decisions/0002-escopo.md](docs/decisions/0002-escopo.md).
+RAG com citação de fonte para **documentos que mudam** (PDFs, leis, manuais, resumos,
+transcrições): responde só com o material, **sempre citando a fonte** (arquivo +
+artigo/seção/página), diz "não sei" fora dele, com indexação incremental (hash), LLM-as-Judge,
+memória por usuário, roteador + agentes (inclui questões para treino) e API FastAPI.
+Decisão de escopo: [docs/decisions/0002-escopo.md](docs/decisions/0002-escopo.md).
 Plano completo: [docs/plan.md](docs/plan.md).
 
-Posicionamento: concursos é o **caso de teste com dados públicos**; o README mostra como o mesmo RAG
-serve a documentos que mudam numa empresa do agro (3tentos: insumos, grãos, indústria). O código
-não depende do domínio: trocar `data/`, o eval e recalibrar. Seções longas do README ficam em
-`docs/detalhes.md` / `docs/details.en.md`.
+Posicionamento: o README é **genérico** (sem citar empresa nem o domínio original). O conjunto de
+teste é público (legislação, resumos, aulas, PDF) e serve para medir; o desenho vale para qualquer
+área com documentos que mudam. Trocar de área = trocar `data/`, o eval e recalibrar. Seções longas
+do README ficam em `docs/detalhes.md` / `docs/details.en.md`.
 
 ## Stack
 

@@ -1,6 +1,6 @@
-# RAG com citação de fonte: caso concursos
+# RAG com citação de fonte para documentos que mudam
 
-> RAG que responde sobre documentos que mudam, sempre citando a fonte (artigo, seção ou página), e diz "não sei" quando a resposta não está no material. Caso de teste com dados públicos: material de concurso (leis, resumos, aulas e PDFs).
+> RAG que responde sobre documentos que mudam, sempre citando a fonte (artigo, seção ou página), e diz "não sei" quando a resposta não está no material. Testado com dados públicos: leis, resumos, transcrições de aula e PDF.
 
 [![CI](https://github.com/kainan-beep/study-rag-concursos/actions/workflows/ci.yml/badge.svg)](https://github.com/kainan-beep/study-rag-concursos/actions/workflows/ci.yml)
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
@@ -22,30 +22,31 @@
 
 Cada número tem fonte: veja [De onde vem cada número](docs/detalhes.md#de-onde-vem-cada-número).
 
-**Índice:** [Problema](#o-problema) · [3tentos](#do-concurso-para-o-agro-o-mesmo-rag-na-3tentos) · [Exemplo](#exemplo-real) · [API](#api) · [Arquitetura](#arquitetura) · [Resultados](#resultados) · [Custo e latência](#avaliação-da-poc-custo-latência-e-qualidade) · [Limitações](#limitações-do-rag-e-como-lidar-com-elas) · [Como rodar](#como-rodar) · [Para aprofundar](#para-aprofundar)
+**Índice:** [Problema](#o-problema) · [Onde se encaixa](#onde-se-encaixa) · [Exemplo](#exemplo-real) · [API](#api) · [Arquitetura](#arquitetura) · [Resultados](#resultados) · [Custo e latência](#avaliação-da-poc-custo-latência-e-qualidade) · [Limitações](#limitações-do-rag-e-como-lidar-com-elas) · [Como rodar](#como-rodar) · [Para aprofundar](#para-aprofundar)
 
 ## O problema
-Conhecimento importante vive espalhado em PDFs, normas e anotações que mudam com o tempo. Achar a resposta certa toma tempo, e um chatbot comum inventa a resposta sem dizer de onde tirou: num assunto técnico ou regulado, isso é pior do que não responder.
+Conhecimento técnico e normativo vive espalhado em PDFs, manuais, políticas e normas que mudam com o tempo. Achar a resposta certa toma tempo, e um chatbot comum inventa a resposta sem dizer de onde tirou: num assunto técnico ou regulado, isso é pior do que não responder.
 
-Este projeto resolve isso num caso concreto, com dados públicos: o estudo para concursos. A lei é alterada, o resumo é reescrito, a aula é transcrita; cada resposta cita o artigo, a seção ou a página, e o índice se atualiza sozinho quando um arquivo muda.
+Este RAG responde **só com o que está nos documentos**, cita a fonte de cada afirmação (artigo, seção, parágrafo ou página), diz "não sei" quando o documento não traz a resposta e se atualiza sozinho quando um arquivo muda. Para medir tudo isso com números reproduzíveis, ele foi testado com **dados públicos**: legislação brasileira (que é alterada), resumos (reescritos), transcrições de aula e um PDF.
 
-## Do concurso para o agro: o mesmo RAG na 3tentos
-A 3tentos atua em três frentes: venda de insumos, originação de grãos e industrialização (soja em farelo e biodiesel; milho em DDG e etanol), e usa o barter no financiamento ao produtor ([fonte](https://www.infomoney.com.br/business/3tentos-um-ecossistema-raro-em-expansao-e-queridinha-do-mercado-financeiro/)). Cada frente tem documentos que mudam e perguntas que precisam de fonte. Hipóteses de uso, não pedidos da empresa:
+## Onde se encaixa
+O conjunto de teste é público, mas o desenho serve a qualquer área com documentos que mudam e perguntas que precisam de fonte:
 
-| Frente | Documentos | Pergunta típica | O que deste projeto se aplica |
+| Situação | Documentos | Pergunta típica | O que deste projeto resolve |
 |---|---|---|---|
-| Lojas de insumos | bulas e fichas técnicas de defensivos, sementes e fertilizantes | "Qual a dose deste produto para soja?" | resposta com a página da bula; "não sei" quando a bula não diz |
-| Comercial e barter | políticas comerciais e de crédito, contratos-padrão | "Qual o prazo para pagar o insumo em grão?" | indexação incremental: política nova substitui a antiga e a versão velha some da busca |
-| Indústria | procedimentos operacionais e normas de segurança | "Qual o procedimento de parada da caldeira?" | corte por seção e citação exata do procedimento |
-| Vendas e estoque | tabelas, não texto | "Quanto vendemos de semente em março?" | o roteador manda para consulta SQL, não para o RAG (limitação já mapeada) |
+| Catálogo técnico de produtos | bulas, fichas técnicas, manuais | "Qual a dose recomendada deste produto?" | resposta com a página do documento; "não sei" quando o documento não diz |
+| Políticas que mudam | políticas comerciais e de crédito, contratos-padrão | "Qual o prazo de pagamento nesta modalidade?" | indexação incremental: a versão nova substitui a antiga e a velha sai da busca |
+| Procedimentos e segurança | procedimentos operacionais, normas internas | "Qual o procedimento de parada do equipamento?" | corte por seção e citação exata do procedimento |
+| Treinamento de equipe | o mesmo material acima | "Me faz uma questão sobre este produto" | gerador de questões e corretor, com memória de acertos e erros por pessoa |
+| Números do negócio | tabelas de vendas e estoque, não texto | "Quanto vendemos em março?" | o roteador manda para consulta SQL, não para o RAG (limitação já mapeada) |
 
-**O que muda para levar ao agro:** trocar `data/` (cada pasta vira uma área), criar um chunker se o formato pedir, escrever as perguntas do eval com gabarito, recalibrar o limite do "não sei" (`python -m src.cli calibrate`) e usar o LLM numa [nuvem corporativa](docs/detalhes.md#melhoria-o-llm-numa-nuvem-corporativa-azure-openai-ou-aws-bedrock). O código não muda.
+**Para usar com outros documentos:** trocar `data/` (cada pasta vira uma área), criar um chunker se o formato pedir, escrever as perguntas do eval com gabarito, recalibrar o limite do "não sei" (`python -m src.cli calibrate`) e usar o LLM numa [nuvem corporativa](docs/detalhes.md#melhoria-o-llm-numa-nuvem-corporativa-azure-openai-ou-aws-bedrock). O código não muda.
 
 ## A solução
 - **RAG com citação obrigatória:** o prompt exige que a resposta cite a fonte (artigo, seção, parágrafo ou página), e toda resposta vem com a lista dos trechos usados. Se nenhum trecho do material é parecido com a pergunta, responde "não sei" sem nem chamar o LLM ([teste](tests/test_lc_chain.py#L63)).
 - **Indexação incremental com hash:** só reprocessa o que mudou. Editou uma seção? 1 embedding, não 28 (o material inteiro).
-- **Agentes especialistas:** um roteador manda cada mensagem para o **explicador**, o **gerador de questões** (múltipla escolha A–E com gabarito e referência) ou o **corretor**, que registra seus erros na memória sozinho.
-- **Memória por aluno:** numa sessão nova, o RAG lembra o que você errou ("Da última vez você errou: Art. 5º. Quer revisar?") e entende perguntas de continuação ("e qual é a pena?" depois de falar de racismo) ([teste 1](tests/test_memory.py#L52), [teste 2](tests/test_rewrite.py#L58)).
+- **Agentes especialistas:** um roteador manda cada mensagem para o **explicador**, o **gerador de questões** (múltipla escolha A–E com gabarito e referência, para treinar quem usa o material) ou o **corretor**, que registra seus erros na memória sozinho.
+- **Memória por usuário:** numa sessão nova, o RAG lembra o que você errou ("Da última vez você errou: Art. 5º. Quer revisar?") e entende perguntas de continuação ("e qual é a pena?" depois de falar de racismo) ([teste 1](tests/test_memory.py#L52), [teste 2](tests/test_rewrite.py#L58)).
 - **Avaliação com LLM-as-a-Judge:** 30 perguntas com gabarito, notas por matéria e uma métrica objetiva que não depende de LLM.
 
 ```text
@@ -67,7 +68,7 @@ AGENTES: quem atende cada mensagem
   └────────────────────┘    └────────────────────┘    └──────────┬─────────┘
                                                                  ▼
                                                ┌──────────────────────────────────┐
-                                               │ Memória do aluno: acertos e      │
+                                               │ Memória por usuário: acertos e   │
                                                │ erros ("Da última vez você       │
                                                │ errou: Art. 5º. Quer revisar?")  │
                                                └──────────────────────────────────┘
@@ -129,7 +130,7 @@ Quando algo dá errado, a API responde com código estável em vez de cair:
 import httpx
 
 quiz = httpx.post(
-    "http://127.0.0.1:8000/quiz", json={"topic": "crase", "user_id": "aluno-demo"}
+    "http://127.0.0.1:8000/quiz", json={"topic": "crase", "user_id": "usuario-demo"}
 ).json()
 httpx.post("http://127.0.0.1:8000/grade", json={"quiz_id": quiz["quiz_id"], "choice": "C"}).json()
 # formato da resposta: {"verdict": "correto" | "errado", "explanation": "...", "reference": "## Crase", "correct_choice": "C", ...}
@@ -171,7 +172,7 @@ O sistema faz duas coisas, em dois momentos diferentes:
 ```
 
 ```text
-② RAG: roda a cada pergunta do aluno
+② RAG: roda a cada pergunta do usuário
 
   "Quais são os Poderes da União?"
             │
