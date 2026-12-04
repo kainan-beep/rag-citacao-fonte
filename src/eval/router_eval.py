@@ -59,3 +59,15 @@ def evaluate_router(cases: list[dict], generate_json: Callable[[str], str]) -> l
 
 def accuracy(rows: list[dict]) -> tuple[int, int]:
     return sum(r["ok"] for r in rows), len(rows)
+
+
+def save_result(rows: list[dict], model: str, out_dir: Path, date: str | None = None) -> Path:
+    """Grava a rodada em eval/results/router-<data>.json: o número do README tem prova."""
+    from datetime import date as _date
+
+    ok, total = accuracy(rows)
+    path = out_dir / f"router-{date or _date.today().isoformat()}.json"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    payload = {"model": model, "accuracy": f"{ok}/{total}", "rows": rows}
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return path

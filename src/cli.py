@@ -103,7 +103,7 @@ def run_command(args, embedder, store: VectorStore, registry_path: str) -> None:
         return
 
     if args.command == "router-eval":
-        from src.eval.router_eval import accuracy, evaluate_router, load_cases
+        from src.eval.router_eval import accuracy, evaluate_router, load_cases, save_result
         from src.lc.chain import json_generator
 
         generate_json, model = json_generator()
@@ -116,6 +116,7 @@ def run_command(args, embedder, store: VectorStore, registry_path: str) -> None:
                 print(f"     ↳ {issue}")
         ok, total = accuracy(rows)
         print(f"Roteador ({model}): {ok}/{total}")
+        print(f"Resultado: {save_result(rows, model, Path('eval/results'))}")
         return
 
     if args.command == "chat":
