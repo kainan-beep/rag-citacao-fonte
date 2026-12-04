@@ -154,6 +154,7 @@ Princípios:
 - 2026-12-04 — O limite do "não sei" (distância máxima) depende do modelo de embedding: o 0,35 do Gemini deixava passar "bolo de cenoura" (0,225) no e5. Limite por modelo em `DISTANCE_LIMITS`; recalibrar com `python -m src.cli calibrate` ao trocar de modelo.
 - 2026-12-04 — Eval, PoC e calibração rodam num índice só público (`*-public.db`): números do README reproduzíveis e nada de `assets/data/private/` indo para LLM externo.
 - 2026-12-04 — O limite do "não sei" também depende do acervo: com os PDFs privados (3.167 pedaços) o 0,184 deixava passar perguntas de fora. Índice grande usa `RAG_DISTANCE_LIMIT` (no `.env`); eval/PoC/calibração zeram a variável com "" (não `pop`: o `load_dotenv()` posterior a recolocaria). Reranker testado e descartado (document/results/rerank-2026-12-04.json).
+- 2026-12-04 — Numeração de lei: ordinal só de 1 a 9 ("Art. 9º", "Art. 10"), milhar com ponto ("Art. 1.000") e artigo inserido com letra ("Art. 5º-A"). O regex antigo errava os três; ver `article_reference`.
 - 2026-11-27 — Hooks do pre-commit usam `language: system`: ative o venv antes de `git commit`, senão dá "Executable not found".
 
 ## Padrões de projeto

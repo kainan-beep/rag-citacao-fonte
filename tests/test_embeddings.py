@@ -98,3 +98,13 @@ def test_limit_can_be_overridden_for_a_bigger_corpus(monkeypatch):
     monkeypatch.setenv("RAG_DISTANCE_LIMIT", "0.170")
     assert max_distance_for("intfloat/multilingual-e5-large") == 0.170
     assert max_distance_for("modelo/novo") == 0.170  # escolha explícita de quem roda
+
+
+@pytest.mark.parametrize("bad", ["abc", "0", "-0.1", "2.5", "nan", "inf"])
+def test_invalid_limit_override_fails_loudly(monkeypatch, bad):
+    from src.embeddings import max_distance_for
+
+    # nan faria toda comparação dar falso (tudo "não sei"); inf, nunca "não sei": em silêncio
+    monkeypatch.setenv("RAG_DISTANCE_LIMIT", bad)
+    with pytest.raises(ValueError, match="RAG_DISTANCE_LIMIT"):
+        max_distance_for("intfloat/multilingual-e5-large")

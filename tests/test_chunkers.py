@@ -18,7 +18,7 @@ Art. 10. Artigo com número de dois dígitos.
 
 def test_law_splits_one_chunk_per_article():
     chunks = chunk_law(LAW, "cf.txt", "direito-constitucional")
-    assert [c.metadata["reference"] for c in chunks] == ["Art. 1º", "Art. 2º", "Art. 10º"]
+    assert [c.metadata["reference"] for c in chunks] == ["Art. 1º", "Art. 2º", "Art. 10"]
 
 
 def test_law_keeps_incisos_and_paragraphs_with_their_article():
@@ -120,3 +120,47 @@ def test_tiny_transcript_paragraph_is_merged_into_previous():
     assert len(chunks) == 1
     assert chunks[0].metadata["reference"] == "parágrafo 1"
     assert chunks[0].text.endswith("Até a próxima aula.")
+
+
+# --- casos difíceis (auditoria 2026-12-04) ------------------------------------------------
+
+
+def refs(chunks):
+    return [c.metadata["reference"] for c in chunks]
+
+
+def test_law_keeps_thousands_separator_in_article_number():
+    # Código Civil tem "Art. 1.000.": antes virava "Art. 1º" (citação errada)
+    text = "Art. 999. Um.\nArt. 1.000. Dois.\nArt. 2.046. Três."
+    assert refs(chunk_law(text, "cc.txt", "direito")) == ["Art. 999", "Art. 1.000", "Art. 2.046"]
+
+
+def test_law_uses_ordinal_only_up_to_nine():
+    # regra de redação das leis: ordinal de 1 a 9 (1º), cardinal a partir de 10 (10)
+    text = "Art. 9º Nove.\nArt. 10. Dez.\nArt. 1o Escrito com a letra o."
+    assert refs(chunk_law(text, "lei.txt", "direito")) == ["Art. 9º", "Art. 10", "Art. 1º"]
+
+
+def test_law_keeps_letter_suffix_of_inserted_article():
+    # artigo inserido por lei posterior ("Art. 5º-A") é outro artigo, não o 5º
+    text = "Art. 5º Original.\nArt. 5º-A Inserido.\nArt. 10-B Outro."
+    assert refs(chunk_law(text, "lei.txt", "direito")) == ["Art. 5º", "Art. 5º-A", "Art. 10-B"]
+
+
+def test_notes_without_sections_are_not_dropped():
+    # resumo sem "## título": antes sumia inteiro do índice, sem aviso
+    chunks = chunk_notes("Texto corrido sobre crase, sem títulos.", "a.md", "portugues")
+    assert refs(chunks) == ["início"]
+    assert "crase" in chunks[0].text
+
+
+def test_notes_keep_text_before_first_section():
+    text = "# Título\n> version_date: 2026-01-01\n\nIntrodução que importa.\n\n## Crase\nTexto."
+    chunks = chunk_notes(text, "a.md", "portugues")
+    assert refs(chunks) == ["início", "## Crase"]
+    assert "Introdução que importa." in chunks[0].text
+
+
+def test_notes_title_and_metadata_alone_make_no_extra_chunk():
+    text = "# Título\n\n> version_date: 2026-01-01\n> Material sintético.\n\n## Crase\nTexto."
+    assert refs(chunk_notes(text, "a.md", "portugues")) == ["## Crase"]

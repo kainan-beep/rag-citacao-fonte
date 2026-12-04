@@ -31,12 +31,23 @@ class UncalibratedModel(ValueError):
     """Modelo de embedding sem limite de distância medido para ele."""
 
 
+def _valid_limit(raw: str) -> float:
+    """Distância de cosseno vai de 0 a 2. Fora disso (ou nan/inf), o "não sei" quebraria calado."""
+    try:
+        value = float(raw)
+    except ValueError:
+        value = float("nan")
+    if not 0 < value <= 2:  # nan também cai aqui: toda comparação com nan é falsa
+        raise ValueError(f"RAG_DISTANCE_LIMIT={raw!r} inválido: use um número entre 0 e 2")
+    return value
+
+
 def max_distance_for(model: str) -> float:
     # O limite também depende do acervo: índice maior que o público pede limite próprio,
     # medido com `scale` (ver document/results/scale-*.json).
     override = os.environ.get("RAG_DISTANCE_LIMIT")
     if override:
-        return float(override)
+        return _valid_limit(override)
     if model not in DISTANCE_LIMITS:
         raise UncalibratedModel(
             f"o modelo {model!r} não tem limite do 'não sei' calibrado; rode "

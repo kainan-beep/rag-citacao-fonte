@@ -348,3 +348,18 @@ na máquina (`multilingual-e5-large`, [decisão 0005](decisions/0005-local-embed
   melhores trechos. hit@3 igual (26/27), notas sem separar os grupos e ~9,7 s a mais por pergunta
   na CPU. Mais custo sem ganho; o limite de distância fica.
 
+
+## Auditoria de casos difíceis (2026-12-04)
+
+- **O que fiz:** testei entradas extremas em chunkers, limite do "não sei", calibração e escala.
+- **Bugs achados e corrigidos (com teste de regressão):**
+  - `Art. 1.000.` virava "Art. 1º": citação errada em leis longas (Código Civil). O regex agora aceita
+    separador de milhar.
+  - `Art. 10.` virava "Art. 10º": a lei usa ordinal só de 1 a 9. Agora "Art. 10".
+  - `Art. 5º-A` (artigo inserido) virava "Art. 5º": mesma citação de outro artigo. Agora mantém o "-A".
+  - Resumo sem `## título` sumia inteiro do índice, sem aviso; o texto antes do 1º título também.
+    Agora vira o chunk "início" (só título, citação e metadados não contam).
+  - `RAG_DISTANCE_LIMIT` aceitava "abc", 0, negativo, `nan` e `inf`. Com `nan` toda pergunta
+    recebe "não sei"; com `inf`, nenhuma. Agora só aceita (0, 2] e falha com mensagem clara.
+- **Fica para depois:** `## ` dentro de bloco de código num resumo ainda é lido como título.
+- **Número:** 177 → 189 testes; cobertura 84% → 85%; índice público inalterado (28 pedaços ignorados).

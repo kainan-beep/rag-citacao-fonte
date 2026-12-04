@@ -8,7 +8,8 @@ import re
 from dataclasses import dataclass
 
 # "Art. 1º", "Art. 5º", "Art. 10." — início de artigo no começo da linha
-ARTICLE_RE = re.compile(r"^Art\. (\d+)(º|\.)?", re.MULTILINE)
+# "Art. 5º", "Art. 1o", "Art. 10.", "Art. 1.000.", "Art. 5º-A" (artigo inserido por lei posterior)
+ARTICLE_RE = re.compile(r"^Art\. (\d{1,3}(?:\.\d{3})*)(?:º|o)?(-[A-Z])?", re.MULTILINE)
 # "## Crase" — título de seção em Markdown
 SECTION_RE = re.compile(r"^## (.+)$", re.MULTILINE)
 # "version_date: 2026-11-27" no cabeçalho do arquivo
@@ -62,6 +63,12 @@ def _meta(source: str, subject: str, doc_type: str, reference: str, version_date
     }
 
 
+def article_reference(number: str, suffix: str | None) -> str:
+    """Como a lei escreve: ordinal de 1 a 9 ("Art. 9º"), cardinal a partir de 10 ("Art. 10")."""
+    ordinal = "º" if int(number.replace(".", "")) <= 9 else ""
+    return f"Art. {number}{ordinal}{suffix or ''}"
+
+
 def chunk_law(text: str, source: str, subject: str) -> list[Chunk]:
     """Um chunk por artigo. Incisos e parágrafos ficam junto do seu artigo."""
     version_date = read_version_date(text)
@@ -71,7 +78,7 @@ def chunk_law(text: str, source: str, subject: str) -> list[Chunk]:
         # o artigo vai do seu "Art. N" até o próximo "Art." (ou o fim do texto)
         end = starts[i + 1].start() if i + 1 < len(starts) else len(text)
         body = text[match.start() : end].strip()
-        reference = f"Art. {match.group(1)}º"
+        reference = article_reference(match.group(1), match.group(2))
         meta = _meta(source, subject, "law", reference, version_date)
         chunks.extend(split_long_article(body, meta))
     return chunks
@@ -112,11 +119,23 @@ def split_long_article(body: str, meta: dict) -> list[Chunk]:
     return chunks
 
 
+def _has_content(preamble: str) -> bool:
+    """Só título ("# ..."), citação ("> ...") e metadados não viram chunk: não respondem nada."""
+    return any(
+        line.strip() and not line.lstrip().startswith(("#", ">")) and "version_date:" not in line
+        for line in preamble.splitlines()
+    )
+
+
 def chunk_notes(text: str, source: str, subject: str) -> list[Chunk]:
     """Um chunk por seção '## Título' de um resumo em Markdown."""
     version_date = read_version_date(text)
     starts = list(SECTION_RE.finditer(text))
     chunks = []
+    # texto antes do 1º "## " (ou o arquivo todo, se não houver seções) não pode sumir do índice
+    preamble = text[: starts[0].start() if starts else len(text)].strip()
+    if _has_content(preamble):
+        chunks.append(Chunk(preamble, _meta(source, subject, "notes", "início", version_date)))
     for i, match in enumerate(starts):
         end = starts[i + 1].start() if i + 1 < len(starts) else len(text)
         body = text[match.start() : end].strip()
