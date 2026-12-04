@@ -117,7 +117,7 @@ not in the material.
 | **0.35** (Gemini's "I don't know" threshold) | Calibrated on Gemini: relevant chunks at 0.20–0.28, off-topic at 0.39–0.43 | [journey, stage 1](journey.md) |
 | **0.184** (local model's "I don't know" threshold) | Midpoint between 0.182 (worst in-material question) and 0.187 (best off-topic one) | `python -m src.cli calibrate` → [result](../eval/results/threshold-intfloat_multilingual-e5-large.json) |
 | **US$ 0.96**, **0.78 s**, **3.2 s** | PoC cost of 1,000 questions, p50 and p95 | `python -m src.cli poc` → [result](../eval/results/poc-2026-12-04.json) |
-| Correctness **4.53 → 4.80 → 4.73 → 4.67**; correct citation **89% → 96%**; wrong "I don't know" **3 → 1 → 2** | 30-question eval runs: before and after splitting Art. 5 (Gemini), after switching to the local embedding, and after renaming "tutor" to "RAG" in the prompt | [`eval/results/`](../eval/results/) and the [report](assets/eval-report.md) |
+| Correctness **4.53 → 4.80 → 4.73 → 4.67**; correct citation **89% → 96%**; wrong "I don't know" **3 → 1 → 2** | 30-question eval runs: before and after splitting Art. 5 (Gemini), after switching to the local embedding, , after renaming "tutor" to "RAG" in the prompt, and after making the prompts domain-neutral (correctness 4.67, faithfulness 5.0) | [`eval/results/`](../eval/results/) and the [report](assets/eval-report.md) |
 | **75% / 79%** agreement | Judge scores vs. a human's, on 8 answers | [`eval/human_scores.jsonl`](../eval/human_scores.jsonl), [details](judge-agreement.md) |
 | **156 tests**, **83%** coverage | Run with a fake LLM and embedding, no network | `pytest` |
 

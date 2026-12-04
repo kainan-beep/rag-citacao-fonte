@@ -237,7 +237,7 @@ Os três caminhos de dados (indexar, perguntar e avaliar), com um diagrama para 
 | Perguntas fora do material | "não sei" **sem chamar o LLM** |
 | Vulnerabilidades em dependências (`pip-audit`) | **0**, sem nenhum ignore (troquei o Chroma pelo sqlite-vec, ver [decisão 0003](docs/decisions/0003-chromadb-server-vulns.md)) |
 | Testes | **156**, rodam em ~4 s sem gastar API, cobertura de 83% |
-| Avaliação LLM-as-a-Judge (30 perguntas) | acerto **4,67** · citação **4,67** · fidelidade **4,93** (notas de 1 a 5). RAG Qwen e juiz gpt-oss, de outra família, na Groq ([decisão 0004](docs/decisions/0004-groq-for-eval.md), [relatório](docs/assets/eval-report.md), [histórico das rodadas](docs/detalhes.md#de-onde-vem-cada-número)) |
+| Avaliação LLM-as-a-Judge (30 perguntas) | acerto **4,67** · citação **4,67** · fidelidade **5,0** (notas de 1 a 5). RAG Qwen e juiz gpt-oss, de outra família, na Groq ([decisão 0004](docs/decisions/0004-groq-for-eval.md), [relatório](docs/assets/eval-report.md), [histórico das rodadas](docs/detalhes.md#de-onde-vem-cada-número)) |
 | Citação certa, medida sem LLM | **89% → 96%** depois de dividir o Art. 5º · pergunta fora do material → avisa que não encontrou, sem inventar, em **100%** |
 | "Não sei" indevido | **2** de 27 perguntas do material: a busca trouxe trechos do Art. 5º, mas não o inciso certo ([limitações](docs/rag-limitations.md)) |
 | Roteador (qual agente atende) | **20 de 20** frases para o agente certo, incluindo 10 difíceis (gíria, injeção, "faz outra", resposta com justificativa) que dependem do contexto da conversa ([casos](eval/router_cases.jsonl), [resultado](eval/results/router-2026-12-04.json)) |
@@ -257,7 +257,7 @@ Os três caminhos de dados (indexar, perguntar e avaliar), com um diagrama para 
 | **Latência típica (p50)** | **0,78 s** | Campo `p50_total_s` do arquivo da medição |
 | Latência das mais lentas (p95) | **3,2 s** | Campo `p95_total_s` |
 | Tempo da busca | **55 ms** | Campo `avg_retrieval_s` |
-| **Qualidade** | acerto **4,67** e fidelidade **4,93**, numa escala de 1 a 5 | [Relatório do eval](docs/assets/eval-report.md): 30 perguntas avaliadas por outro modelo (gpt-oss-120b) |
+| **Qualidade** | acerto **4,67** e fidelidade **5,0**, numa escala de 1 a 5 | [Relatório do eval](docs/assets/eval-report.md): 30 perguntas avaliadas por outro modelo (gpt-oss-120b) |
 
 ```text
 CUSTO: US$ 0,96 por 1.000 perguntas (Qwen3.8-27B na Groq)

@@ -314,3 +314,7 @@ na máquina (`multilingual-e5-large`, [decisão 0005](decisions/0005-local-embed
   Texto conferido no compilado oficial do Planalto.
 - **Não implementado:** ficou como melhoria no README, com o caminho no código (`LLMClient` +
   nova classe + rodar de novo eval e PoC).
+
+- **2026-12-04 — Prompts sem domínio** (sem "concursos"; o README ficou genérico): acerto **4,67**,
+  citação **4,67**, fidelidade 4,93 → **5,0**; citação certa **96%**, fora do material **100%**,
+  "não sei" indevido **2**, roteador **20/20**. Fonte: `eval/results/eval-2026-12-04-1712.json`.

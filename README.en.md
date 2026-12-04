@@ -241,7 +241,7 @@ The three data paths (indexing, asking and evaluating), each with its own diagra
 | Questions outside the material | "I don't know" **without calling the LLM** |
 | Dependency vulnerabilities (`pip-audit`) | **0**, with no ignores (Chroma was replaced by sqlite-vec, see [decision 0003](docs/decisions/0003-chromadb-server-vulns.md)) |
 | Tests | **156**, run in ~4 s without any API calls, 83% coverage |
-| LLM-as-a-Judge evaluation (30 questions) | correctness **4.67** · citation **4.67** · faithfulness **4.93** (1–5 scale). Qwen RAG and a gpt-oss judge, from another model family, on Groq ([decision 0004](docs/decisions/0004-groq-for-eval.md), [report](docs/assets/eval-report.md), [run history](docs/details.en.md#where-each-number-comes-from)) |
+| LLM-as-a-Judge evaluation (30 questions) | correctness **4.67** · citation **4.67** · faithfulness **5.0** (1–5 scale). Qwen RAG and a gpt-oss judge, from another model family, on Groq ([decision 0004](docs/decisions/0004-groq-for-eval.md), [report](docs/assets/eval-report.md), [run history](docs/details.en.md#where-each-number-comes-from)) |
 | Correct citation, measured without an LLM | **89% → 96%** after splitting Art. 5 · off-material questions → "I don't know" in **100%** |
 | Wrong "I don't know" answers | **2** out of 27 in-material questions: retrieval brought Art. 5 passages, but not the right clause ([limitations](docs/rag-limitations.md)) |
 | Router (which agent handles it) | **20 out of 20** messages to the right agent, including 10 hard ones (slang, injection, "make another", answers with justification) that depend on conversation context ([cases](eval/router_cases.jsonl), [result](eval/results/router-2026-12-04.json)) |
@@ -261,7 +261,7 @@ The three data paths (indexing, asking and evaluating), each with its own diagra
 | **Typical latency (p50)** | **0.78 s** | `p50_total_s` field in the run file |
 | Slowest latency (p95) | **3.2 s** | `p95_total_s` field |
 | Retrieval time | **55 ms** | `avg_retrieval_s` field |
-| **Quality** | correctness **4.67** and faithfulness **4.93**, on a 1-5 scale | [Eval report](docs/assets/eval-report.md): 30 questions graded by another model (gpt-oss-120b) |
+| **Quality** | correctness **4.67** and faithfulness **5.0**, on a 1-5 scale | [Eval report](docs/assets/eval-report.md): 30 questions graded by another model (gpt-oss-120b) |
 
 ```text
 COST: US$ 0.96 per 1,000 questions (Qwen3.8-27B on Groq)
