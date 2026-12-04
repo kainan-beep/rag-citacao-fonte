@@ -1,5 +1,5 @@
 [project]
-name = "study-rag-concursos"
+name = "rag-citacao-fonte"
 version = "0.0.1"
 requires-python = ">=3.12"
 

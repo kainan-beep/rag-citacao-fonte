@@ -2,7 +2,7 @@
 
 > A RAG that answers about documents that change, always citing the source (article, section or page), and, when the answer isn't in the material, says it couldn't find it instead of making one up. Tested on public data: laws, notes, lecture transcripts and a PDF.
 
-[![CI](https://github.com/kainan-beep/study-rag-concursos/actions/workflows/ci.yml/badge.svg)](https://github.com/kainan-beep/study-rag-concursos/actions/workflows/ci.yml)
+[![CI](https://github.com/kainan-beep/rag-citacao-fonte/actions/workflows/ci.yml/badge.svg)](https://github.com/kainan-beep/rag-citacao-fonte/actions/workflows/ci.yml)
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
 ![Tests](https://img.shields.io/badge/tests-156-brightgreen)
 ![Coverage](https://img.shields.io/badge/coverage-83%25-brightgreen)

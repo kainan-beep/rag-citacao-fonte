@@ -2,7 +2,7 @@
 
 > RAG que responde sobre documentos que mudam, sempre citando a fonte (artigo, seção ou página), e, quando a resposta não está no material, avisa que não encontrou em vez de inventar. Testado com dados públicos: leis, resumos, transcrições de aula e PDF.
 
-[![CI](https://github.com/kainan-beep/study-rag-concursos/actions/workflows/ci.yml/badge.svg)](https://github.com/kainan-beep/study-rag-concursos/actions/workflows/ci.yml)
+[![CI](https://github.com/kainan-beep/rag-citacao-fonte/actions/workflows/ci.yml/badge.svg)](https://github.com/kainan-beep/rag-citacao-fonte/actions/workflows/ci.yml)
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
 ![Testes](https://img.shields.io/badge/testes-156-brightgreen)
 ![Cobertura](https://img.shields.io/badge/cobertura-83%25-brightgreen)
