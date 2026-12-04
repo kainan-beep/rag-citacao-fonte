@@ -436,7 +436,7 @@ RAG_LIMITS = [
     (
         "Pedaços desiguais (Art. 5º: 13.464 caracteres)",
         "artigo longo dividido por incisos, com o caput",
-        "medir tokens por pedaço; 1 pergunta do Art. 5º ainda falha",
+        "medir tokens por pedaço; 2 perguntas do Art. 5º ainda falham",
     ),
     (
         "O LLM ainda pode inventar",

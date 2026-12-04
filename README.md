@@ -2,9 +2,27 @@
 
 > RAG para quem estuda para concurso: responde sobre o seu material de estudo, de qualquer matéria, sempre citando a fonte, e se atualiza sozinho quando o material muda.
 
+[![CI](https://github.com/kainan-beep/study-tutor-rag/actions/workflows/ci.yml/badge.svg)](https://github.com/kainan-beep/study-tutor-rag/actions/workflows/ci.yml)
+![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
+![Testes](https://img.shields.io/badge/testes-151-brightgreen)
+![Cobertura](https://img.shields.io/badge/cobertura-83%25-brightgreen)
+
 **Português** · [English](README.en.md)
 
 ✅ As 7 etapas do [plano](docs/plan.md) estão concluídas: RAG com citação, indexação incremental, LangChain, avaliação com LLM-as-a-Judge, memória, agentes e API. O passo a passo, com o que deu errado, está na [jornada](docs/journey.md).
+
+### Em 30 segundos
+
+| | |
+|---|---|
+| **Qualidade** | citação certa em **96%** das 30 perguntas do eval; fora do material → "não sei" em **100%** |
+| **Custo** | **US$ 0,96** por 1.000 perguntas · resposta típica em **0,78 s** |
+| **Privacidade** | embedding roda na máquina: o material não sai dela na indexação |
+| **Engenharia** | 151 testes sem rede · CI em todo commit · `pip-audit` com 0 vulnerabilidades |
+
+Cada número tem fonte: veja [De onde vem cada número](#de-onde-vem-cada-número).
+
+**Índice:** [Exemplo](#exemplo-real) · [API](#api) · [Arquitetura](#arquitetura) · [Resultados](#resultados) · [PoC: custo e latência](#avaliação-da-poc-custo-latência-e-qualidade) · [Hash](#por-que-indexação-incremental-com-hash) · [Embeddings](#por-que-não-se-troca-o-modelo-de-embedding-à-toa) · [Limitações](#limitações-do-rag-e-como-lidar-com-elas) · [Como rodar](#como-rodar)
 
 ## O problema
 Quem estuda para concurso acumula PDFs, leis, resumos e aulas de várias matérias, e perde tempo procurando onde está cada coisa. O material muda (leis são alteradas, resumos são reescritos). Um chatbot comum inventa a resposta e não diz de onde tirou.
@@ -109,9 +127,9 @@ Os três caminhos de dados (indexar, perguntar e avaliar), com um diagrama para 
 | Perguntas fora do material | "não sei" **sem chamar o LLM** |
 | Vulnerabilidades em dependências (`pip-audit`) | **0**, sem nenhum ignore (troquei o Chroma pelo sqlite-vec, ver [decisão 0003](docs/decisions/0003-chromadb-server-vulns.md)) |
 | Testes | **151**, rodam em ~4 s sem gastar API, cobertura de 83% |
-| Avaliação LLM-as-a-Judge (30 perguntas) | acerto **4,67** · citação **4,67** · fidelidade **4,93** (notas de 1 a 5) com o embedding local e o prompt atual (antes de renomear "tutor" para "RAG" no prompt: 4,73 · 4,73 · 5,0). Com o Gemini, eram 4,80 · 4,80 · 5,0. RAG Qwen e juiz gpt-oss na Groq ([decisão 0004](docs/decisions/0004-groq-for-eval.md), [relatório](docs/assets/eval-report.md)) |
-| Citação certa, medida sem LLM | **89% → 96%** · fora do material → "não sei" em **100%** (os dois mantidos com o embedding local) |
-| "Não sei" indevido | **3 → 1** depois de dividir o Art. 5º; **2** com o embedding local: nos dois casos a busca trouxe trechos, mas não o inciso certo (ver [limitações](docs/rag-limitations.md)) |
+| Avaliação LLM-as-a-Judge (30 perguntas) | acerto **4,67** · citação **4,67** · fidelidade **4,93** (notas de 1 a 5). RAG Qwen e juiz gpt-oss, de outra família, na Groq ([decisão 0004](docs/decisions/0004-groq-for-eval.md), [relatório](docs/assets/eval-report.md), [histórico das rodadas](#de-onde-vem-cada-número)) |
+| Citação certa, medida sem LLM | **89% → 96%** depois de dividir o Art. 5º · fora do material → "não sei" em **100%** |
+| "Não sei" indevido | **2** de 27 perguntas do material: a busca trouxe trechos do Art. 5º, mas não o inciso certo ([limitações](docs/rag-limitations.md)) |
 | Roteador (qual agente atende) | **20 de 20** frases para o agente certo, incluindo 10 difíceis (gíria, injeção, "faz outra", resposta com justificativa) que dependem do contexto da conversa ([casos](eval/router_cases.jsonl)) |
 | Concordância juiz × pessoa | **75%** das notas iguais e **79%** com até 1 ponto de diferença, **em 8 respostas** avaliadas à mão ([detalhes](docs/judge-agreement.md)) |
 
@@ -229,7 +247,7 @@ RAG não é mágica: troca "o modelo inventa" por "o modelo responde com o que a
 
 ![Limitações do RAG e como lidar com elas](docs/assets/rag-limits.svg)
 
-**Prova real, com antes e depois:** na primeira avaliação, as 3 falhas foram perguntas sobre o Art. 5º. A busca achava o artigo certo em 1º lugar, mas, com 13.464 caracteres, o vetor dele ficava "diluído" (distância 0,36 a 0,40, acima do limite de 0,35 que o Gemini usava). Dividi artigos longos em grupos de incisos, cada um com o caput, e juntei o parágrafo de 74 caracteres ao anterior. Resultado: citação certa de **89% para 96%**, falhas de **3 para 1**, sem mexer no limite. A pergunta que ainda falha ("casa à noite", distância 0,377) está registrada como próximo passo. Detalhes em [docs/rag-limitations.md](docs/rag-limitations.md).
+**Prova real, com antes e depois:** na primeira avaliação, as 3 falhas foram perguntas sobre o Art. 5º. A busca achava o artigo certo em 1º lugar, mas, com 13.464 caracteres, o vetor dele ficava "diluído" (distância 0,36 a 0,40, acima do limite de 0,35 que o Gemini usava). Dividi artigos longos em grupos de incisos, cada um com o caput, e juntei o parágrafo de 74 caracteres ao anterior. Resultado: citação certa de **89% para 96%**, falhas de **3 para 1**, sem mexer no limite. A pergunta que ainda falhava ("casa à noite", distância 0,377) ficou registrada como próximo passo; com o embedding local, são 2 falhas, ambas no Art. 5º. Detalhes em [docs/rag-limitations.md](docs/rag-limitations.md).
 
 ## De onde vem cada número
 
@@ -245,7 +263,7 @@ Todo número deste README pode ser reproduzido ou conferido:
 | **0,184** (limite do "não sei" do modelo local) | Meio do caminho entre 0,182 (pior pergunta do material) e 0,187 (melhor de fora) | `python -m src.cli calibrate` → [resultado](eval/results/threshold-intfloat_multilingual-e5-large.json) |
 | **US$ 0,96**, **0,78 s**, **3,2 s** | Custo de 1.000 perguntas, p50 e p95 da PoC | `python -m src.cli poc` → [resultado](eval/results/poc-2026-12-04.json) |
 | **13.464 e 74 caracteres** | O maior (Art. 5º inteiro) e o menor pedaço, antes da correção | [limitações, item 3](docs/rag-limitations.md) |
-| **4,53 → 4,80**, **89% → 96%**, **3 → 1**; **4,67** com o embedding local e o prompt atual | Avaliação de 30 perguntas antes e depois de dividir o Art. 5º, e depois da troca para o embedding local | [`eval/results/`](eval/results/) (JSON de cada rodada) e [relatório](docs/assets/eval-report.md) |
+| Acerto **4,53 → 4,80 → 4,73 → 4,67**; citação certa **89% → 96%**; "não sei" indevido **3 → 1 → 2** | Rodadas do eval de 30 perguntas: antes e depois de dividir o Art. 5º (Gemini), depois da troca para o embedding local, e depois de renomear "tutor" para "RAG" no prompt | [`eval/results/`](eval/results/) (JSON de cada rodada) e [relatório](docs/assets/eval-report.md) |
 | **0 vulnerabilidades** | `pip-audit` nas dependências, sem nenhum ignore | CI do GitHub em todo commit |
 | **4 CVEs** do Chroma | Motivo da troca pelo sqlite-vec | [decisão 0003](docs/decisions/0003-chromadb-server-vulns.md) |
 | **1.000 requisições/dia** (Groq) | Limite lido nos cabeçalhos da API nesta conta | [decisão 0004](docs/decisions/0004-groq-for-eval.md) |
@@ -267,11 +285,11 @@ Os detalhes, com números de antes e depois, estão em [docs/journey.md](docs/jo
 
 ## Decisões técnicas
 
-- **Cortar por estrutura, não por tamanho:** lei por artigo, resumo por seção, PDF por página. A citação fica precisa e um trecho nunca mistura dois artigos.
+Além das escolhas em [Por que essas escolhas](#por-que-essas-escolhas):
+
 - **Banco vetorial atrás de uma interface pequena:** trocar o Chroma pelo sqlite-vec mexeu em um arquivo de código só (`store.py`).
 - **Indexação própria em vez da Indexing API do LangChain:** comparei as duas com [testes que rodam o `index()` de verdade](tests/test_langchain_indexing_api.py). Ver [langchain-comparison.md](docs/langchain-comparison.md).
 - **Roteador explícito em vez de agente autônomo:** o fluxo é sempre "uma decisão e um especialista"; um roteador é mais barato, previsível e testável do que deixar o LLM escolher ferramentas livremente.
-- **Embedding local por padrão:** privacidade do material e nenhuma cota; ver [decisão 0005](docs/decisions/0005-local-embeddings.md).
 - **Trechos recuperados são dados, não ordens:** proteção contra prompt injection ([teste](tests/test_lc_chain.py#L71)).
 
 ## Como rodar

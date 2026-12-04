@@ -36,8 +36,8 @@
 <rect x="404.0" y="324.0" width="410.0" height="50.0" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1" stroke-opacity="0.45"/>
 <text x="418.0" y="353.5" font-size="13" font-weight="400" fill="#0f172a" text-anchor="start">artigo longo dividido por incisos, com o caput</text>
 <rect x="826.0" y="324.0" width="342.0" height="50.0" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1" stroke-opacity="0.45"/>
-<text x="840.0" y="345.0" font-size="13" font-weight="400" fill="#0f172a" text-anchor="start">medir tokens por pedaço; 1 pergunta do Art.</text>
-<text x="840.0" y="361.9" font-size="13" font-weight="400" fill="#0f172a" text-anchor="start">5º ainda falha</text>
+<text x="840.0" y="345.0" font-size="13" font-weight="400" fill="#0f172a" text-anchor="start">medir tokens por pedaço; 2 perguntas do Art.</text>
+<text x="840.0" y="361.9" font-size="13" font-weight="400" fill="#0f172a" text-anchor="start">5º ainda falham</text>
 <rect x="32.0" y="382.0" width="360.0" height="50.0" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1" stroke-opacity="0.45"/>
 <text x="46.0" y="411.5" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">O LLM ainda pode inventar</text>
 <rect x="404.0" y="382.0" width="410.0" height="50.0" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1" stroke-opacity="0.45"/>

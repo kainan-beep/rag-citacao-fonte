@@ -2,9 +2,27 @@
 
 > A RAG assistant for people preparing for Brazilian public-service exams: it answers from your own study material, in any subject, always citing the source, and updates itself when the material changes.
 
+[![CI](https://github.com/kainan-beep/study-tutor-rag/actions/workflows/ci.yml/badge.svg)](https://github.com/kainan-beep/study-tutor-rag/actions/workflows/ci.yml)
+![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
+![Tests](https://img.shields.io/badge/tests-151-brightgreen)
+![Coverage](https://img.shields.io/badge/coverage-83%25-brightgreen)
+
 [Português](README.md) · **English**
 
 ✅ All 7 stages of the [plan](docs/plan.md) are done: RAG with citations, incremental indexing, LangChain, LLM-as-a-Judge evaluation, memory, agents and an API. The step-by-step story, including what went wrong, is in the [journey](docs/journey.md) (in Portuguese).
+
+### In 30 seconds
+
+| | |
+|---|---|
+| **Quality** | correct citation in **96%** of the 30 eval questions; off-material → "I don't know" in **100%** |
+| **Cost** | **US$ 0.96** per 1,000 questions · typical answer in **0.78 s** |
+| **Privacy** | embedding runs on the machine: the material doesn't leave it during indexing |
+| **Engineering** | 151 tests with no network · CI on every commit · `pip-audit` with 0 vulnerabilities |
+
+Every number is sourced: see [Where each number comes from](#where-each-number-comes-from).
+
+**Contents:** [Example](#real-example) · [API](#api) · [Architecture](#architecture) · [Results](#results) · [PoC: cost and latency](#poc-evaluation-cost-latency-and-quality) · [Hashing](#why-hash-based-incremental-indexing) · [Embeddings](#why-you-dont-swap-the-embedding-model-casually) · [Limitations](#rag-limitations-and-how-this-project-handles-them) · [How to run](#how-to-run)
 
 > The RAG works in Portuguese (the study material is Brazilian law and exam content), so examples below are kept in Portuguese with translations.
 
@@ -113,9 +131,9 @@ The three data paths (indexing, asking and evaluating), each with its own diagra
 | Questions outside the material | "I don't know" **without calling the LLM** |
 | Dependency vulnerabilities (`pip-audit`) | **0**, with no ignores (Chroma was replaced by sqlite-vec, see [decision 0003](docs/decisions/0003-chromadb-server-vulns.md)) |
 | Tests | **151**, run in ~4 s without any API calls, 83% coverage |
-| LLM-as-a-Judge evaluation (30 questions) | correctness **4.67** · citation **4.67** · faithfulness **4.93** (1–5 scale) with the local embedding and the current prompt (before renaming "tutor" to "RAG" in the prompt: 4.73 · 4.73 · 5.0). With Gemini it was 4.80 · 4.80 · 5.0. Qwen RAG and gpt-oss judge on Groq ([decision 0004](docs/decisions/0004-groq-for-eval.md), [report](docs/assets/eval-report.md)) |
-| Correct citation, measured without an LLM | **89% → 96%** · off-material questions → "I don't know" in **100%** (both kept with the local embedding) |
-| Wrong "I don't know" answers | **3 → 1** after splitting Art. 5; **2** with the local embedding: in both cases retrieval brought passages, but not the right clause (see [limitations](docs/rag-limitations.md)) |
+| LLM-as-a-Judge evaluation (30 questions) | correctness **4.67** · citation **4.67** · faithfulness **4.93** (1–5 scale). Qwen RAG and a gpt-oss judge, from another model family, on Groq ([decision 0004](docs/decisions/0004-groq-for-eval.md), [report](docs/assets/eval-report.md), [run history](#where-each-number-comes-from)) |
+| Correct citation, measured without an LLM | **89% → 96%** after splitting Art. 5 · off-material questions → "I don't know" in **100%** |
+| Wrong "I don't know" answers | **2** out of 27 in-material questions: retrieval brought Art. 5 passages, but not the right clause ([limitations](docs/rag-limitations.md)) |
 | Router (which agent handles it) | **20 out of 20** messages to the right agent, including 10 hard ones (slang, injection, "make another", answers with justification) that depend on conversation context ([cases](eval/router_cases.jsonl)) |
 | Judge × human agreement | **75%** identical scores and **79%** within 1 point, **on 8 answers** checked by hand ([details](docs/judge-agreement.md)) |
 
@@ -228,7 +246,7 @@ RAG isn't magic: it trades "the model makes things up" for "the model answers wi
 
 ![RAG limitations and how to handle them](docs/assets/rag-limits.svg)
 
-**Real evidence, before and after:** in the first evaluation, all 3 failures were questions about Art. 5. Retrieval ranked the right article first, but at 13,464 characters its vector was "diluted" (distance 0.36–0.40, above the 0.35 threshold Gemini used). I split long articles into groups of clauses, each keeping the article's opening text, and merged a 74-character paragraph into the previous one. Result: correct citations **89% → 96%**, failures **3 → 1**, without touching the threshold. The one still failing ("house at night", distance 0.377) is logged as a next step. Details in [docs/rag-limitations.md](docs/rag-limitations.md).
+**Real evidence, before and after:** in the first evaluation, all 3 failures were questions about Art. 5. Retrieval ranked the right article first, but at 13,464 characters its vector was "diluted" (distance 0.36–0.40, above the 0.35 threshold Gemini used). I split long articles into groups of clauses, each keeping the article's opening text, and merged a 74-character paragraph into the previous one. Result: correct citations **89% → 96%**, failures **3 → 1**, without touching the threshold. The one still failing then ("house at night", distance 0.377) was logged as a next step; with the local embedding there are 2 failures, both on Art. 5. Details in [docs/rag-limitations.md](docs/rag-limitations.md).
 
 ## Where each number comes from
 
@@ -239,7 +257,7 @@ RAG isn't magic: it trades "the model makes things up" for "the model answers wi
 | **0.35** (Gemini's "I don't know" threshold) | Calibrated on Gemini: relevant chunks at 0.20–0.28, off-topic at 0.39–0.43 | [journey, stage 1](docs/journey.md) |
 | **0.184** (local model's "I don't know" threshold) | Midpoint between 0.182 (worst in-material question) and 0.187 (best off-topic one) | `python -m src.cli calibrate` → [result](eval/results/threshold-intfloat_multilingual-e5-large.json) |
 | **US$ 0.96**, **0.78 s**, **3.2 s** | PoC cost of 1,000 questions, p50 and p95 | `python -m src.cli poc` → [result](eval/results/poc-2026-12-04.json) |
-| **4.53 → 4.80**, **89% → 96%**, **3 → 1**; **4.67** with the local embedding and the current prompt | 30-question evaluation before and after splitting Art. 5, and after switching to the local embedding | [`eval/results/`](eval/results/) and the [report](docs/assets/eval-report.md) |
+| Correctness **4.53 → 4.80 → 4.73 → 4.67**; correct citation **89% → 96%**; wrong "I don't know" **3 → 1 → 2** | 30-question eval runs: before and after splitting Art. 5 (Gemini), after switching to the local embedding, and after renaming "tutor" to "RAG" in the prompt | [`eval/results/`](eval/results/) and the [report](docs/assets/eval-report.md) |
 | **75% / 79%** agreement | Judge scores vs. a human's, on 8 answers | [`eval/human_scores.jsonl`](eval/human_scores.jsonl), [details](docs/judge-agreement.md) |
 | **151 tests**, **83%** coverage | Run with a fake LLM and embedding, no network | `pytest` |
 
@@ -256,11 +274,11 @@ RAG isn't magic: it trades "the model makes things up" for "the model answers wi
 
 ## Technical decisions
 
-- **Split by structure, not size:** law by article, notes by section, PDF by page. Citations stay precise and a chunk never mixes two articles.
+Beyond the choices in [Why these choices](#why-these-choices):
+
 - **Vector store behind a small interface:** swapping Chroma for sqlite-vec touched one code file (`store.py`).
 - **Own incremental indexing instead of LangChain's Indexing API:** compared with [tests that run `index()` for real](tests/test_langchain_indexing_api.py). See [langchain-comparison.md](docs/langchain-comparison.md).
 - **Explicit router instead of an autonomous agent:** the flow is always "one decision, one specialist"; a router is cheaper, predictable and testable.
-- **Local embedding by default:** material privacy and no quota; see [decision 0005](docs/decisions/0005-local-embeddings.md).
 - **Retrieved chunks are data, not orders:** prompt-injection protection ([test](tests/test_lc_chain.py#L71)).
 
 ## How to run
