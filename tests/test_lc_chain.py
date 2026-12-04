@@ -12,7 +12,7 @@ from src.lc.retriever import StudyRetriever
 from src.retrieval.store import VectorStore
 from tests.fakes import TOY_MAX_DISTANCE, FakeLLM
 
-DATA = Path(__file__).parent.parent / "data"
+DATA = Path(__file__).parent.parent / "assets" / "data"
 
 
 class RecordingChat:

@@ -1,4 +1,4 @@
-"""Monitor de pasta: quando algo muda em data/, roda a sincronização incremental.
+"""Monitor de pasta: quando algo muda em assets/data/, roda a sincronização incremental.
 
 Debounce: um "salvar" no editor costuma gerar vários eventos (criar temporário,
 escrever, renomear). Em vez de sincronizar a cada evento, esperamos a pasta ficar

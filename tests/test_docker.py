@@ -12,7 +12,7 @@ def lines(name: str) -> list[str]:
 
 def test_dockerignore_keeps_secrets_private_data_and_local_dbs_out():
     ignored = lines(".dockerignore")
-    for must in (".env", "data/private", "*.db", ".venv", ".git"):
+    for must in (".env", "assets/data/private", "*.db", ".venv", ".git"):
         assert must in ignored, must
 
 

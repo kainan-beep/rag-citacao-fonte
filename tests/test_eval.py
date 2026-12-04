@@ -9,7 +9,7 @@ from src.eval.judge import JudgeError, JudgeScore, build_judge_prompt, judge, pa
 from src.eval.run_eval import evaluate, load_questions, render_markdown, summarize
 from src.lc.chain import NOT_FOUND, RagAnswer
 
-QUESTIONS = Path(__file__).parent.parent / "eval" / "questions.jsonl"
+QUESTIONS = Path(__file__).parent.parent / "config" / "eval" / "questions.jsonl"
 ITEM = {
     "id": 1,
     "question": "Quais são os Poderes da União?",

@@ -8,7 +8,7 @@ from pathlib import Path
 
 from fpdf import FPDF
 
-OUT = Path("data/raciocinio-logico/apostila-logica.pdf")
+OUT = Path("assets/data/raciocinio-logico/apostila-logica.pdf")
 
 PAGES = [
     (

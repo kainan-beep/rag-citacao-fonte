@@ -1,6 +1,6 @@
 # Nunca entram na imagem: segredos, material com direito autoral e bancos locais
 .env
-data/private
+assets/data/private
 *.db
 # Peso morto para rodar a API
 .venv
@@ -12,7 +12,7 @@ __pycache__
 .coverage
 htmlcov
 tests
-docs
-eval
+document
+config/eval
 scripts
 CLAUDE.local.md

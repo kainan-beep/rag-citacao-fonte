@@ -7,7 +7,6 @@ liga etapas como um cano, a saída de uma vira a entrada da próxima.
 import os
 from collections.abc import Callable
 from dataclasses import dataclass
-from pathlib import Path
 
 from dotenv import load_dotenv
 from langchain_core.documents import Document
@@ -18,9 +17,10 @@ from langchain_core.retrievers import BaseRetriever
 from langchain_core.runnables import Runnable
 
 from src.ingest.chunkers import display_reference
+from src.paths import PROMPTS_DIR
 
 NOT_FOUND = "Não sei com base no material."
-PROMPT_PATH = Path(__file__).parent.parent.parent / "prompts" / "answer.md"
+PROMPT_PATH = PROMPTS_DIR / "answer.md"
 
 
 @dataclass

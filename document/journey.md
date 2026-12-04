@@ -112,7 +112,7 @@ estava em volta do hash:
   testes que rodam o `index()` do LangChain nos mesmos cenários da etapa 2. Descobertas:
   edição vira "apagado + adicionado"; arquivo apagado continua no banco sem `cleanup="full"`;
   troca de modelo passa em silêncio; e o hash padrão é **SHA-1**, que o próprio LangChain avisa
-  não ser resistente a colisões. Ver [langchain-comparison.md](langchain-comparison.md).
+  não ser resistente a colisões. Ver [langchain-comparison.md](other/langchain-comparison.md).
 - **Problema 3 (o banco mudou de formato):** a tabela vetorial ganhou a coluna `subject`. Em vez
   de um script de migração, a sincronização agora confere registro × banco: o que o registro
   lembra mas o banco não tem é reindexado. Isso também cobre alguém apagar o `vectors.db`.
@@ -158,7 +158,7 @@ estava em volta do hash:
 - **Conferência humana do juiz:** avaliei 8 respostas à mão, sem ver as notas do juiz. Concordância:
   **75%** das notas iguais e **79%** com até 1 ponto. As discordâncias vieram de ambiguidades da
   régua (fidelidade de um "não sei", onde entra a falta de conteúdo, peso de uma citação com rótulo
-  inventado), não de respostas boas julgadas como ruins. Ver [judge-agreement.md](judge-agreement.md).
+  inventado), não de respostas boas julgadas como ruins. Ver [judge-agreement.md](other/judge-agreement.md).
 - **Lição:** um juiz automático é tão bom quanto a régua; discordar dele mostra onde ela está ambígua.
 
 ## Etapa 5 — Memória de conversa (2026-12-03)
@@ -272,21 +272,21 @@ na máquina (`multilingual-e5-large`, [decisão 0005](decisions/0005-local-embed
   material até 0,182; 13 de fora a partir de 0,187; limite 0,184). Modelo sem limite medido
   falha na hora.
 - **Eval e PoC num índice só público:** os números publicados não dependem do material privado,
-  e nada de `data/private/` vai para LLM externo nessas medições.
+  e nada de `assets/data/private/` vai para LLM externo nessas medições.
 - **Antes e depois (mesmas 30 perguntas):** acerto 4,80 → 4,73; citação certa 96% → 96%; fora
   do material 100% → 100%; "não sei" indevido 1 → 2. Custo da PoC US$ 1,20 → US$ 0,96 por 1.000
   perguntas (menos trechos fracos no prompt).
 - **Outros pontos fracos corrigidos:** `rag.py` (sobra da etapa 1) removido; `requirements-dev.txt`
   sem o fastembed; `cli.py` sem testes (0% → 46%, cobertura geral 79% → 83%); conexões SQLite não
   fechadas; o modo local exigia a chave do Gemini; diagramas desenhados à mão agora saem todos de
-  `scripts/make_diagrams.py`, lendo os números de `eval/results/`.
+  `scripts/make_diagrams.py`, lendo os números de `document/results/`.
 - **Testes:** 145 → 151.
 
 - **2026-12-04 — Eval depois de renomear "tutor" para "RAG" nos prompts:** acerto 4,73 → **4,67**,
   citação 4,73 → **4,67**, fidelidade 5,0 → **4,93**; citação certa sem LLM continua **96%**,
   "não sei" fora do material **100%**, "não sei" indevido continua **2**, roteador **20/20**.
   A queda está toda em Direito Constitucional (perguntas do Art. 5º) e em uma nota de citação
-  de raciocínio lógico. Fonte: `eval/results/eval-2026-12-04-1547.json`.
+  de raciocínio lógico. Fonte: `document/results/eval-2026-12-04-1547.json`.
 
 ## Docker (2026-12-04)
 
@@ -294,7 +294,7 @@ na máquina (`multilingual-e5-large`, [decisão 0005](decisions/0005-local-embed
   projeto roda no Windows, o servidor costuma ser Linux. A imagem fixa sistema, Python 3.12 e
   versões das bibliotecas.
 - **Feito:** `Dockerfile` (base fixa, usuário sem root, modelo num volume), `.dockerignore`
-  (sem `.env`, `data/private/` e bancos), `serve --host` e um job `docker` no CI.
+  (sem `.env`, `assets/data/private/` e bancos), `serve --host` e um job `docker` no CI.
 - **Problema:** esta máquina não tem Docker. A prova de que a imagem funciona fica no CI, num
   Linux limpo, a cada commit. Decisão: [0006](decisions/0006-docker.md).
 - **Testes:** 152 → 156.
@@ -317,4 +317,15 @@ na máquina (`multilingual-e5-large`, [decisão 0005](decisions/0005-local-embed
 
 - **2026-12-04 — Prompts sem domínio** (sem "concursos"; o README ficou genérico): acerto **4,67**,
   citação **4,67**, fidelidade 4,93 → **5,0**; citação certa **96%**, fora do material **100%**,
-  "não sei" indevido **2**, roteador **20/20**. Fonte: `eval/results/eval-2026-12-04-1712.json`.
+  "não sei" indevido **2**, roteador **20/20**. Fonte: `document/results/eval-2026-12-04-1712.json`.
+
+## Estrutura de pastas no padrão FIAP (2026-12-04)
+
+- **Por quê:** a raiz tinha 9 pastas soltas (data, docs, eval, prompts...). O template oficial da
+  FIAP (`agodoi/templateFiapVfinal`) usa `.github`, `assets`, `config`, `document`, `scripts`, `src`.
+- **Feito:** `data/` → `assets/data/`; `docs/assets/` → `assets/`; `docs/` → `document/` (plano,
+  comparação com LangChain e concordância do juiz em `document/other/`); `prompts/` e as perguntas do
+  eval → `config/`; resultados → `document/results/`. Caminhos do código num lugar só: `src/paths.py`.
+  `tests/` ficou na raiz (convenção do pytest).
+- **Prova:** 156 testes verdes, links da documentação conferidos pelo teste, e o `index` real deu
+  `28 ignorados`: os IDs dos pedaços são relativos à pasta de dados, então nada foi reindexado.

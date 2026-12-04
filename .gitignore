@@ -8,6 +8,6 @@ chroma/
 .ruff_cache/
 .coverage
 htmlcov/
-data/private/
+assets/data/private/
 *.log
 CLAUDE.local.md

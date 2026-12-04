@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).parent.parent
-DOCS = [ROOT / "README.md", ROOT / "README.en.md", *sorted((ROOT / "docs").glob("*.md"))]
+DOCS = [ROOT / "README.md", ROOT / "README.en.md", *sorted((ROOT / "document").rglob("*.md"))]
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 TEST_ANCHOR_RE = re.compile(r"(tests/[\w/]+\.py)#L(\d+)$")
 

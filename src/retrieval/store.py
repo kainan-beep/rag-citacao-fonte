@@ -2,7 +2,7 @@
 
 Usa sqlite-vec, uma extensão do SQLite: o banco é um arquivo local, sem servidor.
 Trocamos o Chroma por ele porque o chromadb tinha vulnerabilidades sem correção
-(ver docs/decisions/0003-chromadb-server-vulns.md). A interface pública desta
+(ver document/decisions/0003-chromadb-server-vulns.md). A interface pública desta
 classe não mudou, então o resto do projeto nem percebeu a troca.
 """
 

@@ -1,4 +1,4 @@
-"""Avaliação do roteador: cada frase de eval/router_cases.jsonl vai para o agente certo?
+"""Avaliação do roteador: cada frase de config/eval/router_cases.jsonl vai para o agente certo?
 
 Não precisa de juiz: a resposta certa é conhecida, então a comparação é exata.
 
@@ -62,7 +62,7 @@ def accuracy(rows: list[dict]) -> tuple[int, int]:
 
 
 def save_result(rows: list[dict], model: str, out_dir: Path, date: str | None = None) -> Path:
-    """Grava a rodada em eval/results/router-<data>.json: o número do README tem prova."""
+    """Grava a rodada em document/results/router-<data>.json: o número do README tem prova."""
     from datetime import date as _date
 
     ok, total = accuracy(rows)

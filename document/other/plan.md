@@ -2,7 +2,7 @@
 
 RAG para quem estuda para concurso: responde sobre o **material de estudo do aluno**
 (leis, resumos, transcrições de aula e PDFs, de qualquer matéria), **sempre citando a fonte**.
-Escopo decidido em [decisions/0002-escopo.md](decisions/0002-escopo.md).
+Escopo decidido em [decisions/0002-escopo.md](../decisions/0002-escopo.md).
 
 ## Requisitos da vaga × projeto
 
@@ -15,7 +15,7 @@ Escopo decidido em [decisions/0002-escopo.md](decisions/0002-escopo.md).
 | Vários agentes + roteador | Explicador, gerador de questões, corretor |
 | Banco vetorial | sqlite-vec local (embutido, sem servidor) |
 | APIs e contratos | FastAPI + Pydantic (`/docs`) |
-| Prompt engineering | Prompts versionados em `prompts/`, um commit por ajuste |
+| Prompt engineering | Prompts versionados em `config/prompts/`, um commit por ajuste |
 | Qualidade de engenharia | TDD, CI em todo commit, lint, auditoria de segurança |
 
 ## Dados
@@ -29,8 +29,8 @@ Material de demonstração (no repositório, só fontes livres):
 | Informática | `transcript` | "aula" sintética escrita para o projeto (.txt) | por parágrafo |
 | (etapa 3) qualquer | `pdf` | PDF livre (lei, material CC) | por página |
 
-- O nome da pasta em `data/` é a matéria (`subject`).
-- Material com direito autoral só em `data/private/` (ignorado pelo Git).
+- O nome da pasta em `assets/data/` é a matéria (`subject`).
+- Material com direito autoral só em `assets/data/private/` (ignorado pelo Git).
 - Metadados por chunk: `source`, `subject`, `doc_type`, `reference`, `version_date`, `content_hash`.
 
 ## Etapas
@@ -52,7 +52,7 @@ Cada etapa termina com: código funcionando + testes + `scripts/check.ps1` verde
 ### Etapa 2 — Indexação incremental + monitor ✅ (`v0.2-incremental`)
 - SHA-256 do texto normalizado; registro SQLite `(chunk_id, source, content_hash, version_date, indexed_at)`.
 - Novo → insere; mudou → troca; igual → nada; sumiu → apaga.
-- watchdog em `data/`. Registro só atualiza **depois** do banco vetorial confirmar (idempotente).
+- watchdog em `assets/data/`. Registro só atualiza **depois** do banco vetorial confirmar (idempotente).
 - Log: inseridos / atualizados / ignorados / removidos.
 - Pronto: editar uma seção do resumo → próxima pergunta usa texto novo; log "1 atualizado, N ignorados".
 - Testes: novo, edição, igual (0 embeddings), remoção, falha no meio.
@@ -66,7 +66,7 @@ Cada etapa termina com: código funcionando + testes + `scripts/check.ps1` verde
 - Pronto: uma pergunta usa trechos de duas fontes e mostra as duas citações.
 
 ### Etapa 4 — LLM-as-a-Judge ✅ (`v0.4-eval`)
-- `eval/questions.jsonl`: 30 × `{question, subject, expected_answer, expected_reference}`, das 3 matérias.
+- `config/eval/questions.jsonl`: 30 × `{question, subject, expected_answer, expected_reference}`, das 3 matérias.
 - Notas 1–5: fidelidade, acerto, citação (JSON). Relatório com médias **por matéria** + 5 piores.
 - Conferir 5 notas à mão e registrar concordância.
 
@@ -111,5 +111,5 @@ Cada etapa termina com: código funcionando + testes + `scripts/check.ps1` verde
 | 2026-12-03 | 5 | Memória por aluno (SQLite + interface do LangChain), saudação com erros em aberto, bloco <aluno> no prompt | Follow-up resolvido: pergunta reescrita com o histórico antes da busca (trecho certo do 3º ao 1º lugar) |
 | 2026-12-04 | 6 | Roteador (10/10) + explicador, gerador de questões e corretor; memória registra erros sozinha | Roteamento para perguntas "de contagem" (SQL) ainda não existe |
 | 2026-12-04 | 7 | API FastAPI (/ask, /quiz, /grade, /health), README final em PT e EN | Revisar o roteador com calma |
-| 2026-12-04 | 6 | Revisão do roteador com 10 frases difíceis: 4 bugs de contexto corrigidos, 20/20 ([resultado](../eval/results/router-2026-12-04.json)) | |
+| 2026-12-04 | 6 | Revisão do roteador com 10 frases difíceis: 4 bugs de contexto corrigidos, 20/20 ([resultado](../results/router-2026-12-04.json)) | |
 | 2026-12-04 | 8 | Embedding local (fastembed + multilingual-e5-large), limite do "não sei" por modelo (`calibrate`), PoC de custo e latência (US$ 0,96 por 1.000 perguntas), "tutor" renomeado para "RAG" | Margem estreita do limite (0,005); busca híbrida |

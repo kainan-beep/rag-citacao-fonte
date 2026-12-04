@@ -10,4 +10,4 @@
 Os textos sintéticos foram gerados com auxílio de LLM e revisados. Antes de usá-los como
 gabarito no eval (etapa 4), confira cada regra em uma gramática ou fonte confiável.
 
-Material com direito autoral: só em `data/private/` (ignorado pelo Git).
+Material com direito autoral: só em `assets/data/private/` (ignorado pelo Git).

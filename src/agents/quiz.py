@@ -5,7 +5,6 @@ conhecimento do modelo. A validação recusa questões fora do formato e com fon
 """
 
 from collections.abc import Callable
-from pathlib import Path
 
 from langchain_core.retrievers import BaseRetriever
 from pydantic import BaseModel, Field
@@ -13,8 +12,9 @@ from pydantic import BaseModel, Field
 from src.agents.json_call import AgentError, call_json
 from src.ingest.chunkers import display_reference
 from src.lc.chain import format_docs
+from src.paths import PROMPTS_DIR
 
-PROMPT_PATH = Path(__file__).parent.parent.parent / "prompts" / "quiz.md"
+PROMPT_PATH = PROMPTS_DIR / "quiz.md"
 LETTERS = ("A", "B", "C", "D", "E")
 
 

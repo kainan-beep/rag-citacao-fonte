@@ -9,7 +9,7 @@ sem quebrar as outras.
 ```mermaid
 flowchart LR
     subgraph Entrada
-        D["data/#lt;matéria#gt;/<br/>lei .txt · resumo .md<br/>aula .txt · apostila .pdf"]
+        D["assets/data/#lt;matéria#gt;/<br/>lei .txt · resumo .md<br/>aula .txt · apostila .pdf"]
     end
     subgraph Indexação
         L["loader + chunkers<br/>corte por estrutura"]
@@ -41,7 +41,7 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    A["arquivo em data/"] --> B{"tipo?"}
+    A["arquivo em assets/data/"] --> B{"tipo?"}
     B -- ".txt com 'Art.'" --> B1["chunk_law<br/>1 chunk por artigo"]
     B -- ".md" --> B2["chunk_notes<br/>1 chunk por ## seção"]
     B -- ".txt" --> B3["chunk_transcript<br/>1 chunk por parágrafo"]
@@ -87,10 +87,10 @@ sequenceDiagram
 
 ```mermaid
 flowchart LR
-    Q["eval/questions.jsonl<br/>30 perguntas + gabarito"] --> T["Caminho 2<br/>o RAG responde"]
+    Q["config/eval/questions.jsonl<br/>30 perguntas + gabarito"] --> T["Caminho 2<br/>o RAG responde"]
     T --> J["Juiz (LLM)<br/>notas 1–5 em JSON:<br/>fidelidade · acerto · citação"]
     T --> O["Métrica objetiva<br/>a referência esperada<br/>está nas citações?"]
-    J & O --> RP["docs/assets/eval-report.md<br/>médias por matéria + 5 piores"]
+    J & O --> RP["assets/eval-report.md<br/>médias por matéria + 5 piores"]
     T -. "checkpoint a cada pergunta" .-> CK[("partial.jsonl")]
 ```
 
@@ -116,5 +116,5 @@ juiz.
 | `src/embeddings.py` | embedding local (padrão) e o limite do "não sei" calibrado por modelo |
 | `src/lc/` | RAG com LangChain: retriever + cadeia LCEL + citações |
 | `src/eval/` | LLM-as-a-Judge e relatório |
-| `prompts/` | prompts versionados: um commit por ajuste |
+| `config/prompts/` | prompts versionados: um commit por ajuste |
 | `tests/` | testes com LLM falso: rápidos, grátis e determinísticos |

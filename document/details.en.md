@@ -23,7 +23,7 @@ Each chunk gets a fingerprint (SHA-256). Unchanged? Nothing is redone.
   change, not the       no duplicates
   collection size
 
-Honest limit: the hash detects change; it doesn't protect against someone who can edit data/.
+Honest limit: the hash detects change; it doesn't protect against someone who can edit assets/data/.
 ```
 
 <details>
@@ -53,7 +53,7 @@ An *embedding* is one chunk's vector; a *request* is one trip to the API, carryi
 - **An unreadable file deletes nothing:** a corrupt PDF or a file in another encoding is reported and skipped ([test 1](../tests/test_incremental.py#L152), [test 2](../tests/test_incremental.py#L206)).
 - **Strong hash:** SHA-256 (LangChain's Indexing API defaults to SHA-1, which LangChain itself warns is not collision-resistant).
 
-> **Honest limit:** the hash detects change; it does not protect against an attacker who can edit the files in `data/`. Protection against malicious content in chunks lives in the prompt (chunks are data, not orders).
+> **Honest limit:** the hash detects change; it does not protect against an attacker who can edit the files in `assets/data/`. Protection against malicious content in chunks lives in the prompt (chunks are data, not orders).
 
 ### 😌 Maintainer quality of life
 - **Safe to run anytime** ([test](../tests/test_incremental.py#L48)); the log says exactly what changed; the folder watcher indexes on save ([test](../tests/test_watcher.py#L23)).
@@ -68,7 +68,7 @@ That is why **the question must be embedded by the same model that indexed the d
 
 How the project guards against it:
 - The model is part of each chunk's fingerprint: change the model and everything is reindexed ([test](../tests/test_incremental.py#L132)). LangChain's `index()` API, in its default mode, does not notice the change ([test](../tests/test_langchain_indexing_api.py#L56)).
-- **Local embeddings by default** (fastembed + `multilingual-e5-large`): the text never leaves the machine during indexing, which allows copyrighted material in `data/private/`. Gemini is still available with `EMBED_PROVIDER=gemini`. Each provider has its own database (`vectors.db` and `vectors-local.db`), so the two spaces never mix ([test](../tests/test_embeddings.py#L33)).
+- **Local embeddings by default** (fastembed + `multilingual-e5-large`): the text never leaves the machine during indexing, which allows copyrighted material in `assets/data/private/`. Gemini is still available with `EMBED_PROVIDER=gemini`. Each provider has its own database (`vectors.db` and `vectors-local.db`), so the two spaces never mix ([test](../tests/test_embeddings.py#L33)).
 - At question time, the retrieved passages still go into the prompt of the LLM that writes the answer. For nothing to leave the machine, the LLM would also need to be local.
 
 ### Example: what a model swap causes if nothing follows it
@@ -105,7 +105,7 @@ not in the material.
 - **What the swap would cause:** on the local model, "carrot cake recipe" is 0.225 away from the nearest passage. With the old ruler (0.35), the question would pass as "in the material" and go to the LLM instead of getting "I don't know".
 - **Why it matters:** nothing errors out. It is the same **silent loss** as using different models on the way in and back: everything seems to work, but answers get worse with no warning.
 - **The lesson:** swapping the embedding model is not swapping one part. **Everything that depends on it must be redone together:** the vectors (reindex), the question (same model) and the rulers (recalibrate).
-- **How the project enforces it:** the threshold is **per model**. `python -m src.cli calibrate` measures the distance of the 27 in-material questions and 13 off-topic ones and stores the midpoint ([result](../eval/results/threshold-intfloat_multilingual-e5-large.json)). A model without a measured threshold **fails immediately**, with a message saying to calibrate ([test](../tests/test_embeddings.py#L56)), and a test reproduces the carrot-cake case ([test](../tests/test_embeddings.py#L74)).
+- **How the project enforces it:** the threshold is **per model**. `python -m src.cli calibrate` measures the distance of the 27 in-material questions and 13 off-topic ones and stores the midpoint ([result](results/threshold-intfloat_multilingual-e5-large.json)). A model without a measured threshold **fails immediately**, with a message saying to calibrate ([test](../tests/test_embeddings.py#L56)), and a test reproduces the carrot-cake case ([test](../tests/test_embeddings.py#L74)).
 - **Honest limit:** with the local model, the gap between the two groups is narrow (0.182 vs 0.187). More calibration questions would add safety; it is listed under limitations.
 
 ## Where each number comes from
@@ -115,11 +115,11 @@ not in the material.
 | **28 chunks** | The whole sample material | `python -m src.cli index` → `sync: ... 28 ignorados` |
 | **0 embeddings** on re-index | Nothing changed, so nothing goes to the API | same log; [test](../tests/test_incremental.py#L48) |
 | **0.35** (Gemini's "I don't know" threshold) | Calibrated on Gemini: relevant chunks at 0.20–0.28, off-topic at 0.39–0.43 | [journey, stage 1](journey.md) |
-| **0.184** (local model's "I don't know" threshold) | Midpoint between 0.182 (worst in-material question) and 0.187 (best off-topic one) | `python -m src.cli calibrate` → [result](../eval/results/threshold-intfloat_multilingual-e5-large.json) |
-| **US$ 0.96**, **0.78 s**, **3.2 s** | PoC cost of 1,000 questions, p50 and p95 | `python -m src.cli poc` → [result](../eval/results/poc-2026-12-04.json) |
-| Correctness **4.53 → 4.80 → 4.73 → 4.67**; correct citation **89% → 96%**; wrong "I don't know" **3 → 1 → 2** | 30-question eval runs: before and after splitting Art. 5 (Gemini), after switching to the local embedding, , after renaming "tutor" to "RAG" in the prompt, and after making the prompts domain-neutral (correctness 4.67, faithfulness 5.0) | [`eval/results/`](../eval/results/) and the [report](assets/eval-report.md) |
-| **75% / 79%** agreement | Judge scores vs. a human's, on 8 answers | [`eval/human_scores.jsonl`](../eval/human_scores.jsonl), [details](judge-agreement.md) |
-| **156 tests**, **83%** coverage | Run with a fake LLM and embedding, no network | `pytest` |
+| **0.184** (local model's "I don't know" threshold) | Midpoint between 0.182 (worst in-material question) and 0.187 (best off-topic one) | `python -m src.cli calibrate` → [result](results/threshold-intfloat_multilingual-e5-large.json) |
+| **US$ 0.96**, **0.78 s**, **3.2 s** | PoC cost of 1,000 questions, p50 and p95 | `python -m src.cli poc` → [result](results/poc-2026-12-04.json) |
+| Correctness **4.53 → 4.80 → 4.73 → 4.67**; correct citation **89% → 96%**; wrong "I don't know" **3 → 1 → 2** | 30-question eval runs: before and after splitting Art. 5 (Gemini), after switching to the local embedding, , after renaming "tutor" to "RAG" in the prompt, and after making the prompts domain-neutral (correctness 4.67, faithfulness 5.0) | [`document/results/`](results) and the [report](../assets/eval-report.md) |
+| **75% / 79%** agreement | Judge scores vs. a human's, on 8 answers | [`config/eval/human_scores.jsonl`](../config/eval/human_scores.jsonl), [details](other/judge-agreement.md) |
+| **156 tests**, **84%** coverage | Run with a fake LLM and embedding, no network | `pytest` |
 
 ## The journey, stage by stage
 
@@ -137,7 +137,7 @@ not in the material.
 Beyond the choices in [Why these choices](../README.en.md#why-these-choices):
 
 - **Vector store behind a small interface:** swapping Chroma for sqlite-vec touched one code file (`store.py`).
-- **Own incremental indexing instead of LangChain's Indexing API:** compared with [tests that run `index()` for real](../tests/test_langchain_indexing_api.py). See [langchain-comparison.md](langchain-comparison.md).
+- **Own incremental indexing instead of LangChain's Indexing API:** compared with [tests that run `index()` for real](../tests/test_langchain_indexing_api.py). See [langchain-comparison.md](other/langchain-comparison.md).
 - **Explicit router instead of an autonomous agent:** the flow is always "one decision, one specialist"; a router is cheaper, predictable and testable.
 - **Retrieved chunks are data, not orders:** prompt-injection protection ([test](../tests/test_lc_chain.py#L71)).
 
@@ -203,16 +203,16 @@ Beyond the choices in [Why these choices](../README.en.md#why-these-choices):
 
 | Choice | Why | Proof |
 |---|---|---|
-| No `.env` and no `data/private/` in the image | An image can be shared; secrets and copyrighted material can't | [`.dockerignore`](../.dockerignore) and [test](../tests/test_docker.py#L13) |
+| No `.env` and no `assets/data/private/` in the image | An image can be shared; secrets and copyrighted material can't | [`.dockerignore`](../.dockerignore) and [test](../tests/test_docker.py#L13) |
 | Unprivileged user (`rag`), not root | If someone exploits the API, they don't own the container | [test](../tests/test_docker.py#L19) and CI (`whoami`) |
 | Embedding model (2.2 GB) in a volume, outside the image | The image stays small and the model downloads once | `FASTEMBED_CACHE_PATH=/cache` in the [`Dockerfile`](../Dockerfile) |
 | Dependencies installed before the code | Changing code doesn't reinstall everything (layer cache): faster builds | `COPY` order in the [`Dockerfile`](../Dockerfile) |
-| API on `0.0.0.0` only inside the container; `-p 127.0.0.1:8000:8000` outside | The API has no login: it stays reachable only from this machine | `--host` [test](../tests/test_cli.py#L96) |
+| API on `0.0.0.0` only inside the container; `-p 127.0.0.1:8000:8000` outside | The API has no login: it stays reachable only from this machine | `--host` [test](../tests/test_cli.py#L98) |
 
 ```powershell
 docker build -t rag-api .
 docker run --env-file .env -p 127.0.0.1:8000:8000 -v rag-model:/cache rag-api
 ```
 
-On the first run, the container downloads the model into the `rag-model` volume, indexes `data/` and starts the API at `http://127.0.0.1:8000/docs`.
+On the first run, the container downloads the model into the `rag-model` volume, indexes `assets/data/` and starts the API at `http://127.0.0.1:8000/docs`.
 

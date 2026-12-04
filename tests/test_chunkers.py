@@ -3,7 +3,7 @@ from pathlib import Path
 from src.ingest.chunkers import MAX_LAW_CHARS, chunk_law, chunk_notes, chunk_transcript
 from src.ingest.loader import load_chunks
 
-DATA = Path(__file__).parent.parent / "data"
+DATA = Path(__file__).parent.parent / "assets" / "data"
 
 LAW = """Cabeçalho qualquer
 version_date: 2026-01-01

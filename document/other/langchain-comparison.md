@@ -1,7 +1,7 @@
 # Indexação incremental: a nossa × a Indexing API do LangChain
 
 Conferido em 2026-12-03 com `langchain-core 1.9.0`. As linhas de **comportamento** (da 1ª execução até o banco recriado) são verificadas por
-testes em [tests/test_langchain_indexing_api.py](../tests/test_langchain_indexing_api.py),
+testes em [tests/test_langchain_indexing_api.py](../../tests/test_langchain_indexing_api.py),
 que rodam o `index()` de verdade nos mesmos cenários da etapa 2. As linhas de hash,
 registro e requisitos vêm do aviso emitido pelo LangChain e da inspeção do código instalado.
 

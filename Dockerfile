@@ -17,10 +17,10 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Só o que a API precisa. Segredos e data/private/ ficam de fora (.dockerignore).
+# Só o que a API precisa. Segredos e assets/data/private/ ficam de fora (.dockerignore).
 COPY src/ src/
-COPY prompts/ prompts/
-COPY data/ data/
+COPY config/prompts/ config/prompts/
+COPY assets/data/ assets/data/
 
 # Usuário sem privilégio: se alguém invadir a API, não é root no container
 RUN useradd --create-home rag && mkdir -p /cache && chown -R rag /app /cache

@@ -109,7 +109,7 @@ def sync_directory(
     total = SyncReport()
     seen = set()
     if not include_private:
-        # o que já foi indexado de data/private/ não foi "apagado": só não foi olhado agora
+        # o que já foi indexado de assets/data/private/ não foi "apagado": só não foi olhado agora
         seen |= {s for s in registry.sources() if s.startswith("private/")}
     for path in source_files(data_dir, include_private):
         source = path.relative_to(data_dir).as_posix()

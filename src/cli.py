@@ -1,31 +1,29 @@
 """Linha de comando.
 
-python -m src.cli index                          sincroniza data/ (só o que mudou)
-python -m src.cli watch                          observa data/ e sincroniza a cada mudança
+python -m src.cli index                          sincroniza assets/data/ (só o que mudou)
+python -m src.cli watch                          observa assets/data/ e sincroniza a cada mudança
 python -m src.cli ask "pergunta"                 responde citando as fontes (LangChain)
 python -m src.cli ask "pergunta" --subject X     só busca na matéria X (nome da pasta)
-python -m src.cli eval [--limit N] [--pause S]   roda o LLM-as-a-Judge em eval/questions.jsonl
+python -m src.cli eval [--limit N] [--pause S]   LLM-as-a-Judge (config/eval/questions.jsonl)
 python -m src.cli chat [--user nome]             conversa com memória e agentes
                                                  (explica, cria questão, corrige)
 python -m src.cli poc [--limit 10]                mede latência, tokens e custo do RAG (Groq)
 python -m src.cli calibrate                      mede o limite do "não sei" do modelo de embedding
-python -m src.cli router-eval                    confere o roteador em eval/router_cases.jsonl
+python -m src.cli router-eval                    confere o roteador (config/eval/)
 python -m src.cli serve [--host] [--port 8000]   sobe a API HTTP (documentação em /docs)
 """
 
 import argparse
 import logging
 from contextlib import closing
-from pathlib import Path
 
 from src.embeddings import make_embedder, storage_paths
 from src.ingest.incremental import sync_directory
 from src.ingest.registry import Registry
 from src.ingest.watcher import watch
 from src.llm_client import GeminiClient, retry_on_quota
+from src.paths import DATA_DIR, EVAL_DIR, REPORT_PATH, RESULTS_DIR
 from src.retrieval.store import VectorStore
-
-DATA_DIR = Path("data")
 
 
 def main() -> None:
@@ -36,23 +34,23 @@ def main() -> None:
 
     parser = argparse.ArgumentParser(description="RAG com citação de fonte")
     sub = parser.add_subparsers(dest="command", required=True)
-    ix = sub.add_parser("index", help="sincroniza data/ (incremental)")
+    ix = sub.add_parser("index", help="sincroniza assets/data/ (incremental)")
     ix.add_argument(
         "--include-private",
         action="store_true",
-        help="inclui data/private/ (o texto é enviado à API de embeddings: confira os termos)",
+        help="inclui assets/data/private/ (com Gemini, o texto vai para a API: veja os termos)",
     )
-    sub.add_parser("watch", help="observa data/ e sincroniza a cada mudança")
+    sub.add_parser("watch", help="observa assets/data/ e sincroniza a cada mudança")
     ask = sub.add_parser("ask", help="faz uma pergunta")
     ask.add_argument("question")
-    ask.add_argument("--subject", help="filtra por matéria (nome da pasta em data/)")
+    ask.add_argument("--subject", help="filtra por matéria (nome da pasta em assets/data/)")
     ev = sub.add_parser("eval", help="avalia o RAG com LLM-as-a-Judge")
     ev.add_argument("--limit", type=int, help="só as N primeiras perguntas (teste rápido)")
     ev.add_argument("--pause", type=float, default=2.0, help="segundos entre perguntas (cota)")
     pc = sub.add_parser("poc", help="mede latência, tokens e custo por pergunta")
     pc.add_argument("--limit", type=int, default=10)
     sub.add_parser("calibrate", help="mede o limite do 'não sei' para o modelo de embedding")
-    sub.add_parser("router-eval", help="confere se o roteador acerta eval/router_cases.jsonl")
+    sub.add_parser("router-eval", help="confere o roteador em config/eval/router_cases.jsonl")
     sv = sub.add_parser("serve", help="sobe a API HTTP (documentação em /docs)")
     # padrão 127.0.0.1: só esta máquina. 0.0.0.0 só dentro do container (o -p limita o acesso)
     sv.add_argument("--host", default="127.0.0.1")
@@ -109,7 +107,7 @@ def run_command(args, embedder, store: VectorStore, registry_path: str) -> None:
         from src.lc.chain import json_generator
 
         generate_json, model = json_generator()
-        rows = evaluate_router(load_cases(Path("eval/router_cases.jsonl")), generate_json)
+        rows = evaluate_router(load_cases(EVAL_DIR / "router_cases.jsonl"), generate_json)
         for r in rows:
             mark = "OK" if r["ok"] else "XX"
             ctx = " [com contexto]" if r["context"] else ""
@@ -118,7 +116,7 @@ def run_command(args, embedder, store: VectorStore, registry_path: str) -> None:
                 print(f"     ↳ {issue}")
         ok, total = accuracy(rows)
         print(f"Roteador ({model}): {ok}/{total}")
-        print(f"Resultado: {save_result(rows, model, Path('eval/results'))}")
+        print(f"Resultado: {save_result(rows, model, RESULTS_DIR)}")
         return
 
     if args.command == "chat":
@@ -130,7 +128,7 @@ def run_command(args, embedder, store: VectorStore, registry_path: str) -> None:
         private = getattr(args, "include_private", False)
         if private and not getattr(embedder, "runs_locally", False):
             print(
-                "Atenção: incluindo data/private/. O texto desses arquivos será enviado à API de "
+                "Atenção: incluindo assets/data/private/. O texto será enviado à API de "
                 "embeddings (no plano gratuito, o provedor pode usar o conteúdo)."
             )
         sync_directory(DATA_DIR, embedder, store, registry, include_private=private)
@@ -212,8 +210,8 @@ def run_eval_command(embedder, store: VectorStore, limit: int | None, pause: flo
     from src.lc.chain import ask as lc_ask
     from src.lc.retriever import make_retriever
 
-    items = load_questions(Path("eval/questions.jsonl"))[:limit]
-    checkpoint = Path("eval/results/partial.jsonl")
+    items = load_questions(EVAL_DIR / "questions.jsonl")[:limit]
+    checkpoint = RESULTS_DIR / "partial.jsonl"
     checkpoint.parent.mkdir(parents=True, exist_ok=True)
     if checkpoint.exists():
         print(f"Retomando de {checkpoint} (apague o arquivo para recomeçar do zero)")
@@ -249,8 +247,8 @@ def run_eval_command(embedder, store: VectorStore, limit: int | None, pause: flo
         "embed_model": embedder.embed_model,
         "prompts_hash": file_fingerprint(PROMPT_PATH, JUDGE_PROMPT),
     }
-    json_path = save(rows, summary, meta, Path("eval/results"))
-    report = Path("docs/assets/eval-report.md")
+    json_path = save(rows, summary, meta, RESULTS_DIR)
+    report = REPORT_PATH
     report.write_text(render_markdown(summary, rows, meta), encoding="utf-8")
     print()
     print(f"Notas médias: {summary['judge_avg']}")
@@ -277,7 +275,7 @@ def run_poc_command(embedder, store: VectorStore, limit: int) -> None:
         float(os.environ.get("PRICE_OUTPUT_PER_M", "4.00")),
     )
     chain = build_answer_chain(groq.as_runnable())
-    items = load_questions(Path("eval/questions.jsonl"))[:limit]
+    items = load_questions(EVAL_DIR / "questions.jsonl")[:limit]
 
     retriever = make_retriever(store, embedder)
 
@@ -302,14 +300,14 @@ def run_poc_command(embedder, store: VectorStore, limit: int) -> None:
         "rows": rows,
         "summary": {k: round(v, 3) for k, v in summary.items()},
     }
-    out = Path(f"eval/results/poc-{datetime.now():%Y-%m-%d}.json")
+    out = RESULTS_DIR / f"poc-{datetime.now():%Y-%m-%d}.json"
     out.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(result["summary"], indent=2))
     print(f"Resultado salvo em {out}")
 
 
 def public_index(embedder) -> VectorStore:
-    """Índice só com o material público (sem data/private/).
+    """Índice só com o material público (sem assets/data/private/).
 
     Eval, PoC e calibração mandam trechos para LLMs externos e geram números publicados no
     README: precisam rodar sobre o material que está no repositório, igual para qualquer um.
@@ -334,8 +332,8 @@ def run_calibrate_command(embedder, store: VectorStore) -> None:
     def nearest(question: str) -> float:
         return store.search(embedder.embed_query(question), k=1)[0].distance
 
-    items = load_questions(Path("eval/questions.jsonl"))
-    off_topic = load_questions(Path("eval/off_topic.jsonl"))
+    items = load_questions(EVAL_DIR / "questions.jsonl")
+    off_topic = load_questions(EVAL_DIR / "off_topic.jsonl")
     inside = [nearest(q["question"]) for q in items if q["subject"] != "fora-do-material"]
     outside = [nearest(q["question"]) for q in items if q["subject"] == "fora-do-material"]
     outside += [nearest(q["question"]) for q in off_topic]
@@ -349,7 +347,7 @@ def run_calibrate_command(embedder, store: VectorStore) -> None:
         "margin": round(margin, 3),
     }
     slug = embedder.embed_model.replace("/", "_")
-    out = Path(f"eval/results/threshold-{slug}.json")
+    out = RESULTS_DIR / f"threshold-{slug}.json"
     out.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps(result, indent=2, ensure_ascii=False))
     print(f"Registre {limit:.3f} em DISTANCE_LIMITS (src/embeddings.py). Salvo em {out}")

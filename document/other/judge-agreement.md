@@ -1,8 +1,8 @@
 # O juiz concorda com uma pessoa?
 
 Um LLM-as-a-Judge também erra. Para medir, avaliei à mão 8 das 30 respostas da última rodada
-(`eval/results/eval-2026-12-03-1546.json`), sem ver as notas do juiz antes. As notas humanas
-estão em [`eval/human_scores.jsonl`](../eval/human_scores.jsonl).
+(`document/results/eval-2026-12-03-1546.json`), sem ver as notas do juiz antes. As notas humanas
+estão em [`config/eval/human_scores.jsonl`](../../config/eval/human_scores.jsonl).
 
 ## Resultado (8 respostas, 24 notas)
 

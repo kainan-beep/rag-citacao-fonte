@@ -23,7 +23,7 @@ Cada pedaço ganha uma impressão digital (SHA-256). Não mudou? Nada é refeito
   mudança, não o        sem duplicatas
   tamanho do acervo
 
-Limite honesto: o hash detecta mudança; não protege contra quem consegue alterar data/.
+Limite honesto: o hash detecta mudança; não protege contra quem consegue alterar assets/data/.
 ```
 
 <details>
@@ -56,7 +56,7 @@ O plano gratuito do Gemini tem limites por minuto e por dia, e um acervo grande 
 - **Rastreabilidade:** o registro guarda quando cada pedaço foi indexado, de qual versão e com qual modelo.
 - **Hash forte:** SHA-256. A chance de dois textos diferentes darem o mesmo hash é desprezível, menor que a de um meteoro cair no seu PC durante a indexação. (A Indexing API do LangChain usa SHA-1 por padrão, que o próprio LangChain avisa não ser resistente a colisões.)
 
-> **Limite honesto:** aqui o hash serve para **detectar mudança**, não para proteger contra ataque. Quem consegue alterar os arquivos de `data/` consegue alterar o que o RAG responde. A proteção contra conteúdo malicioso nos trechos está no prompt (trechos são dados, não ordens).
+> **Limite honesto:** aqui o hash serve para **detectar mudança**, não para proteger contra ataque. Quem consegue alterar os arquivos de `assets/data/` consegue alterar o que o RAG responde. A proteção contra conteúdo malicioso nos trechos está no prompt (trechos são dados, não ordens).
 
 ### 😌 Qualidade de vida de quem mantém
 - **Pode rodar sem medo:** "indexar de novo" nunca custa caro nem estraga nada ([teste](../tests/test_incremental.py#L48)).
@@ -73,7 +73,7 @@ Por isso **a pergunta precisa ser vetorizada pelo mesmo modelo que indexou os do
 
 Como o projeto se protege:
 - O modelo faz parte da impressão digital de cada pedaço: trocou o modelo, tudo é reindexado ([teste](../tests/test_incremental.py#L132)). A API `index()` do LangChain, no modo padrão, não percebe a troca ([teste](../tests/test_langchain_indexing_api.py#L56)).
-- **Embedding local por padrão** (fastembed + `multilingual-e5-large`): o texto não sai da máquina na indexação, o que permite usar material com direito autoral em `data/private/`. O Gemini continua disponível com `EMBED_PROVIDER=gemini`. Cada provedor tem o seu banco (`vectors.db` e `vectors-local.db`), então os dois espaços nunca se misturam ([teste](../tests/test_embeddings.py#L33)).
+- **Embedding local por padrão** (fastembed + `multilingual-e5-large`): o texto não sai da máquina na indexação, o que permite usar material com direito autoral em `assets/data/private/`. O Gemini continua disponível com `EMBED_PROVIDER=gemini`. Cada provedor tem o seu banco (`vectors.db` e `vectors-local.db`), então os dois espaços nunca se misturam ([teste](../tests/test_embeddings.py#L33)).
 - Na pergunta, os trechos encontrados ainda vão no prompt do LLM que escreve a resposta. Para nada sair da máquina, o LLM também teria que ser local.
 
 ### Exemplo: o que a troca de modelo causa se nada acompanhar
@@ -110,7 +110,7 @@ não está no material.
 - **O que a troca causaria:** no modelo local, "receita de bolo de cenoura" fica a 0,225 do trecho mais próximo. Com a régua antiga (0,35), essa pergunta passaria como "do material" e iria para o LLM, em vez de receber "não sei".
 - **Por que isso é grave:** nada dá erro. É a mesma **perda silenciosa** de usar modelos diferentes na ida e na volta: tudo parece funcionar, mas as respostas pioram sem aviso.
 - **A lição:** trocar o modelo de embedding não é trocar uma peça. **Tudo que depende dele precisa ser refeito junto:** os vetores (reindexar), a pergunta (mesmo modelo) e as réguas (recalibrar).
-- **Como o projeto garante isso:** o limite é **por modelo**. O comando `python -m src.cli calibrate` mede a distância das 27 perguntas do material e de 13 perguntas fora do tema e grava o ponto do meio ([resultado](../eval/results/threshold-intfloat_multilingual-e5-large.json)). Um modelo sem limite medido **falha na hora**, com uma mensagem dizendo para calibrar ([teste](../tests/test_embeddings.py#L56)), e um teste reproduz o caso do bolo de cenoura ([teste](../tests/test_embeddings.py#L74)).
+- **Como o projeto garante isso:** o limite é **por modelo**. O comando `python -m src.cli calibrate` mede a distância das 27 perguntas do material e de 13 perguntas fora do tema e grava o ponto do meio ([resultado](results/threshold-intfloat_multilingual-e5-large.json)). Um modelo sem limite medido **falha na hora**, com uma mensagem dizendo para calibrar ([teste](../tests/test_embeddings.py#L56)), e um teste reproduz o caso do bolo de cenoura ([teste](../tests/test_embeddings.py#L74)).
 - **Limite honesto:** com o modelo local, a margem entre os dois grupos é estreita (0,182 contra 0,187). Mais perguntas de calibração dariam mais segurança; está nas limitações.
 
 ## De onde vem cada número
@@ -124,15 +124,15 @@ Todo número deste README pode ser reproduzido ou conferido:
 | **4 requisições** numa reindexação completa (com o Gemini) | Uma por arquivo; cada requisição leva até 50 pedaços | [`llm_client.py`](../src/llm_client.py) (`embed_documents`) |
 | **1 atualizado, 17 ignorados** | Edição da seção Crase com o monitor ligado, em 2026-11-27, quando o material tinha 18 pedaços | [jornada, etapa 2](journey.md) |
 | **0,35** (limite do "não sei" do Gemini) | Calibrado com o Gemini: trecho relevante a 0,20–0,28; fora do tema a 0,39–0,43 | [jornada, etapa 1](journey.md) |
-| **0,184** (limite do "não sei" do modelo local) | Meio do caminho entre 0,182 (pior pergunta do material) e 0,187 (melhor de fora) | `python -m src.cli calibrate` → [resultado](../eval/results/threshold-intfloat_multilingual-e5-large.json) |
-| **US$ 0,96**, **0,78 s**, **3,2 s** | Custo de 1.000 perguntas, p50 e p95 da PoC | `python -m src.cli poc` → [resultado](../eval/results/poc-2026-12-04.json) |
+| **0,184** (limite do "não sei" do modelo local) | Meio do caminho entre 0,182 (pior pergunta do material) e 0,187 (melhor de fora) | `python -m src.cli calibrate` → [resultado](results/threshold-intfloat_multilingual-e5-large.json) |
+| **US$ 0,96**, **0,78 s**, **3,2 s** | Custo de 1.000 perguntas, p50 e p95 da PoC | `python -m src.cli poc` → [resultado](results/poc-2026-12-04.json) |
 | **13.464 e 74 caracteres** | O maior (Art. 5º inteiro) e o menor pedaço, antes da correção | [limitações, item 3](rag-limitations.md) |
-| Acerto **4,53 → 4,80 → 4,73 → 4,67**; citação certa **89% → 96%**; "não sei" indevido **3 → 1 → 2** | Rodadas do eval de 30 perguntas: antes e depois de dividir o Art. 5º (Gemini), depois da troca para o embedding local, , depois de renomear "tutor" para "RAG" no prompt e depois de tirar o domínio dos prompts (acerto 4,67, fidelidade 5,0) | [`eval/results/`](../eval/results/) (JSON de cada rodada) e [relatório](assets/eval-report.md) |
+| Acerto **4,53 → 4,80 → 4,73 → 4,67**; citação certa **89% → 96%**; "não sei" indevido **3 → 1 → 2** | Rodadas do eval de 30 perguntas: antes e depois de dividir o Art. 5º (Gemini), depois da troca para o embedding local, , depois de renomear "tutor" para "RAG" no prompt e depois de tirar o domínio dos prompts (acerto 4,67, fidelidade 5,0) | [`document/results/`](results) (JSON de cada rodada) e [relatório](../assets/eval-report.md) |
 | **0 vulnerabilidades** | `pip-audit` nas dependências, sem nenhum ignore | CI do GitHub em todo commit |
 | **4 CVEs** do Chroma | Motivo da troca pelo sqlite-vec | [decisão 0003](decisions/0003-chromadb-server-vulns.md) |
 | **1.000 requisições/dia** (Groq) | Limite lido nos cabeçalhos da API nesta conta | [decisão 0004](decisions/0004-groq-for-eval.md) |
-| **75% / 79%** de concordância | Notas do juiz comparadas com as de uma pessoa em 8 respostas | [`eval/human_scores.jsonl`](../eval/human_scores.jsonl) e [detalhes](judge-agreement.md) |
-| **156 testes**, **83%** de cobertura | Rodam com LLM e embedding falsos, sem rede | `pytest` |
+| **75% / 79%** de concordância | Notas do juiz comparadas com as de uma pessoa em 8 respostas | [`config/eval/human_scores.jsonl`](../config/eval/human_scores.jsonl) e [detalhes](other/judge-agreement.md) |
+| **156 testes**, **84%** de cobertura | Rodam com LLM e embedding falsos, sem rede | `pytest` |
 
 ## A jornada, etapa por etapa
 
@@ -145,14 +145,14 @@ Todo número deste README pode ser reproduzido ou conferido:
 7. **API.** Contratos Pydantic, erros com código estável e o gabarito guardado no servidor. Os testes acharam um bug de desenho: a correção não registrava o erro na memória certa quando o cliente não repetia o `user_id`.
 8. **Embedding local.** Para usar material com direito autoral sem enviá-lo a uma API, o embedding passou a rodar na máquina. A troca mostrou na prática que tudo que depende do modelo precisa acompanhá-lo, inclusive o limite do "não sei"; recalibrar virou o comando `calibrate`. O custo da PoC caiu de US$ 1,20 para US$ 0,96 por 1.000 perguntas.
 
-Os detalhes, com números de antes e depois, estão em [docs/journey.md](journey.md).
+Os detalhes, com números de antes e depois, estão em [document/journey.md](journey.md).
 
 ## Decisões técnicas
 
 Além das escolhas em [Por que essas escolhas](../README.md#por-que-essas-escolhas):
 
 - **Banco vetorial atrás de uma interface pequena:** trocar o Chroma pelo sqlite-vec mexeu em um arquivo de código só (`store.py`).
-- **Indexação própria em vez da Indexing API do LangChain:** comparei as duas com [testes que rodam o `index()` de verdade](../tests/test_langchain_indexing_api.py). Ver [langchain-comparison.md](langchain-comparison.md).
+- **Indexação própria em vez da Indexing API do LangChain:** comparei as duas com [testes que rodam o `index()` de verdade](../tests/test_langchain_indexing_api.py). Ver [langchain-comparison.md](other/langchain-comparison.md).
 - **Roteador explícito em vez de agente autônomo:** o fluxo é sempre "uma decisão e um especialista"; um roteador é mais barato, previsível e testável do que deixar o LLM escolher ferramentas livremente.
 - **Trechos recuperados são dados, não ordens:** proteção contra prompt injection ([teste](../tests/test_lc_chain.py#L71)).
 
@@ -218,16 +218,16 @@ Além das escolhas em [Por que essas escolhas](../README.md#por-que-essas-escolh
 
 | Escolha | Por quê | Prova |
 |---|---|---|
-| Sem `.env` e sem `data/private/` na imagem | Imagem pode ser compartilhada; segredo e material com direito autoral não | [`.dockerignore`](../.dockerignore) e [teste](../tests/test_docker.py#L13) |
+| Sem `.env` e sem `assets/data/private/` na imagem | Imagem pode ser compartilhada; segredo e material com direito autoral não | [`.dockerignore`](../.dockerignore) e [teste](../tests/test_docker.py#L13) |
 | Usuário sem privilégio (`rag`), não root | Se alguém explorar a API, não manda no container | [teste](../tests/test_docker.py#L19) e CI (`whoami`) |
 | Modelo de embedding (2,2 GB) num volume, fora da imagem | A imagem fica pequena e o modelo baixa uma vez só | `FASTEMBED_CACHE_PATH=/cache` no [`Dockerfile`](../Dockerfile) |
 | Dependências instaladas antes do código | Mudar o código não reinstala tudo (cache de camadas): build mais rápido | ordem dos `COPY` no [`Dockerfile`](../Dockerfile) |
-| API em `0.0.0.0` só dentro do container; `-p 127.0.0.1:8000:8000` fora | A API não tem login: continua acessível só desta máquina | [teste](../tests/test_cli.py#L96) do `--host` |
+| API em `0.0.0.0` só dentro do container; `-p 127.0.0.1:8000:8000` fora | A API não tem login: continua acessível só desta máquina | [teste](../tests/test_cli.py#L98) do `--host` |
 
 ```powershell
 docker build -t rag-api .
 docker run --env-file .env -p 127.0.0.1:8000:8000 -v rag-model:/cache rag-api
 ```
 
-Na primeira vez, o container baixa o modelo para o volume `rag-model`, indexa `data/` e sobe a API em `http://127.0.0.1:8000/docs`.
+Na primeira vez, o container baixa o modelo para o volume `rag-model`, indexa `assets/data/` e sobe a API em `http://127.0.0.1:8000/docs`.
 

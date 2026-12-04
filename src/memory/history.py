@@ -3,7 +3,7 @@
 BaseChatMessageHistory é a interface de memória do LangChain: qualquer peça que saiba usar
 um histórico (por exemplo, RunnableWithMessageHistory) funciona com esta classe.
 Por que não usar o SQLChatMessageHistory pronto? Ele mora no langchain-community, que está
-sendo descontinuado (ver docs/langchain-comparison.md).
+sendo descontinuado (ver document/other/langchain-comparison.md).
 """
 
 from collections.abc import Sequence

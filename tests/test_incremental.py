@@ -208,7 +208,7 @@ def test_pdf_is_chunked_by_page_and_corrupt_pdf_is_skipped(tmp_path):
 
     from src.ingest.loader import load_file
 
-    real = Path(__file__).parent.parent / "data"
+    real = Path(__file__).parent.parent / "assets" / "data"
     chunks = load_file(real / "raciocinio-logico" / "apostila-logica.pdf", real)
     assert [c.metadata["reference"] for c in chunks] == ["p. 1", "p. 2", "p. 3"]
     assert chunks[0].metadata["version_date"] == "2026-12-03"

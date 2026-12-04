@@ -6,20 +6,20 @@ Duas camadas, da mais barata para a mais cara:
 2. LLM com saída JSON validada para todo o resto, recebendo o CONTEXTO da conversa
    (a questão pendente e o último assunto). Sem contexto, "faz outra" não sabe outra do quê,
    e "acho que é a C, porque..." não era reconhecido como resposta da questão (revisão da
-   etapa 6, ver docs/journey.md).
+   etapa 6, ver document/journey.md).
 """
 
 import re
 from collections.abc import Callable
 from enum import StrEnum
-from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel, Field
 
 from src.agents.json_call import AgentError, call_json
+from src.paths import PROMPTS_DIR
 
-PROMPT_PATH = Path(__file__).parent.parent.parent / "prompts" / "router.md"
+PROMPT_PATH = PROMPTS_DIR / "router.md"
 # "B", "b)", "letra C", "  (d)  ", "resposta: e"
 LETTER_RE = re.compile(r"^\s*(?:resposta\s*:?\s*|letra\s+)?\(?([a-eA-E])\)?\s*[.)]?\s*$")
 

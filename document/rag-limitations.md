@@ -4,7 +4,7 @@ RAG não é mágica. Ele troca "o modelo inventa" por "o modelo responde com o q
 trouxer", e a busca também erra. Abaixo, cada limitação com o que **já está feito** (✓) e o
 que fica como **próximo passo** (→). Nada aqui está marcado como feito sem estar no código.
 
-![Limitações do RAG](assets/rag-limits.svg)
+![Limitações do RAG](../assets/rag-limits.svg)
 
 ## 1. A busca pode trazer o trecho errado
 O embedding aproxima significados, mas não é perfeito: perguntas curtas ou com termos raros
@@ -45,7 +45,7 @@ e o menor pedaço tem **74 caracteres** ("Na próxima aula a gente faz exercíci
 
 ## 4. O LLM ainda pode inventar
 Mesmo com os trechos certos, o modelo pode completar com conhecimento próprio.
-- ✓ O prompt manda responder **só** com os trechos ([answer.md](../prompts/answer.md)).
+- ✓ O prompt manda responder **só** com os trechos ([answer.md](../config/prompts/answer.md)).
 - ✓ Se nenhum trecho é parecido com a pergunta (distância acima do limite do modelo: 0,184 no
   embedding local, 0,35 no Gemini), a resposta é "não sei" **sem chamar o LLM**
   ([teste](../tests/test_lc_chain.py#L63)).

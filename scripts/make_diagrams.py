@@ -4,7 +4,7 @@ Uso: python scripts/make_diagrams.py
 
 Regras:
 - nenhum diagrama é desenhado à mão: mudou um texto ou número, muda aqui e roda de novo;
-- números medidos (PoC, calibração) são lidos de eval/results/, nunca copiados;
+- números medidos (PoC, calibração) são lidos de document/results/, nunca copiados;
 - todo diagrama tem rodapé "Fonte:" dizendo de onde vêm os dados.
 
 Cada etapa técnica aparece em três camadas: o nome técnico, o que faz em linguagem simples
@@ -17,8 +17,8 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 
 ROOT = Path(__file__).parent.parent
-OUT = ROOT / "docs" / "assets"
-RESULTS = ROOT / "eval" / "results"
+OUT = ROOT / "assets"
+RESULTS = ROOT / "document" / "results"
 FONT = "Segoe UI, Inter, Helvetica, Arial, sans-serif"
 WIDTH = 1200
 M = 32  # margem
@@ -113,7 +113,7 @@ FLOWS = {
                 [
                     "a pasta define a matéria",
                     "PDF lido página a página",
-                    "data/private/ só com",
+                    "assets/data/private/ só com",
                     "--include-private",
                 ],
             ),
@@ -154,8 +154,8 @@ FLOWS = {
         "color": GREEN,
         "title": "Responder quando o aluno pergunta",
         "subtitle": "Busca os trechos certos primeiro; só depois o modelo escreve, citando a fonte",
-        "source": "src/lc/retriever.py · prompts/answer.md · src/lc/chain.py · "
-        "eval/results/threshold-*.json",
+        "source": "src/lc/retriever.py · config/prompts/answer.md · src/lc/chain.py · "
+        "document/results/threshold-*.json",
         "steps": [
             (
                 "Query",
@@ -325,7 +325,7 @@ def build_threshold() -> str:
         "Cada modelo mede distância com a sua própria régua",
         "Por isso o limite do “não sei” não pode ser copiado de um modelo para outro",
         body,
-        "eval/results/threshold-intfloat_multilingual-e5-large.json (margem "
+        "document/results/threshold-intfloat_multilingual-e5-large.json (margem "
         + f"{e5['margin']:.3f}".replace(".", ",")
         + ") · calibração do Gemini em src/embeddings.py",
     )
@@ -401,7 +401,7 @@ def build_hash() -> str:
     note = (
         "28 pedaços = todo o material de exemplo: 14 da lei, 5 seções do resumo, 6 parágrafos "
         "da aula e 3 páginas do PDF. Limite honesto: o hash detecta mudança; não protege contra "
-        "quem consegue alterar data/."
+        "quem consegue alterar assets/data/."
     )
     body.append(lines(M, top + h + 34, wrap(note, WIDTH - 2 * M, 13.5), 13.5, BODY))
     return svg(
@@ -411,7 +411,7 @@ def build_hash() -> str:
         "Por que indexar com hash?",
         "Cada pedaço ganha uma impressão digital; se ela não mudou, nada é refeito",
         body,
-        "tests/test_incremental.py · docs/journey.md (medições de cada etapa)",
+        "tests/test_incremental.py · document/journey.md (medições de cada etapa)",
     )
 
 
@@ -497,7 +497,7 @@ def build_limits() -> str:
         "O que um RAG não resolve sozinho",
         "Cada limitação, o que o projeto já faz e o que viria depois",
         body,
-        "docs/rag-limitations.md (casos medidos no eval)",
+        "document/rag-limitations.md (casos medidos no eval)",
     )
 
 
@@ -588,7 +588,7 @@ def build_agents() -> str:
         "Quem atende cada mensagem",
         "Um roteador decide qual agente responde; o caminho mais barato vem primeiro",
         body,
-        "src/agents/ · eval/router_cases.jsonl · eval/results/router-2026-12-03.json",
+        "src/agents/ · config/eval/router_cases.jsonl · document/results/router-2026-12-03.json",
     )
 
 
@@ -800,7 +800,7 @@ def build_poc() -> str:
         "Para onde vai o custo e o tempo",
         f"10 perguntas reais · modelo {model} na Groq · embedding {data['embed_model']}",
         body,
-        f"eval/results/{path.name} · preços: console.groq.com/docs/models",
+        f"document/results/{path.name} · preços: console.groq.com/docs/models",
     )
 
 

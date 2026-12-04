@@ -1,4 +1,4 @@
-"""Loader: percorre data/<materia>/ e escolhe o chunker certo para cada arquivo."""
+"""Loader: percorre assets/data/<materia>/ e escolhe o chunker certo para cada arquivo."""
 
 from pathlib import Path
 
@@ -54,14 +54,14 @@ def load_pdf(path: Path, source: str, subject: str) -> list[Chunk]:
     return chunk_pdf(pages, source, subject, read_version_date(info_subject))
 
 
-# Material com direito autoral (ex.: PDFs de aula) fica em data/private/<matéria>/: fora do Git
+# Material com direito autoral fica em assets/data/private/<matéria>/: fora do Git
 # e FORA da indexação por padrão, porque indexar envia o texto para a API de embeddings.
 PRIVATE_DIR = "private"
 
 
 def subject_of(path: Path, data_dir: Path) -> str:
     parts = path.relative_to(data_dir).parts
-    # data/portugues/x.md → "portugues"; data/private/ia/aula.pdf → "ia"
+    # assets/data/portugues/x.md → "portugues"; assets/data/private/ia/aula.pdf → "ia"
     return parts[1] if parts[0] == PRIVATE_DIR and len(parts) > 2 else parts[0]
 
 
@@ -75,7 +75,7 @@ def load_file(path: Path, data_dir: Path) -> list[Chunk]:
 
 
 def source_files(data_dir: Path, include_private: bool = False) -> list[Path]:
-    """Arquivos de uma pasta de matéria (ignora data/README.md). data/private/ só entra com
+    """Arquivos das pastas de matéria (ignora o README de assets/data/). O private/ só entra com
     include_private=True: é uma decisão consciente, não um efeito colateral de rodar index."""
     files = []
     for p in sorted(data_dir.rglob("*")):
@@ -83,7 +83,7 @@ def source_files(data_dir: Path, include_private: bool = False) -> list[Path]:
             continue
         parts = p.relative_to(data_dir).parts
         if parts[0] == PRIVATE_DIR and (not include_private or len(parts) < 3):
-            continue  # privado sem permissão, ou solto em data/private/ sem pasta de matéria
+            continue  # privado sem permissão, ou solto em assets/data/private/ sem pasta de matéria
         files.append(p)
     return files
 

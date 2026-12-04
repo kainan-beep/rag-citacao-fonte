@@ -11,7 +11,6 @@ O resultado diz se é acerto ou erro, para o orquestrador registrar na memória.
 
 from collections.abc import Callable
 from enum import StrEnum
-from pathlib import Path
 
 from langchain_core.retrievers import BaseRetriever
 from pydantic import BaseModel
@@ -20,8 +19,9 @@ from src.agents.json_call import call_json
 from src.agents.quiz import QuizQuestion
 from src.ingest.chunkers import display_reference
 from src.lc.chain import format_docs
+from src.paths import PROMPTS_DIR
 
-PROMPT_PATH = Path(__file__).parent.parent.parent / "prompts" / "grade.md"
+PROMPT_PATH = PROMPTS_DIR / "grade.md"
 
 
 class Verdict(StrEnum):

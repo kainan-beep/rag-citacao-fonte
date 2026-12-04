@@ -7,11 +7,12 @@ O juiz também erra (inclusive no formato da resposta). Por isso:
 
 import json
 from collections.abc import Callable
-from pathlib import Path
 
 from pydantic import BaseModel, Field, ValidationError
 
-JUDGE_PROMPT = Path(__file__).parent.parent.parent / "prompts" / "judge.md"
+from src.paths import PROMPTS_DIR
+
+JUDGE_PROMPT = PROMPTS_DIR / "judge.md"
 
 
 class JudgeScore(BaseModel):

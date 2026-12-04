@@ -4,7 +4,7 @@
 - **Status:** aceita
 
 ## Contexto
-O aluno quer usar material de aula com direito autoral (`data/private/`, fora do Git). Indexar
+O aluno quer usar material de aula com direito autoral (`assets/data/private/`, fora do Git). Indexar
 com o Gemini envia o texto inteiro para a API, e no plano gratuito o provedor pode usar o
 conteúdo. Além disso, a cota grátis de embeddings limita reindexações grandes.
 

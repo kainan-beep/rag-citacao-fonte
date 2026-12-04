@@ -5,11 +5,11 @@
 [![CI](https://github.com/kainan-beep/rag-citacao-fonte/actions/workflows/ci.yml/badge.svg)](https://github.com/kainan-beep/rag-citacao-fonte/actions/workflows/ci.yml)
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
 ![Tests](https://img.shields.io/badge/tests-156-brightgreen)
-![Coverage](https://img.shields.io/badge/coverage-83%25-brightgreen)
+![Coverage](https://img.shields.io/badge/coverage-84%25-brightgreen)
 
 [Português](README.md) · **English**
 
-✅ All 7 stages of the [plan](docs/plan.md) are done: RAG with citations, incremental indexing, LangChain, LLM-as-a-Judge evaluation, memory, agents and an API. The step-by-step story, including what went wrong, is in the [journey](docs/journey.md) (in Portuguese).
+✅ All 7 stages of the [plan](document/other/plan.md) are done: RAG with citations, incremental indexing, LangChain, LLM-as-a-Judge evaluation, memory, agents and an API. The step-by-step story, including what went wrong, is in the [journey](document/journey.md) (in Portuguese).
 
 ### In 30 seconds
 
@@ -20,7 +20,7 @@
 | **Privacy** | embedding runs on the machine: the material doesn't leave it during indexing |
 | **Engineering** | 156 tests with no network · CI on every commit · Docker image tested in CI · `pip-audit` with 0 vulnerabilities |
 
-Every number is sourced: see [Where each number comes from](docs/details.en.md#where-each-number-comes-from).
+Every number is sourced: see [Where each number comes from](document/details.en.md#where-each-number-comes-from).
 
 **Contents:** [Problem](#the-problem) · [Where it fits](#where-it-fits) · [Example](#real-example) · [API](#api) · [Architecture](#architecture) · [Results](#results) · [Cost and latency](#poc-evaluation-cost-latency-and-quality) · [Limitations](#rag-limitations-and-how-this-project-handles-them) · [How to run](#how-to-run) · [Going deeper](#going-deeper)
 
@@ -42,7 +42,7 @@ The test set is public, but the design fits any area with documents that change 
 | Team training | the same material | "Quiz me on this product" | quiz generator and grader, with per-person memory of hits and misses |
 | Business numbers | sales and inventory tables, not text | "How much did we sell in March?" | the router sends it to a SQL query, not to the RAG (known limitation) |
 
-**To use it with other documents:** swap `data/` (each folder becomes an area), add a chunker if the format needs it, write eval questions with answers, recalibrate the "I don't know" threshold (`python -m src.cli calibrate`) and run the LLM in a [corporate cloud](docs/details.en.md#improvement-the-llm-in-a-corporate-cloud-azure-openai-or-aws-bedrock). The code doesn't change.
+**To use it with other documents:** swap `assets/data/` (each folder becomes an area), add a chunker if the format needs it, write eval questions with answers, recalibrate the "I don't know" threshold (`python -m src.cli calibrate`) and run the LLM in a [corporate cloud](document/details.en.md#improvement-the-llm-in-a-corporate-cloud-azure-openai-or-aws-bedrock). The code doesn't change.
 
 ## The solution
 - **RAG with mandatory citations:** the prompt requires the answer to cite its source (article, section, paragraph or page), and every answer ships with the list of chunks used. If no chunk is similar to the question, it answers "Não sei com base no material." (I don't know based on the material) without even calling the LLM: better to admit it found nothing than to make something up ([test](tests/test_lc_chain.py#L63)).
@@ -151,7 +151,7 @@ The system does two things, at two different moments:
 ```text
 ① INDEXING: runs on index, or by itself when the watcher sees a saved file
 
-  data/<subject>/   law · notes · lecture · PDF
+  assets/data/<subject>/   law · notes · lecture · PDF
             │
             ▼
   ┌───────────────────┐
@@ -216,20 +216,20 @@ The link between them is the **vector store**: stage ① writes the chunks into 
 | ① | **Vector store** | Stores those numbers and quickly finds the most similar ones | [`retrieval/store.py`](src/retrieval/store.py) |
 | ② | **Query embedding** | The question goes through the same process and becomes numbers too | [`lc/retriever.py`](src/lc/retriever.py) |
 | ② | **Retrieval** (similarity search) | Finds the 3 chunks closest to the question; if none is below the threshold calibrated for the model, answers "I don't know" | [`lc/retriever.py`](src/lc/retriever.py) |
-| ② | **Prompt** | Builds the message for the model: rules, chunks (as data, not orders) and the question | [`prompts/answer.md`](prompts/answer.md) |
+| ② | **Prompt** | Builds the message for the model: rules, chunks (as data, not orders) and the question | [`config/prompts/answer.md`](config/prompts/answer.md) |
 | ② | **LLM** | The model (Gemini by default, or an open model on Groq) writes the answer using only the chunks it got | [`lc/chain.py`](src/lc/chain.py) |
 | ② | **Grounding** (citation) | The answer cites the source inline, and the citation list is built from the chunks used, not by the model | [`lc/chain.py`](src/lc/chain.py) |
 
-The three data paths (indexing, asking and evaluating), each with its own diagram, are in **[docs/architecture.md](docs/architecture.md)**.
+The three data paths (indexing, asking and evaluating), each with its own diagram, are in **[document/architecture.md](document/architecture.md)**.
 
 ### Why these choices
 
 | Choice | Why | Evidence |
 |---|---|---|
-| **Split by structure** (article, section, page), not by size | Citations stay exact and a chunk never mixes two articles. A huge article is split by clauses, always with its opening text | Splitting Art. 5 raised correct citations from 89% to 96% ([limitations](docs/rag-limitations.md)) |
-| **3 passages per question** (k = 3) | Fits the right article and its neighbors while keeping the prompt small: input is 76% of the cost | A fixed k is a known limitation; the next step is a dynamic k ([limitations](docs/rag-limitations.md)) |
-| **"I don't know" threshold of 0.184** | Midpoint between the worst in-material question (0.182) and the best off-topic one (0.187), measured with the current model | [`python -m src.cli calibrate`](eval/results/threshold-intfloat_multilingual-e5-large.json) and [test](tests/test_embeddings.py#L64) |
-| **Local embedding** `multilingual-e5-large` | Text never leaves the machine (copyrighted material), no API quota. Reads up to 512 tokens: a whole page; smaller models cut at 128 | [decision 0005](docs/decisions/0005-local-embeddings.md) |
+| **Split by structure** (article, section, page), not by size | Citations stay exact and a chunk never mixes two articles. A huge article is split by clauses, always with its opening text | Splitting Art. 5 raised correct citations from 89% to 96% ([limitations](document/rag-limitations.md)) |
+| **3 passages per question** (k = 3) | Fits the right article and its neighbors while keeping the prompt small: input is 76% of the cost | A fixed k is a known limitation; the next step is a dynamic k ([limitations](document/rag-limitations.md)) |
+| **"I don't know" threshold of 0.184** | Midpoint between the worst in-material question (0.182) and the best off-topic one (0.187), measured with the current model | [`python -m src.cli calibrate`](document/results/threshold-intfloat_multilingual-e5-large.json) and [test](tests/test_embeddings.py#L64) |
+| **Local embedding** `multilingual-e5-large` | Text never leaves the machine (copyrighted material), no API quota. Reads up to 512 tokens: a whole page; smaller models cut at 128 | [decision 0005](document/decisions/0005-local-embeddings.md) |
 | **Temperature 0** for the RAG | The same question gets the same answer, so eval runs are comparable | [`lc/chain.py`](src/lc/chain.py) |
 
 ## Results
@@ -239,21 +239,21 @@ The three data paths (indexing, asking and evaluating), each with its own diagra
 | Re-indexing with no changes | **0 embedding calls** (28 chunks skipped) |
 | Editing 1 section with the folder watcher on | **1 updated, 17 skipped** (measured when the material had 18 chunks, before the PDF), and the next question already uses the new text |
 | Questions outside the material | "I don't know" **without calling the LLM** |
-| Dependency vulnerabilities (`pip-audit`) | **0**, with no ignores (Chroma was replaced by sqlite-vec, see [decision 0003](docs/decisions/0003-chromadb-server-vulns.md)) |
-| Tests | **156**, run in ~4 s without any API calls, 83% coverage |
-| LLM-as-a-Judge evaluation (30 questions) | correctness **4.67** · citation **4.67** · faithfulness **5.0** (1–5 scale). Qwen RAG and a gpt-oss judge, from another model family, on Groq ([decision 0004](docs/decisions/0004-groq-for-eval.md), [report](docs/assets/eval-report.md), [run history](docs/details.en.md#where-each-number-comes-from)) |
+| Dependency vulnerabilities (`pip-audit`) | **0**, with no ignores (Chroma was replaced by sqlite-vec, see [decision 0003](document/decisions/0003-chromadb-server-vulns.md)) |
+| Tests | **156**, run in ~4 s without any API calls, 84% coverage |
+| LLM-as-a-Judge evaluation (30 questions) | correctness **4.67** · citation **4.67** · faithfulness **5.0** (1–5 scale). Qwen RAG and a gpt-oss judge, from another model family, on Groq ([decision 0004](document/decisions/0004-groq-for-eval.md), [report](assets/eval-report.md), [run history](document/details.en.md#where-each-number-comes-from)) |
 | Correct citation, measured without an LLM | **89% → 96%** after splitting Art. 5 · off-material questions → "I don't know" in **100%** |
-| Wrong "I don't know" answers | **2** out of 27 in-material questions: retrieval brought Art. 5 passages, but not the right clause ([limitations](docs/rag-limitations.md)) |
-| Router (which agent handles it) | **20 out of 20** messages to the right agent, including 10 hard ones (slang, injection, "make another", answers with justification) that depend on conversation context ([cases](eval/router_cases.jsonl), [result](eval/results/router-2026-12-04.json)) |
-| Judge × human agreement | **75%** identical scores and **79%** within 1 point, **on 8 answers** checked by hand ([details](docs/judge-agreement.md)) |
+| Wrong "I don't know" answers | **2** out of 27 in-material questions: retrieval brought Art. 5 passages, but not the right clause ([limitations](document/rag-limitations.md)) |
+| Router (which agent handles it) | **20 out of 20** messages to the right agent, including 10 hard ones (slang, injection, "make another", answers with justification) that depend on conversation context ([cases](config/eval/router_cases.jsonl), [result](document/results/router-2026-12-04.json)) |
+| Judge × human agreement | **75%** identical scores and **79%** within 1 point, **on 8 answers** checked by hand ([details](document/other/judge-agreement.md)) |
 
 ## PoC evaluation: cost, latency and quality
 
-**How it was measured:** the command `python -m src.cli poc --limit 10` asked the RAG (model **Qwen3.8-27B**, running on Groq, with the local embedding) 10 real eval questions and recorded the time and tokens of each one. Groq's API reports the tokens of every call itself, and the command saves everything to [`eval/results/poc-2026-12-04.json`](eval/results/poc-2026-12-04.json).
+**How it was measured:** the command `python -m src.cli poc --limit 10` asked the RAG (model **Qwen3.8-27B**, running on Groq, with the local embedding) 10 real eval questions and recorded the time and tokens of each one. Groq's API reports the tokens of every call itself, and the command saves everything to [`document/results/poc-2026-12-04.json`](document/results/poc-2026-12-04.json).
 
 | What | Number | Where it comes from |
 |---|---|---|
-| Input tokens per question | **911** (average) | Average of the `tokens_in` column in the [run file](eval/results/poc-2026-12-04.json) |
+| Input tokens per question | **911** (average) | Average of the `tokens_in` column in the [run file](document/results/poc-2026-12-04.json) |
 | Output tokens per question | **57** (average) | Average of the `tokens_out` column in the same file |
 | Input price | **US$ 0.80** per 1M tokens | [Groq model table](https://console.groq.com/docs/models), row `qwen/qwen3.8-27b`, checked 2026-12-04 |
 | Output price | **US$ 4.00** per 1M tokens | Same table |
@@ -261,7 +261,7 @@ The three data paths (indexing, asking and evaluating), each with its own diagra
 | **Typical latency (p50)** | **0.78 s** | `p50_total_s` field in the run file |
 | Slowest latency (p95) | **3.2 s** | `p95_total_s` field |
 | Retrieval time | **55 ms** | `avg_retrieval_s` field |
-| **Quality** | correctness **4.67** and faithfulness **5.0**, on a 1-5 scale | [Eval report](docs/assets/eval-report.md): 30 questions graded by another model (gpt-oss-120b) |
+| **Quality** | correctness **4.67** and faithfulness **5.0**, on a 1-5 scale | [Eval report](assets/eval-report.md): 30 questions graded by another model (gpt-oss-120b) |
 
 ```text
 COST: US$ 0.96 per 1,000 questions (Qwen3.8-27B on Groq)
@@ -293,7 +293,7 @@ total:                                       US$ 0.000958 per question
 - **Watch the free quota:** in an earlier run, two questions waited 12 s and 14 s for Groq's limit (HTTP 429) and p95 went to 15 s. The wait comes from the quota, not the model: a paid tier removes it.
 
 **What the numbers teach:**
-- **Cost:** input is 76% of the cost, and it is mostly the passages sent along with the question. The proof: once the "I don't know" threshold was calibrated for the local model, weak passages stopped reaching the prompt, input fell from 1,170 ([before](eval/results/poc-2026-12-04-before-threshold-fix.json)) to 911 tokens ([after](eval/results/poc-2026-12-04.json)) and the cost from **US$ 1.20 to US$ 0.96** per 1,000 questions, with correct citations unchanged (96%).
+- **Cost:** input is 76% of the cost, and it is mostly the passages sent along with the question. The proof: once the "I don't know" threshold was calibrated for the local model, weak passages stopped reaching the prompt, input fell from 1,170 ([before](document/results/poc-2026-12-04-before-threshold-fix.json)) to 911 tokens ([after](document/results/poc-2026-12-04.json)) and the cost from **US$ 1.20 to US$ 0.96** per 1,000 questions, with correct citations unchanged (96%).
 - **Latency:** streaming (text appearing as it is generated) and caching repeated questions make it feel faster.
 - **Quality:** any change to cut cost (a smaller model, fewer passages) must pass the 30-question eval again before it counts.
 
@@ -315,7 +315,7 @@ RAG isn't magic: it trades "the model makes things up" for "the model answers wi
 | Depends on external services | local embedding; swappable `LLMClient`; retry on 429/503 | LLM in a corporate cloud (Azure OpenAI / Bedrock) or local (Ollama) |
 | Questions that aren't search ("how many articles are there?") | — | router sends them to a structured query (SQL) |
 
-**Real evidence, before and after:** in the first evaluation, all 3 failures were questions about Art. 5. Retrieval ranked the right article first, but at 13,464 characters its vector was "diluted" (distance 0.36–0.40, above the 0.35 threshold Gemini used). I split long articles into groups of clauses, each keeping the article's opening text, and merged a 74-character paragraph into the previous one. Result: correct citations **89% → 96%**, failures **3 → 1**, without touching the threshold. The one still failing then ("house at night", distance 0.377) was logged as a next step; with the local embedding there are 2 failures, both on Art. 5. Details in [docs/rag-limitations.md](docs/rag-limitations.md).
+**Real evidence, before and after:** in the first evaluation, all 3 failures were questions about Art. 5. Retrieval ranked the right article first, but at 13,464 characters its vector was "diluted" (distance 0.36–0.40, above the 0.35 threshold Gemini used). I split long articles into groups of clauses, each keeping the article's opening text, and merged a 74-character paragraph into the previous one. Result: correct citations **89% → 96%**, failures **3 → 1**, without touching the threshold. The one still failing then ("house at night", distance 0.377) was logged as a next step; with the local embedding there are 2 failures, both on Art. 5. Details in [document/rag-limitations.md](document/rag-limitations.md).
 
 ## How to run
 
@@ -324,7 +324,7 @@ py -3 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
 Copy-Item .env.example .env        # add the LLM key (GEMINI_API_KEY; or GROQ_API_KEY with RAG_PROVIDER=groq)
-python -m src.cli index            # index data/ (the first run downloads the embedding model, 2.2 GB)
+python -m src.cli index            # index assets/data/ (the first run downloads the embedding model, 2.2 GB)
 python -m src.cli ask "Quais são os fundamentos da República?"
 python -m src.cli chat --user ana  # chat with memory and agents (use fictitious names)
 python -m src.cli serve            # start the API (docs at http://127.0.0.1:8000/docs)
@@ -336,16 +336,16 @@ pytest                             # 156 tests, no API calls
 
 ## Going deeper
 
-- [Why hash-based incremental indexing?](docs/details.en.md#why-hash-based-incremental-indexing): cost, quality and integrity, with a test for each promise.
-- [Why you don't swap the embedding model casually](docs/details.en.md#why-you-dont-swap-the-embedding-model-casually): same model both ways, and the "carrot cake" example.
-- [Improvement: the LLM in a corporate cloud (Azure OpenAI or AWS Bedrock)](docs/details.en.md#improvement-the-llm-in-a-corporate-cloud-azure-openai-or-aws-bedrock): Azure vs Bedrock with official sources, and the LGPD link.
-- [Docker: the same environment on my PC, in CI and on the server](docs/details.en.md#docker-the-same-environment-on-my-pc-in-ci-and-on-the-server): server compatibility, image without root or secrets.
-- [Where each number comes from](docs/details.en.md#where-each-number-comes-from): the source of every number in this README.
-- [The journey, stage by stage](docs/details.en.md#the-journey-stage-by-stage): the 8 stages, including what went wrong.
-- [Technical decisions](docs/details.en.md#technical-decisions): why an explicit router, own indexing and a store behind an interface.
+- [Why hash-based incremental indexing?](document/details.en.md#why-hash-based-incremental-indexing): cost, quality and integrity, with a test for each promise.
+- [Why you don't swap the embedding model casually](document/details.en.md#why-you-dont-swap-the-embedding-model-casually): same model both ways, and the "carrot cake" example.
+- [Improvement: the LLM in a corporate cloud (Azure OpenAI or AWS Bedrock)](document/details.en.md#improvement-the-llm-in-a-corporate-cloud-azure-openai-or-aws-bedrock): Azure vs Bedrock with official sources, and the LGPD link.
+- [Docker: the same environment on my PC, in CI and on the server](document/details.en.md#docker-the-same-environment-on-my-pc-in-ci-and-on-the-server): server compatibility, image without root or secrets.
+- [Where each number comes from](document/details.en.md#where-each-number-comes-from): the source of every number in this README.
+- [The journey, stage by stage](document/details.en.md#the-journey-stage-by-stage): the 8 stages, including what went wrong.
+- [Technical decisions](document/details.en.md#technical-decisions): why an explicit router, own indexing and a store behind an interface.
 
 ## Data
-In the repository, only free material: Brazilian legislation (not copyrighted, Law 9,610/98, art. 8, IV) and synthetic texts written for this project. Copyrighted material (course handouts and PDFs) stays only in `data/private/`, ignored by Git; it is indexed only with `--include-private`, and the eval, PoC and calibration use a public-only index. Details in [data/README.md](data/README.md).
+In the repository, only free material: Brazilian legislation (not copyrighted, Law 9,610/98, art. 8, IV) and synthetic texts written for this project. Copyrighted material (course handouts and PDFs) stays only in `assets/data/private/`, ignored by Git; it is indexed only with `--include-private`, and the eval, PoC and calibration use a public-only index. Details in [assets/data/README.md](assets/data/README.md).
 
 ## Transparency
 Built with the help of an LLM, with outputs tested.

@@ -34,7 +34,7 @@ class AskRequest(BaseModel):
     subject: str | None = Field(
         default=None,
         max_length=64,
-        description="Filtra a busca por matéria (nome da pasta em data/).",
+        description="Filtra a busca por matéria (nome da pasta em assets/data/).",
         examples=["direito-constitucional"],
     )
     user_id: str | None = UserId

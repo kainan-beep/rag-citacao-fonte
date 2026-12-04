@@ -12,7 +12,6 @@ Custo: 1 chamada de LLM a mais por pergunta, e só quando já existe conversa.
 """
 
 import logging
-from pathlib import Path
 
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import BaseMessage, HumanMessage
@@ -20,8 +19,10 @@ from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.runnables import Runnable
 
+from src.paths import PROMPTS_DIR
+
 log = logging.getLogger(__name__)
-PROMPT_PATH = Path(__file__).parent.parent.parent / "prompts" / "condense.md"
+PROMPT_PATH = PROMPTS_DIR / "condense.md"
 
 
 def format_history(history: list[BaseMessage]) -> str:

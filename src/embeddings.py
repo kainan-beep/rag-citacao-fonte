@@ -18,7 +18,7 @@ from collections.abc import Iterable
 
 DEFAULT_LOCAL_MODEL = "intfloat/multilingual-e5-large"
 
-# Calibrado com `python -m src.cli calibrate` (ver eval/results/threshold-*.json):
+# Calibrado com `python -m src.cli calibrate` (ver document/results/threshold-*.json):
 # gemini (2026-11-27): perguntas do material até 0,28; fora do tema a partir de 0,39.
 # e5-large (2026-12-04): perguntas do material até 0,182; fora do tema a partir de 0,187.
 DISTANCE_LIMITS = {

@@ -1,6 +1,6 @@
 """Testes da linha de comando: cada comando de ponta a ponta, com LLM e embedding falsos.
 
-Roda numa pasta temporária (cópia de data/), então nenhum banco real é tocado.
+Roda numa pasta temporária (cópia de assets/data/), então nenhum banco real é tocado.
 """
 
 import json
@@ -19,12 +19,14 @@ ROOT = Path(__file__).parent.parent
 
 @pytest.fixture
 def workdir(tmp_path, monkeypatch):
-    shutil.copytree(ROOT / "data", tmp_path / "data", ignore=shutil.ignore_patterns("private"))
-    (tmp_path / "eval" / "results").mkdir(parents=True)
+    data = ROOT / "assets" / "data"
+    shutil.copytree(data, tmp_path / "assets" / "data", ignore=shutil.ignore_patterns("private"))
+    (tmp_path / "document" / "results").mkdir(parents=True)
+    (tmp_path / "config" / "eval").mkdir(parents=True)
     for name in ("questions.jsonl", "off_topic.jsonl"):
-        shutil.copy(ROOT / "eval" / name, tmp_path / "eval" / name)
-    (tmp_path / "data" / "private" / "curso").mkdir(parents=True)
-    (tmp_path / "data" / "private" / "curso" / "aula.txt").write_text(
+        shutil.copy(ROOT / "config" / "eval" / name, tmp_path / "config" / "eval" / name)
+    (tmp_path / "assets" / "data" / "private" / "curso").mkdir(parents=True)
+    (tmp_path / "assets" / "data" / "private" / "curso" / "aula.txt").write_text(
         "cabeçalho\n\n" + "Conteúdo privado da aula. " * 20, "utf-8"
     )
     monkeypatch.chdir(tmp_path)
@@ -77,7 +79,7 @@ def test_calibrate_refuses_model_that_cannot_separate_and_ignores_private(workdi
     # o embedding de brinquedo não separa "do material" de "fora": não inventa um limite
     with pytest.raises(ValueError, match="se misturam"):
         run(monkeypatch, "calibrate")
-    assert not Path("eval/results/threshold-fake-bow-v1.json").exists()
+    assert not Path("document/results/threshold-fake-bow-v1.json").exists()
     # a calibração usa um índice público separado, sem o material privado
     assert not any(s.startswith("private/") for s in sources("index_registry-local-public.db"))
 
@@ -85,7 +87,7 @@ def test_calibrate_refuses_model_that_cannot_separate_and_ignores_private(workdi
 def test_calibrate_saves_limit_when_groups_separate(workdir, monkeypatch, capsys):
     monkeypatch.setattr("src.embeddings.calibrate", lambda inside, outside: (0.5, 0.1))
     run(monkeypatch, "calibrate")
-    result = json.loads(Path("eval/results/threshold-fake-bow-v1.json").read_text("utf-8"))
+    result = json.loads(Path("document/results/threshold-fake-bow-v1.json").read_text("utf-8"))
     assert (result["inside"]["count"], result["limit"], result["margin"]) == (27, 0.5, 0.1)
     assert "DISTANCE_LIMITS" in capsys.readouterr().out
 

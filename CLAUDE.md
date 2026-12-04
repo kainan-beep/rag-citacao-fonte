@@ -2,7 +2,7 @@
 
 > Este arquivo é a **especificação viva** do projeto (técnica do Akita: o CLAUDE.md
 > cresce a cada descoberta). Toda armadilha nova vai para "Armadilhas conhecidas".
-> Toda decisão nova vai para `docs/decisions/`.
+> Toda decisão nova vai para `document/decisions/`.
 
 ## Regras de trabalho
 
@@ -20,13 +20,13 @@ RAG com citação de fonte para **documentos que mudam** (PDFs, leis, manuais, r
 transcrições): responde só com o material, **sempre citando a fonte** (arquivo +
 artigo/seção/página), avisa que não encontrou (em vez de inventar) fora dele, com indexação incremental (hash), LLM-as-Judge,
 memória por usuário, roteador + agentes (inclui questões para treino) e API FastAPI.
-Decisão de escopo: [docs/decisions/0002-escopo.md](docs/decisions/0002-escopo.md).
-Plano completo: [docs/plan.md](docs/plan.md).
+Decisão de escopo: [document/decisions/0002-escopo.md](document/decisions/0002-escopo.md).
+Plano completo: [document/other/plan.md](document/other/plan.md).
 
 Posicionamento: o README é **genérico** (sem citar empresa nem o domínio original). O conjunto de
 teste é público (legislação, resumos, aulas, PDF) e serve para medir; o desenho vale para qualquer
-área com documentos que mudam. Trocar de área = trocar `data/`, o eval e recalibrar. Seções longas
-do README ficam em `docs/detalhes.md` / `docs/details.en.md`.
+área com documentos que mudam. Trocar de área = trocar `assets/data/`, o eval e recalibrar. Seções longas
+do README ficam em `document/detalhes.md` / `document/details.en.md`.
 
 ## Stack
 
@@ -45,24 +45,31 @@ do README ficam em `docs/detalhes.md` / `docs/details.en.md`.
 
 ## Estrutura
 
+Padrão do template da FIAP (`.github`, `assets`, `config`, `document`, `scripts`, `src`) + `tests/`.
+Caminhos usados pelo código ficam em `src/paths.py`.
+
 ```
-data/<materia>/     material por matéria (direito-constitucional/, portugues/, informatica/)
-                    a pasta define o `subject`; o formato define o chunker
-data/private/       material com direito autoral, só local (ignorado pelo Git)
-prompts/            prompts versionados (.md) — ajuste de prompt existente = commit próprio;
+.github/            CI (lint, auditoria, testes e build da imagem Docker)
+assets/             relatório do eval (eval-report.md) e imagens
+assets/data/<area>/ material indexado; a pasta define o `subject`, o formato define o chunker
+assets/data/private/ material com direito autoral, só local (ignorado pelo Git)
+config/prompts/     prompts versionados (.md) — ajuste de prompt existente = commit próprio;
                     prompt novo vai no mesmo commit do código que o usa (o hook de testes
                     roda com o resto da árvore guardado e falharia num commit só do prompt)
+config/eval/        perguntas com gabarito, fora do tema, casos do roteador, notas humanas
+document/           arquitetura, jornada, limitações, detalhes do README, decisions/
+document/results/   resultado de cada rodada (eval, PoC, calibração, roteador)
+document/other/     plano, comparação com LangChain, concordância do juiz
+scripts/            geração de PDF de exemplo e das imagens
 src/ingest/         leitura, chunkers por tipo (lei: artigo; resumo: título; PDF: página), hash, registro
 src/retrieval/      banco vetorial (sqlite-vec) e busca
 src/lc/             camada LangChain: retriever sobre o nosso banco + cadeia LCEL com citações
 src/agents/         router.py (atalho + LLM), quiz.py, grader.py, orchestrator.py, json_call.py (JSON validado)
-src/memory/         memória por aluno: store.py (SQLite), history.py (interface LangChain), personalize.py, session.py, rewrite.py (pergunta de continuação)
-src/eval/           LLM-as-Judge: judge.py (notas 1–5 em JSON validado) e run_eval.py (relatório)
+src/memory/         memória por usuário: store.py (SQLite), history.py (interface LangChain), personalize.py, session.py, rewrite.py
+src/eval/           LLM-as-Judge, PoC e avaliação do roteador
 src/api/            FastAPI: schemas.py (contratos Pydantic) e app.py (endpoints, erros, injeção de serviços)
-src/llm_client.py   interface do LLM
+src/paths.py        caminhos do projeto num lugar só
 tests/              pytest (espelha src/)
-eval/questions.jsonl perguntas + gabarito
-docs/               plano, jornada, decisões, assets
 ```
 
 Metadados obrigatórios de cada chunk:
@@ -103,11 +110,11 @@ Princípios:
 - [ ] `scripts/check.ps1` verde
 - [ ] Nenhum segredo no código/log (`git log -p | grep -i key`)
 - [ ] Prompt alterado? commit separado + nota no eval
-- [ ] Atualizar `docs/journey.md` (o que fiz, problema, solução, número antes/depois)
-- [ ] Decisão nova? `docs/decisions/NNNN-titulo.md`
+- [ ] Atualizar `document/journey.md` (o que fiz, problema, solução, número antes/depois)
+- [ ] Decisão nova? `document/decisions/NNNN-titulo.md`
 - [ ] Armadilha nova? seção abaixo
 - [ ] Commit + tag da etapa (`v0.N-nome`)
-- [ ] Atualizar tabela de Progresso em `docs/plan.md`
+- [ ] Atualizar tabela de Progresso em `document/other/plan.md`
 
 ## Segurança
 
@@ -117,7 +124,7 @@ Princípios:
 - **Prompt injection:** trechos recuperados são **dados, não ordens**. Delimitar no prompt e ter teste.
 - **Dados no repositório só livres:** legislação (Lei 9.610/98, art. 8º, IV), textos sintéticos
   escritos para o projeto e conteúdo de licença aberta com atribuição (ex.: Wikipédia CC BY-SA).
-  Apostila, livro ou PDF de cursinho: só em `data/private/`, nunca no Git.
+  Apostila, livro ou PDF de cursinho: só em `assets/data/private/`, nunca no Git.
 
 ## Armadilhas conhecidas
 
@@ -132,7 +139,7 @@ Princípios:
 - 2026-11-27 — Trocar o modelo de embedding exige reindexar tudo: vetores de modelos diferentes não se comparam.
 - 2026-11-27 — Arquivo ilegível deve contar como "visto" na sincronização, senão é tratado como apagado.
 - 2026-12-03 — `langchain-community` está sendo descontinuado; o `SQLiteVec` dele não tem `delete()`. Não usar.
-- 2026-12-03 — O `index()` do LangChain usa SHA-1 por padrão; ver docs/langchain-comparison.md.
+- 2026-12-03 — O `index()` do LangChain usa SHA-1 por padrão; ver document/other/langchain-comparison.md.
 - 2026-12-03 — Embedding de brinquedo nos testes só casa palavras iguais: perguntas de teste precisam repetir termos da fonte.
 - 2026-12-03 — Cota grátis do Gemini: 5 requisições/min por modelo. O 429 informa quanto esperar ("retry in 30s"): `retry_on_quota` respeita esse tempo. No eval, cada pergunta = 2 chamadas (RAG + juiz).
 - 2026-12-03 — Ao editar arquivos via heredoc + Python, `
@@ -145,7 +152,7 @@ Princípios:
 - 2026-12-04 — curl no Windows estraga acentos e barras do JSON passado em `-d '...'`. Testar a API com arquivo (`--data-binary @body.json`) ou com httpx.
 - 2026-12-04 — Modelos e5 exigem prefixo `passage: ` no documento e `query: ` na pergunta; sem isso a busca piora. Modelos MiniLM cortam em 128 tokens (perderiam o fim da página): por isso o e5-large (512).
 - 2026-12-04 — O limite do "não sei" (distância máxima) depende do modelo de embedding: o 0,35 do Gemini deixava passar "bolo de cenoura" (0,225) no e5. Limite por modelo em `DISTANCE_LIMITS`; recalibrar com `python -m src.cli calibrate` ao trocar de modelo.
-- 2026-12-04 — Eval, PoC e calibração rodam num índice só público (`*-public.db`): números do README reproduzíveis e nada de `data/private/` indo para LLM externo.
+- 2026-12-04 — Eval, PoC e calibração rodam num índice só público (`*-public.db`): números do README reproduzíveis e nada de `assets/data/private/` indo para LLM externo.
 - 2026-11-27 — Hooks do pre-commit usam `language: system`: ative o venv antes de `git commit`, senão dá "Executable not found".
 
 ## Padrões de projeto

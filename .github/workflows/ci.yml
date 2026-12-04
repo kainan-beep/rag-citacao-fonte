@@ -26,4 +26,4 @@ jobs:
       - name: Roda sem root
         run: test "$(docker run --rm study-rag whoami)" = "rag"
       - name: Nada de segredo ou material privado na imagem
-        run: docker run --rm study-rag sh -c 'test ! -e .env && test ! -e data/private && echo ok'
+        run: docker run --rm study-rag sh -c 'test ! -e .env && test ! -e assets/data/private && echo ok'
