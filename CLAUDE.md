@@ -67,7 +67,7 @@ src/lc/             camada LangChain: retriever sobre o nosso banco + cadeia LCE
 src/agents/         router.py (atalho + LLM), quiz.py, grader.py, orchestrator.py, json_call.py (JSON validado)
 src/memory/         memória por usuário: store.py (SQLite), history.py (interface LangChain), personalize.py, session.py, rewrite.py
 src/eval/           LLM-as-Judge, PoC e avaliação do roteador
-src/api/            FastAPI: schemas.py (contratos Pydantic), app.py (endpoints, erros, injeção de serviços), pending.py (questões pendentes, com trava), auth.py (chave de API)
+src/api/            FastAPI: schemas.py (contratos Pydantic), app.py (endpoints, erros, injeção de serviços), pending.py (questões pendentes, com trava), auth.py (chave de API), ratelimit.py (limite por chave)
 src/paths.py        caminhos do projeto num lugar só
 tests/              pytest (espelha src/)
 ```

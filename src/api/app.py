@@ -12,6 +12,8 @@ Desenho:
 """
 
 import logging
+import math
+import os
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -25,6 +27,7 @@ from src.agents.json_call import AgentError
 from src.agents.quiz import generate_quiz
 from src.api.auth import is_valid_key
 from src.api.pending import PendingQuizzes, QuizNotFound, QuizOwnedByAnother
+from src.api.ratelimit import RateLimiter
 from src.api.schemas import (
     AskRequest,
     AskResponse,
@@ -42,6 +45,7 @@ from src.memory.session import RagSession
 from src.memory.store import MemoryStore
 
 log = logging.getLogger(__name__)
+DEFAULT_RATE = "30/min"  # por chave; cada /ask chama o LLM, e a cota dele é finita
 MAX_PENDING_QUIZZES = 1000  # limite de questões guardadas: evita a memória crescer sem fim
 
 
@@ -56,6 +60,8 @@ class Services:
     indexed_chunks: Callable[[], int]
     # chaves aceitas no cabeçalho X-API-Key; vazio = API aberta (o serve só deixa subir local)
     api_keys: frozenset[str] = frozenset()
+    # requisições por chave (sem chave configurada, todas contam juntas); None = sem limite
+    rate_limiter: RateLimiter | None = None
 
 
 def create_app(services: Services) -> FastAPI:
@@ -97,6 +103,15 @@ def create_app(services: Services) -> FastAPI:
     def require_key(x_api_key: str | None = Header(default=None)) -> None:
         if services.api_keys and not is_valid_key(x_api_key, services.api_keys):
             raise HTTPException(401, "chave de API ausente ou inválida")
+        if services.rate_limiter:
+            # chave já validada: quem erra a chave leva 401 e não gasta a cota de ninguém
+            wait = services.rate_limiter.check(x_api_key or "local")
+            if wait is not None:
+                raise HTTPException(
+                    429,
+                    "limite de requisições desta chave atingido; tente de novo mais tarde",
+                    headers={"Retry-After": str(math.ceil(wait))},
+                )
 
     protected = [Depends(require_key)]
 
@@ -109,7 +124,7 @@ def create_app(services: Services) -> FastAPI:
     @app.post(
         "/ask",
         response_model=AskResponse,
-        responses=_docs(401, 502, 503),
+        responses=_docs(401, 429, 502, 503),
         dependencies=protected,
         tags=["rag"],
     )
@@ -131,7 +146,7 @@ def create_app(services: Services) -> FastAPI:
     @app.post(
         "/quiz",
         response_model=QuizResponse,
-        responses=_docs(401, 502, 503),
+        responses=_docs(401, 429, 502, 503),
         dependencies=protected,
         tags=["rag"],
     )
@@ -148,7 +163,7 @@ def create_app(services: Services) -> FastAPI:
     @app.post(
         "/grade",
         response_model=GradeResponse,
-        responses=_docs(401, 403, 404, 502, 503),
+        responses=_docs(401, 403, 404, 429, 502, 503),
         dependencies=protected,
         tags=["rag"],
     )
@@ -182,8 +197,10 @@ def create_app(services: Services) -> FastAPI:
 
     @app.exception_handler(HTTPException)
     async def http_error(_: Request, exc: HTTPException) -> JSONResponse:
-        codes = {401: "unauthorized", 403: "forbidden", 404: "not_found"}
-        return error(exc.status_code, codes.get(exc.status_code, "http_error"), str(exc.detail))
+        codes = {401: "unauthorized", 403: "forbidden", 404: "not_found", 429: "rate_limited"}
+        response = error(exc.status_code, codes.get(exc.status_code, "http_error"), str(exc.detail))
+        response.headers.update(exc.headers or {})  # ex.: Retry-After no 429
+        return response
 
     # --- auxiliares ------------------------------------------------------------------------
 
@@ -229,6 +246,7 @@ def _docs(*statuses: int) -> dict:
 def build_services() -> Services:
     """Serviços reais, a partir do .env (os mesmos do comando chat)."""
     from src.api.auth import load_api_keys
+    from src.api.ratelimit import parse_rate
     from src.embeddings import make_embedder, storage_paths
     from src.lc.chain import json_generator, rag_chat
     from src.lc.retriever import make_retriever
@@ -260,6 +278,7 @@ def build_services() -> Services:
         memory_path="memory.db",
         indexed_chunks=count,
         api_keys=load_api_keys(),
+        rate_limiter=RateLimiter(*parse_rate(os.environ.get("RAG_RATE_LIMIT", DEFAULT_RATE))),
     )
 
 

@@ -58,6 +58,13 @@ def main() -> None:
     # padrão 127.0.0.1: só esta máquina. 0.0.0.0 só dentro do container (o -p limita o acesso)
     sv.add_argument("--host", default="127.0.0.1")
     sv.add_argument("--port", type=int, default=8000)
+    sv.add_argument("--ssl-certfile", help="certificado (PEM) para servir em HTTPS")
+    sv.add_argument("--ssl-keyfile", help="chave privada (PEM) do certificado")
+    sv.add_argument(
+        "--behind-tls-proxy",
+        action="store_true",
+        help="o HTTPS é feito por um proxy na frente (nginx, Caddy, balanceador da nuvem)",
+    )
     ch = sub.add_parser("chat", help="conversa com memória por aluno")
     ch.add_argument("--user", default="aluno-demo", help="id do aluno (use nomes fictícios)")
     args = parser.parse_args()
@@ -109,15 +116,7 @@ def run_command(args, embedder, store: VectorStore, registry_path: str) -> None:
     if args.command == "serve":
         import uvicorn
 
-        from src.api.auth import is_local_host, load_api_keys
-
-        # fora da máquina, só com chave: sem RAG_API_KEYS a API ficaria aberta para a rede
-        if not is_local_host(args.host) and not load_api_keys():
-            raise SystemExit(
-                f"--host {args.host} expõe a API na rede: configure RAG_API_KEYS no .env "
-                "(ou use --host 127.0.0.1)"
-            )
-        uvicorn.run("src.api.app:app", host=args.host, port=args.port)
+        uvicorn.run("src.api.app:app", **serve_options(args))
         return
 
     if args.command == "router-eval":
@@ -322,6 +321,37 @@ def run_poc_command(embedder, store: VectorStore, limit: int) -> None:
     out.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(result["summary"], indent=2))
     print(f"Resultado salvo em {out}")
+
+
+def serve_options(args) -> dict:
+    """Confere a configuração de rede antes de subir. Fora da máquina, a API exige:
+    chave (senão fica aberta) e HTTPS (senão a chave trafega em texto e quem escuta a copia).
+    """
+    from pathlib import Path
+
+    from src.api.auth import is_local_host, load_api_keys
+
+    tls_files = (args.ssl_certfile, args.ssl_keyfile)
+    if any(tls_files) and not all(tls_files):
+        raise SystemExit("HTTPS precisa de --ssl-certfile e --ssl-keyfile juntos")
+    missing = [f for f in tls_files if f and not Path(f).is_file()]
+    if missing:
+        raise SystemExit(f"arquivo de ssl não encontrado: {missing[0]}")
+    if not is_local_host(args.host):
+        if not load_api_keys():
+            raise SystemExit(
+                f"--host {args.host} expõe a API na rede: configure RAG_API_KEYS no .env "
+                "(ou use --host 127.0.0.1)"
+            )
+        if not all(tls_files) and not args.behind_tls_proxy:
+            raise SystemExit(
+                f"--host {args.host} sem HTTPS: a chave trafegaria em texto. Use "
+                "--ssl-certfile/--ssl-keyfile, ou --behind-tls-proxy se um proxy faz o HTTPS"
+            )
+    options = {"host": args.host, "port": args.port}
+    if all(tls_files):
+        options |= {"ssl_certfile": args.ssl_certfile, "ssl_keyfile": args.ssl_keyfile}
+    return options
 
 
 def public_index(embedder) -> VectorStore:

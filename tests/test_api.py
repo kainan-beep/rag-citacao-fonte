@@ -198,3 +198,22 @@ def test_every_rag_endpoint_is_protected_but_health_is_open(tmp_path):
 def test_without_keys_api_stays_open_for_local_use(tmp_path):
     r = make_client(tmp_path).post("/ask", json={"question": "O racismo prescreve?"})
     assert r.status_code == 200
+
+
+def test_each_key_has_its_own_request_limit(tmp_path):
+    from src.api.ratelimit import RateLimiter
+
+    limiter = RateLimiter(max_requests=2, window=60, clock=lambda: 0.0)
+    client = make_client(tmp_path, api_keys=frozenset({KEY, OTHER_KEY}), rate_limiter=limiter)
+    ask = {"question": "O racismo prescreve?"}
+    codes = [
+        client.post("/ask", json=ask, headers={"X-API-Key": KEY}).status_code for _ in range(3)
+    ]
+    assert codes == [200, 200, 429]
+    r = client.post("/ask", json=ask, headers={"X-API-Key": KEY})
+    assert r.json()["error"] == "rate_limited"
+    assert r.headers["Retry-After"] == "60"
+    # a outra chave não paga pelo excesso desta
+    assert client.post("/ask", json=ask, headers={"X-API-Key": OTHER_KEY}).status_code == 200
+    # chave errada continua 401 (não consome a cota de ninguém)
+    assert client.post("/ask", json=ask, headers={"X-API-Key": "x" * 40}).status_code == 401

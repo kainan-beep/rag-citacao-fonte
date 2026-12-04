@@ -28,6 +28,10 @@ Chave de API no cabeçalho `X-API-Key`:
 
 ## Consequências
 
-- Sem HTTPS a chave trafega em texto: em produção, TLS na frente (proxy ou nuvem).
-- Sem limite de requisições por chave ainda: próximo passo se a API for pública.
+- **HTTPS (adicionado no mesmo dia):** em host exposto, o `serve` exige `--ssl-certfile`/
+  `--ssl-keyfile` ou `--behind-tls-proxy` (declaração explícita de que um proxy faz o HTTPS).
+  Conferido com certificado autoassinado: HTTPS responde, HTTP puro é recusado.
+- **Limite por chave (adicionado no mesmo dia):** janela deslizante em memória, 30/min por
+  padrão (`RAG_RATE_LIMIT`), 429 com `Retry-After`. Requisição barrada não conta, e chave
+  errada (401) não consome a cota de ninguém. Vale por processo: com vários workers, Redis.
 - Chave fica no `.env`, nunca no Git (mesma regra das chaves de LLM).

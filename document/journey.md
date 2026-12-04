@@ -400,3 +400,14 @@ na máquina (`multilingual-e5-large`, [decisão 0005](decisions/0005-local-embed
 - **Problema:** os testes leriam as chaves do `.env` local. Isolados no `conftest.py`, como o limite.
 - **Fica para depois:** HTTPS na frente e limite de requisições por chave.
 
+## HTTPS e limite por chave (2026-12-04)
+
+- **HTTPS:** em host exposto, o `serve` exige certificado (`--ssl-certfile`/`--ssl-keyfile`) ou
+  `--behind-tls-proxy`. Primeiro desenhei como opcional (`--require-tls`) e mudei antes de
+  implementar: segurança opcional é esquecida. Conferido de verdade com certificado autoassinado:
+  `/health` 200 em HTTPS, HTTP puro recusado, `/ask` sem chave 401, com chave 200.
+- **Limite por chave:** janela deslizante (30/min, `RAG_RATE_LIMIT`), 429 + `Retry-After`.
+  Requisição barrada não conta (insistir não adia a liberação); chave errada leva 401 sem gastar
+  a cota de ninguém.
+- **Docker:** sobe com `--behind-tls-proxy`; o HTTPS fica com o proxy que publicar a porta.
+

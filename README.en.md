@@ -4,8 +4,8 @@
 
 [![CI](https://github.com/kainan-beep/rag-citacao-fonte/actions/workflows/ci.yml/badge.svg)](https://github.com/kainan-beep/rag-citacao-fonte/actions/workflows/ci.yml)
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
-![Tests](https://img.shields.io/badge/tests-218-brightgreen)
-![Coverage](https://img.shields.io/badge/coverage-85%25-brightgreen)
+![Tests](https://img.shields.io/badge/tests-236-brightgreen)
+![Coverage](https://img.shields.io/badge/coverage-86%25-brightgreen)
 
 [Português](README.md) · **English**
 
@@ -18,7 +18,7 @@
 | **Quality** | correct citation in **96%** of the 30 eval questions; off-material question → says it couldn't find it, without making things up, in **100%** |
 | **Cost** | **US$ 0.96** per 1,000 questions · typical answer in **0.78 s** |
 | **Privacy** | embedding runs on the machine: the material doesn't leave it during indexing |
-| **Engineering** | 218 tests with no network · CI on every commit · Docker image tested in CI · `pip-audit` with 0 vulnerabilities |
+| **Engineering** | 236 tests with no network · CI on every commit · Docker image tested in CI · `pip-audit` with 0 vulnerabilities |
 
 Every number is sourced: see [Where each number comes from](document/details.en.md#where-each-number-comes-from).
 
@@ -142,7 +142,9 @@ httpx.post("http://127.0.0.1:8000/grade", json={"quiz_id": quiz["quiz_id"], "cho
 
 - **The answer key never leaves the server:** `/quiz` returns only the question; the right answer shows up in `/grade`, and each quiz can be graded once ([test](tests/test_api.py#L67)).
 - **Invalid input → 422** naming the field and the reason ([test](tests/test_api.py#L61)).
-- **API key:** with `RAG_API_KEYS` in `.env`, `/ask`, `/quiz` and `/grade` require the `X-API-Key` header (missing or wrong key → 401, same message for both; constant-time comparison) ([test](tests/test_api.py#L182)). With no key configured, `serve` refuses to start outside `127.0.0.1` ([test](tests/test_cli.py#L148)). `/health` stays open for the healthcheck.
+- **API key:** with `RAG_API_KEYS` in `.env`, `/ask`, `/quiz` and `/grade` require the `X-API-Key` header (missing or wrong key → 401, same message for both; constant-time comparison) ([test](tests/test_api.py#L182)). With no key configured, `serve` refuses to start outside `127.0.0.1` ([test](tests/test_cli.py#L149)). `/health` stays open for the healthcheck.
+- **HTTPS off this machine:** on an exposed host, `serve` also requires HTTPS, via `--ssl-certfile`/`--ssl-keyfile` or `--behind-tls-proxy` when a proxy handles HTTPS. Otherwise the key would travel in plain text ([test](tests/test_cli.py#L173)).
+- **Per-key limit:** 30 requests per minute per key (`RAG_RATE_LIMIT`, e.g. `100/h`). Beyond that → 429 with `Retry-After`; a leaked key can't drain the other clients' LLM quota ([test](tests/test_api.py#L203)).
 - **LLM failures don't take the API down:** invalid output → 502 `llm_invalid_output`; quota exhausted → 503 `llm_quota_exceeded`; unexpected error → 500, with the traceback in the log ([test](tests/test_api.py#L113)).
 
 ## Architecture
@@ -241,7 +243,7 @@ The three data paths (indexing, asking and evaluating), each with its own diagra
 | Editing 1 section with the folder watcher on | **1 updated, 17 skipped** (measured when the material had 18 chunks, before the PDF), and the next question already uses the new text |
 | Questions outside the material | "I don't know" **without calling the LLM** |
 | Dependency vulnerabilities (`pip-audit`) | **0**, with no ignores (Chroma was replaced by sqlite-vec, see [decision 0003](document/decisions/0003-chromadb-server-vulns.md)) |
-| Tests | **218**, run in ~15 s without any API calls, 85% coverage |
+| Tests | **236**, run in ~6 s without any API calls, 86% coverage |
 | LLM-as-a-Judge evaluation (30 questions) | correctness **4.67** · citation **4.67** · faithfulness **5.0** (1–5 scale). Qwen RAG and a gpt-oss judge, from another model family, on Groq ([decision 0004](document/decisions/0004-groq-for-eval.md), [report](assets/eval-report.md), [run history](document/details.en.md#where-each-number-comes-from)) |
 | Correct citation, measured without an LLM | **89% → 96%** after splitting Art. 5 · off-material questions → "I don't know" in **100%** |
 | Wrong "I don't know" answers | **2** out of 27 in-material questions: retrieval brought Art. 5 passages, but not the right clause ([limitations](document/rag-limitations.md)) |
@@ -348,7 +350,7 @@ python -m src.cli serve            # start the API (docs at http://127.0.0.1:800
 python -m src.cli eval             # LLM-as-a-Judge on the 30 questions (public-only index)
 python -m src.cli poc              # cost, tokens and latency of 10 questions
 python -m src.cli calibrate        # measure the "I don't know" threshold for the embedding model
-pytest                             # 218 tests, no API calls
+pytest                             # 236 tests, no API calls
 ```
 
 ## Going deeper

@@ -94,7 +94,8 @@ def test_calibrate_saves_limit_when_groups_separate(workdir, monkeypatch, capsys
 
 
 @pytest.mark.parametrize(
-    ("argv", "host"), [((), "127.0.0.1"), (("--host", "10.0.0.5"), "10.0.0.5")]
+    ("argv", "host"),
+    [((), "127.0.0.1"), (("--host", "10.0.0.5", "--behind-tls-proxy"), "10.0.0.5")],
 )
 def test_serve_is_local_by_default_and_host_is_explicit(workdir, monkeypatch, argv, host):
     monkeypatch.setenv("RAG_API_KEYS", "x" * 32)  # host exposto exige chave
@@ -158,5 +159,57 @@ def test_serve_accepts_exposed_host_with_api_keys(workdir, monkeypatch):
     monkeypatch.setitem(sys.modules, "uvicorn", type(sys)("uvicorn"))
     sys.modules["uvicorn"].run = lambda app, **kw: calls.append(kw)
     monkeypatch.setenv("RAG_API_KEYS", "x" * 32)
-    run(monkeypatch, "serve", "--host", "10.0.0.5")
+    run(monkeypatch, "serve", "--host", "10.0.0.5", "--behind-tls-proxy")
+    assert calls == [{"host": "10.0.0.5", "port": 8000}]
+
+
+def fake_uvicorn(monkeypatch):
+    calls = []
+    monkeypatch.setitem(sys.modules, "uvicorn", type(sys)("uvicorn"))
+    sys.modules["uvicorn"].run = lambda app, **kw: calls.append(kw)
+    return calls
+
+
+def test_serve_exposed_with_key_still_needs_tls(workdir, monkeypatch):
+    # chave sem HTTPS trafega em texto: quem escuta a rede a copia
+    fake_uvicorn(monkeypatch)
+    monkeypatch.setenv("RAG_API_KEYS", "x" * 32)
+    with pytest.raises(SystemExit, match="HTTPS"):
+        run(monkeypatch, "serve", "--host", "10.0.0.5")
+
+
+def test_serve_passes_certificate_to_uvicorn(workdir, monkeypatch):
+    calls = fake_uvicorn(monkeypatch)
+    monkeypatch.setenv("RAG_API_KEYS", "x" * 32)
+    Path("cert.pem").write_text("c", encoding="utf-8")
+    Path("key.pem").write_text("k", encoding="utf-8")
+    run(
+        monkeypatch, "serve", "--host", "10.0.0.5",
+        "--ssl-certfile", "cert.pem", "--ssl-keyfile", "key.pem",
+    )  # fmt: skip
+    assert calls == [
+        {"host": "10.0.0.5", "port": 8000, "ssl_certfile": "cert.pem", "ssl_keyfile": "key.pem"}
+    ]
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ("--ssl-certfile", "cert.pem"),  # só um dos dois
+        ("--ssl-certfile", "nao-existe.pem", "--ssl-keyfile", "key.pem"),  # arquivo ausente
+    ],
+)
+def test_serve_rejects_incomplete_tls_config(workdir, monkeypatch, argv):
+    fake_uvicorn(monkeypatch)
+    Path("cert.pem").write_text("c", encoding="utf-8")
+    Path("key.pem").write_text("k", encoding="utf-8")
+    with pytest.raises(SystemExit, match="ssl"):
+        run(monkeypatch, "serve", *argv)
+
+
+def test_serve_behind_tls_proxy_is_explicit(workdir, monkeypatch):
+    # HTTPS terminado num proxy (nginx, Caddy, balanceador da nuvem): o serve aceita sem certificado
+    calls = fake_uvicorn(monkeypatch)
+    monkeypatch.setenv("RAG_API_KEYS", "x" * 32)
+    run(monkeypatch, "serve", "--host", "10.0.0.5", "--behind-tls-proxy")
     assert calls == [{"host": "10.0.0.5", "port": 8000}]

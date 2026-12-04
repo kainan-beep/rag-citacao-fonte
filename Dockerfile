@@ -33,4 +33,6 @@ HEALTHCHECK --interval=30s --start-period=300s \
 # Indexa (incremental) e sobe a API. 0.0.0.0 dentro do container; quem decide quem acessa
 # é o -p do docker run (127.0.0.1:8000:8000 = só esta máquina). Em 0.0.0.0 o serve exige
 # RAG_API_KEYS (passe com --env-file .env): sem chave, ele se recusa a subir.
-CMD ["sh", "-c", "python -m src.cli index && python -m src.cli serve --host 0.0.0.0"]
+# --behind-tls-proxy: o HTTPS fica com quem publica a porta (proxy ou balanceador). Publicado
+# só em 127.0.0.1, nada sai da máquina; para a rede, ponha um proxy HTTPS na frente.
+CMD ["sh", "-c", "python -m src.cli index && python -m src.cli serve --host 0.0.0.0 --behind-tls-proxy"]

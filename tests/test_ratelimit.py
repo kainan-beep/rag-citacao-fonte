@@ -1,0 +1,57 @@
+"""Limite de requisições por chave (janela deslizante)."""
+
+import pytest
+
+from src.api.ratelimit import RateLimiter, parse_rate
+
+
+class Clock:
+    def __init__(self):
+        self.now = 0.0
+
+    def __call__(self):
+        return self.now
+
+
+def test_allows_up_to_limit_then_says_how_long_to_wait():
+    clock = Clock()
+    limiter = RateLimiter(max_requests=3, window=60, clock=clock)
+    assert [limiter.check("a") for _ in range(3)] == [None, None, None]
+    clock.now = 20
+    assert limiter.check("a") == pytest.approx(40)  # a 1ª sai da janela em t=60
+
+
+def test_window_slides_and_keys_are_independent():
+    clock = Clock()
+    limiter = RateLimiter(max_requests=1, window=10, clock=clock)
+    assert limiter.check("a") is None
+    assert limiter.check("b") is None  # outra chave, outra conta
+    assert limiter.check("a") is not None
+    clock.now = 10.01
+    assert limiter.check("a") is None
+
+
+def test_blocked_request_does_not_extend_the_wait():
+    # quem insiste durante o bloqueio não empurra a liberação para frente
+    clock = Clock()
+    limiter = RateLimiter(max_requests=1, window=10, clock=clock)
+    limiter.check("a")
+    for t in (1, 2, 3):
+        clock.now = t
+        limiter.check("a")
+    clock.now = 10.01
+    assert limiter.check("a") is None
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [("30/min", (30, 60)), ("5/s", (5, 1)), ("1000/h", (1000, 3600)), (" 60 / min ", (60, 60))],
+)
+def test_parse_rate(text, expected):
+    assert parse_rate(text) == expected
+
+
+@pytest.mark.parametrize("bad", ["abc", "0/min", "-1/min", "10/dia", "10"])
+def test_parse_rate_rejects_nonsense(bad):
+    with pytest.raises(ValueError, match="RAG_RATE_LIMIT"):
+        parse_rate(bad)
