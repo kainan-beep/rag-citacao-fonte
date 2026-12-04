@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="628" viewBox="0 0 1200 628" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif">
+<rect x="0.8" y="0.8" width="1198.5" height="626.5" rx="18" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5" stroke-opacity="1.0"/>
+<rect x="0.75" y="0.75" width="8" height="626.5" rx="4" fill="#059669"/>
+<text x="32.0" y="38.0" font-size="12" font-weight="800" fill="#059669" text-anchor="start">EMBEDDINGS</text>
+<text x="32.0" y="68.0" font-size="24" font-weight="800" fill="#0f172a" text-anchor="start">Cada modelo mede distância com a sua própria régua</text>
+<text x="32.0" y="94.0" font-size="15" font-weight="400" fill="#64748b" text-anchor="start">Por isso o limite do “não sei” não pode ser copiado de um modelo para outro</text>
+<text x="32.0" y="140.0" font-size="15" font-weight="400" fill="#334155" text-anchor="start">Cada pergunta é comparada com o trecho mais próximo do material.</text>
+<text x="32.0" y="162.0" font-size="15" font-weight="400" fill="#334155" text-anchor="start">Quanto menor a distância, mais parecido. O limite separa “é do material” de “não sei”.</text>
+<text x="32.0" y="224.0" font-size="15" font-weight="800" fill="#0f172a" text-anchor="start">gemini-embedding-001 (API do Google)</text>
+<text x="32.0" y="246.0" font-size="13.5" font-weight="700" fill="#2563eb" text-anchor="start">limite do “não sei”: 0,350</text>
+<line x1="282" y1="230" x2="1148" y2="230" stroke="#e2e8f0" stroke-width="2"/>
+<rect x="666.9" y="216.0" width="154.0" height="28.0" rx="6" fill="#ecfdf5" stroke="#059669" stroke-width="1.5" stroke-opacity="1.0"/>
+<rect x="1032.5" y="216.0" width="77.0" height="28.0" rx="6" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5" stroke-opacity="1.0"/>
+<line x1="955.5555555555554" y1="200" x2="955.5555555555554" y2="260" stroke="#0f172a" stroke-width="2.5" stroke-dasharray="5 4"/>
+<text x="820.8" y="276.0" font-size="12.5" font-weight="700" fill="#059669" text-anchor="end">material: até 0,280</text>
+<text x="1032.5" y="276.0" font-size="12.5" font-weight="700" fill="#dc2626" text-anchor="start">fora: a partir de 0,390</text>
+<text x="282.0" y="208.0" font-size="11" font-weight="400" fill="#64748b" text-anchor="middle">0,0</text>
+<text x="474.4" y="208.0" font-size="11" font-weight="400" fill="#64748b" text-anchor="middle">0,1</text>
+<text x="666.9" y="208.0" font-size="11" font-weight="400" fill="#64748b" text-anchor="middle">0,2</text>
+<text x="859.3" y="208.0" font-size="11" font-weight="400" fill="#64748b" text-anchor="middle">0,3</text>
+<text x="1051.8" y="208.0" font-size="11" font-weight="400" fill="#64748b" text-anchor="middle">0,4</text>
+<text x="32.0" y="374.0" font-size="15" font-weight="800" fill="#0f172a" text-anchor="start">intfloat/multilingual-e5-large (local)</text>
+<text x="32.0" y="396.0" font-size="13.5" font-weight="700" fill="#059669" text-anchor="start">limite do “não sei”: 0,184</text>
+<line x1="282" y1="380" x2="1148" y2="380" stroke="#e2e8f0" stroke-width="2"/>
+<rect x="447.5" y="366.0" width="184.7" height="28.0" rx="6" fill="#ecfdf5" stroke="#059669" stroke-width="1.5" stroke-opacity="1.0"/>
+<rect x="641.9" y="366.0" width="138.6" height="28.0" rx="6" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5" stroke-opacity="1.0"/>
+<line x1="636.0977777777778" y1="350" x2="636.0977777777778" y2="410" stroke="#0f172a" stroke-width="2.5" stroke-dasharray="5 4"/>
+<text x="632.2" y="426.0" font-size="12.5" font-weight="700" fill="#059669" text-anchor="end">material: até 0,182</text>
+<text x="641.9" y="426.0" font-size="12.5" font-weight="700" fill="#dc2626" text-anchor="start">fora: a partir de 0,187</text>
+<text x="282.0" y="358.0" font-size="11" font-weight="400" fill="#64748b" text-anchor="middle">0,0</text>
+<text x="474.4" y="358.0" font-size="11" font-weight="400" fill="#64748b" text-anchor="middle">0,1</text>
+<text x="666.9" y="358.0" font-size="11" font-weight="400" fill="#64748b" text-anchor="middle">0,2</text>
+<text x="859.3" y="358.0" font-size="11" font-weight="400" fill="#64748b" text-anchor="middle">0,3</text>
+<text x="1051.8" y="358.0" font-size="11" font-weight="400" fill="#64748b" text-anchor="middle">0,4</text>
+<line x1="955.5555555555554" y1="350" x2="955.5555555555554" y2="410" stroke="#dc2626" stroke-width="2.5" stroke-dasharray="3 4"/>
+<text x="963.6" y="342.0" font-size="12.5" font-weight="800" fill="#dc2626" text-anchor="start">régua do Gemini: 0,35 (bug)</text>
+<circle cx="715.0" cy="380" r="7" fill="#dc2626" stroke="#ffffff" stroke-width="2"/>
+<text x="727.0" y="342.0" font-size="12.5" font-weight="800" fill="#dc2626" text-anchor="start">bolo de cenoura: 0,225</text>
+<rect x="32.0" y="450.0" width="1136.0" height="118.0" rx="12" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5" stroke-opacity="1.0"/>
+<text x="52.0" y="480.0" font-size="12" font-weight="800" fill="#dc2626" text-anchor="start">POR QUE ISSO É UM BUG PERIGOSO</text>
+<text x="52.0" y="504.0" font-size="14" font-weight="400" fill="#334155" text-anchor="start">Com a régua do Gemini (0,35), “receita de bolo de cenoura” (0,225 no e5) ficaria abaixo do limite e passaria como “do material”.</text>
+<text x="52.0" y="523.6" font-size="14" font-weight="400" fill="#334155" text-anchor="start">Nada dá erro: o tutor só passa a responder o que não está no material (perda silenciosa).</text>
+<text x="52.0" y="543.2" font-size="14" font-weight="400" fill="#334155" text-anchor="start">Correção: limite calibrado por modelo (python -m src.cli calibrate); modelo sem limite medido falha na hora.</text>
+<line x1="32" y1="588" x2="1168" y2="588" stroke="#e2e8f0"/>
+<text x="32.0" y="611.0" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Fonte: eval/results/threshold-intfloat_multilingual-e5-large.json (margem 0,005) · calibração do Gemini em src/embeddings.py</text>
+</svg>

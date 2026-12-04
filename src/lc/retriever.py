@@ -16,7 +16,7 @@ from langchain_core.documents import Document
 from langchain_core.retrievers import BaseRetriever
 from pydantic import ConfigDict
 
-from src.rag import MAX_DISTANCE
+from src.embeddings import max_distance_for
 from src.retrieval.store import VectorStore
 
 
@@ -29,7 +29,9 @@ class StudyRetriever(BaseRetriever):
     embed_query: Callable[[str], list[float]]
     k: int = 3
     subject: str | None = None  # None = todas as matérias
-    max_distance: float = MAX_DISTANCE
+    # sem valor padrão de propósito: cada modelo de embedding tem a sua régua de distância.
+    # Use make_retriever, que pega o limite certo para o modelo (ver embeddings.py).
+    max_distance: float
 
     def _get_relevant_documents(
         self, query: str, *, run_manager: CallbackManagerForRetrieverRun
@@ -41,3 +43,14 @@ class StudyRetriever(BaseRetriever):
             for r in results
             if r.distance <= self.max_distance
         ]
+
+
+def make_retriever(store, embedder, subject: str | None = None, k: int = 3) -> StudyRetriever:
+    """Retriever com o limite do "não sei" calibrado para o modelo que gerou os vetores."""
+    return StudyRetriever(
+        store=store,
+        embed_query=embedder.embed_query,
+        k=k,
+        subject=subject,
+        max_distance=max_distance_for(embedder.embed_model),
+    )

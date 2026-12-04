@@ -1,387 +1,824 @@
-"""Gera os diagramas do README (SVG): duas faixas com 5 etapas cada.
-
-Cada cartão tem três camadas:
-  1. o nome técnico da etapa (em destaque);
-  2. o que ela faz, em linguagem simples;
-  3. "no projeto": o detalhe concreto (técnica, número real ou arquivo).
+"""Gera TODOS os diagramas do README (SVG) a partir deste arquivo.
 
 Uso: python scripts/make_diagrams.py
-Para mudar um texto, edite FLOWS e rode de novo.
+
+Regras:
+- nenhum diagrama é desenhado à mão: mudou um texto ou número, muda aqui e roda de novo;
+- números medidos (PoC, calibração) são lidos de eval/results/, nunca copiados;
+- todo diagrama tem rodapé "Fonte:" dizendo de onde vêm os dados.
+
+Cada etapa técnica aparece em três camadas: o nome técnico, o que faz em linguagem simples
+e o detalhe concreto do projeto (arquivo, técnica ou número).
 """
 
+import json
 import textwrap
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-OUT = Path("docs/assets")
+ROOT = Path(__file__).parent.parent
+OUT = ROOT / "docs" / "assets"
+RESULTS = ROOT / "eval" / "results"
+FONT = "Segoe UI, Inter, Helvetica, Arial, sans-serif"
+WIDTH = 1200
+M = 32  # margem
 
-# (nome técnico, o que faz, [linhas do "no projeto"])
+INK, BODY, MUTED, LINE, PAPER = "#0f172a", "#334155", "#64748b", "#e2e8f0", "#f8fafc"
+BLUE, GREEN, PURPLE, AMBER, RED = "#2563eb", "#059669", "#7c3aed", "#d97706", "#dc2626"
+TINT = {BLUE: "#eff6ff", GREEN: "#ecfdf5", PURPLE: "#f5f3ff", AMBER: "#fffbeb", RED: "#fef2f2"}
+
+
+# ---------- peças básicas ----------
+
+
+def wrap(s: str, max_px: float, size: float) -> list[str]:
+    """Quebra o texto pela largura aproximada (largura média de letra ≈ 0,53 × tamanho)."""
+    return textwrap.wrap(s, max(8, int(max_px / (0.53 * size)))) or [""]
+
+
+def text(x, y, s, size=14, fill=BODY, weight="400", anchor="start") -> str:
+    return (
+        f'<text x="{x:.1f}" y="{y:.1f}" font-size="{size}" font-weight="{weight}" '
+        f'fill="{fill}" text-anchor="{anchor}">{escape(s)}</text>'
+    )
+
+
+def lines(x, y, rows, size=14, fill=BODY, weight="400", anchor="start", gap=1.4) -> str:
+    return "\n".join(
+        text(x, y + i * size * gap, r, size, fill, weight, anchor) for i, r in enumerate(rows)
+    )
+
+
+def rect(x, y, w, h, fill="#ffffff", stroke=LINE, rx=12, width=1.5, opacity=1.0) -> str:
+    return (
+        f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="{rx}" '
+        f'fill="{fill}" stroke="{stroke}" stroke-width="{width}" stroke-opacity="{opacity}"/>'
+    )
+
+
+def arrow(x1, y1, x2, y2, color=MUTED, width=2.5) -> str:
+    """Seta reta de (x1, y1) até (x2, y2), com ponta triangular."""
+    import math
+
+    ang = math.atan2(y2 - y1, x2 - x1)
+    bx, by = x2 - 11 * math.cos(ang), y2 - 11 * math.sin(ang)
+    px, py = 6 * math.sin(ang), -6 * math.cos(ang)
+    return (
+        f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{bx:.1f}" y2="{by:.1f}" stroke="{color}" '
+        f'stroke-width="{width}" stroke-linecap="round"/>'
+        f'<polygon points="{x2:.1f},{y2:.1f} {bx + px:.1f},{by + py:.1f} {bx - px:.1f},'
+        f'{by - py:.1f}" fill="{color}"/>'
+    )
+
+
+def chip(x, y, label, color) -> str:
+    w = len(label) * 7.2 + 20
+    return rect(x, y, w, 24, TINT[color], color, rx=12, width=1, opacity=0.5) + text(
+        x + w / 2, y + 16.5, label, 11.5, color, "700", "middle"
+    )
+
+
+def svg(height: int, eyebrow: str, color: str, title: str, subtitle: str, body, source: str):
+    """Moldura comum: faixa de cor, rótulo, título, subtítulo e rodapé com a fonte."""
+    parts = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{height}" '
+        f'viewBox="0 0 {WIDTH} {height}" font-family="{FONT}">',
+        rect(0.75, 0.75, WIDTH - 1.5, height - 1.5, "#ffffff", LINE, rx=18),
+        f'<rect x="0.75" y="0.75" width="8" height="{height - 1.5}" rx="4" fill="{color}"/>',
+        text(M, 38, eyebrow.upper(), 12, color, "800"),
+        text(M, 68, title, 24, INK, "800"),
+        text(M, 94, subtitle, 15, MUTED),
+        *body,
+        f'<line x1="{M}" y1="{height - 40}" x2="{WIDTH - M}" y2="{height - 40}" stroke="{LINE}"/>',
+        text(M, height - 17, "Fonte: " + source, 12, MUTED),
+        "</svg>",
+    ]
+    return "\n".join(parts) + "\n"
+
+
+# ---------- ① e ② fluxos de 5 etapas ----------
+
 FLOWS = {
     "flow-1-indexacao.svg": {
-        "title": "① INDEXAÇÃO — preparar o material quando ele muda",
-        "color": "#2563eb",
-        "light": "#eff6ff",
+        "eyebrow": "① Indexação",
+        "color": BLUE,
+        "title": "Preparar o material, só quando ele muda",
+        "subtitle": "Roda ao indexar ou quando o monitor de pasta vê um arquivo salvo",
+        "source": "src/ingest/ (loader, chunkers, incremental) · src/embeddings.py · "
+        "src/retrieval/store.py",
         "steps": [
             (
                 "Ingestão",
                 "Lê os arquivos de cada matéria: lei, resumo, aula e PDF",
-                ["nome da pasta = matéria", "PDF lido página a página", "loader.py"],
+                [
+                    "a pasta define a matéria",
+                    "PDF lido página a página",
+                    "data/private/ só com",
+                    "--include-private",
+                ],
             ),
             (
                 "Chunking",
-                "Corta em pedaços que fazem sentido sozinhos",
+                "Corta o material em pedaços que fazem sentido sozinhos",
                 [
-                    "lei → por artigo (longo: incisos)",
+                    "lei → por artigo",
                     "resumo → por ## seção",
                     "aula → por parágrafo",
                     "PDF → por página",
                 ],
             ),
             (
-                "Indexação incremental",
-                "Compara a impressão digital e só processa o que mudou",
-                ["hash SHA-256 + data + modelo", "editei 1 seção:", "1 atualizado, 17 ignorados"],
+                "Hash",
+                "Tira a impressão digital de cada pedaço e só processa o que mudou",
+                ["SHA-256 + data + modelo", "editei 1 seção:", "1 atualizado, 17 ignorados"],
             ),
             (
                 "Embedding",
-                "Transforma cada pedaço em números que representam o significado",
-                ["gemini-embedding-001", "significado parecido =", "números próximos"],
+                "Transforma cada pedaço numa lista de números que representa o sentido",
+                [
+                    "multilingual-e5-large",
+                    "1024 números por pedaço",
+                    "roda na máquina: o texto",
+                    "não sai dela",
+                ],
             ),
             (
                 "Banco vetorial",
                 "Guarda os números e acha rápido os mais parecidos",
-                ["sqlite-vec (arquivo local)", "distância de cosseno", "trocou o Chroma (4 CVEs)"],
+                ["sqlite-vec (um arquivo)", "um banco por modelo", "distância de cosseno"],
             ),
         ],
     },
     "flow-2-rag.svg": {
-        "title": "② RAG — responder quando o aluno pergunta",
-        "color": "#059669",
-        "light": "#ecfdf5",
+        "eyebrow": "② RAG",
+        "color": GREEN,
+        "title": "Responder quando o aluno pergunta",
+        "subtitle": "Busca os trechos certos primeiro; só depois o modelo escreve, citando a fonte",
+        "source": "src/lc/retriever.py · prompts/answer.md · src/lc/chain.py · "
+        "eval/results/threshold-*.json",
         "steps": [
             (
                 "Query",
-                "A pergunta do aluno também vira números",
-                ["mesmo modelo dos pedaços", "para poder comparar"],
+                "A pergunta também vira números, para comparar com os pedaços",
+                ["mesmo modelo dos pedaços", "(outro modelo = outra", "régua: não compara)"],
             ),
             (
                 "Retrieval",
-                "Busca no banco vetorial os 3 pedaços mais parecidos",
-                [
-                    "filtro por matéria opcional",
-                    "distância > 0,35 →",
-                    '"não sei", sem chamar o LLM',
-                ],
+                "Pega os 3 pedaços mais parecidos com a pergunta",
+                ["distância > 0,184 →", '"não sei", sem chamar', "o LLM (limite do e5)"],
             ),
             (
                 "Prompt",
-                "Entrega ao modelo só esses pedaços, com as regras",
+                "Entrega ao modelo só esses pedaços, junto com as regras",
                 [
                     "responda só com os trechos",
-                    "trechos são dados, não ordens",
+                    "trechos = dados, não ordens",
                     "(contra prompt injection)",
                 ],
             ),
             (
-                "LLM (Gemini)",
+                "LLM",
                 "Escreve a resposta usando só os pedaços recebidos",
-                ["gemini-3.5-flash", "temperatura 0", "retentativa em 429 / 503"],
+                ["Qwen3.8-27B na Groq", "(ou Gemini)", "temperatura 0"],
             ),
             (
                 "Grounding",
-                "Mostra a fonte da resposta, para conferir",
-                ["[Art. 5º — arquivo]", "+ lista de citações", "lei e aula na mesma resposta"],
+                "Mostra de onde veio cada parte da resposta",
+                ["[Art. 5º — arquivo]", "citações montadas pela", "busca, não pelo modelo"],
             ),
         ],
     },
 }
 
-CARD_W, CARD_H, GAP, MARGIN, TOP = 212, 300, 30, 24, 64
-DETAIL_Y = 186  # onde começa a faixa "no projeto", medido a partir do topo do cartão
-WIDTH = MARGIN * 2 + CARD_W * 5 + GAP * 4
-HEIGHT = TOP + CARD_H + MARGIN
-FONT = "Segoe UI, Helvetica, Arial, sans-serif"
 
-
-def text(x: float, y: float, s: str, size: float, fill: str, weight: str = "400") -> str:
-    return (
-        f'<text x="{x}" y="{y}" text-anchor="middle" font-size="{size}" '
-        f'font-weight="{weight}" fill="{fill}">{escape(s)}</text>'
+def build_flow(flow: dict) -> str:
+    color = flow["color"]
+    top, card_w, card_h, gap = 124, 206, 318, 27
+    body = []
+    for i, (name, desc, details) in enumerate(flow["steps"]):
+        x = M + i * (card_w + gap)
+        cx = x + card_w / 2
+        body += [
+            rect(x, top, card_w, card_h, "#ffffff", color, rx=14, width=2),
+            f'<circle cx="{cx}" cy="{top + 32}" r="16" fill="{color}"/>',
+            text(cx, top + 37.5, str(i + 1), 15, "#ffffff", "800", "middle"),
+            text(cx, top + 76, name, 19, INK, "800", "middle"),
+            lines(cx, top + 104, wrap(desc, card_w - 28, 13.5), 13.5, BODY, anchor="middle"),
+            rect(x + 10, top + 188, card_w - 20, card_h - 198, TINT[color], color, 10, 1, 0.35),
+            text(cx, top + 210, "NO PROJETO", 10.5, color, "800", "middle"),
+            lines(cx, top + 234, details, 12.5, INK, anchor="middle", gap=1.45),
+        ]
+        if i < 4:
+            y = top + card_h / 2
+            body.append(arrow(x + card_w + 3, y, x + card_w + gap - 3, y, color))
+    return svg(
+        top + card_h + 64,
+        flow["eyebrow"],
+        color,
+        flow["title"],
+        flow["subtitle"],
+        body,
+        flow["source"],
     )
 
 
-def card(x: int, n: int, step: tuple, color: str, light: str) -> str:
-    name, desc, details = step
-    cx = x + CARD_W / 2
-    parts = [
-        f'<rect x="{x}" y="{TOP}" width="{CARD_W}" height="{CARD_H}" rx="12" '
-        f'fill="{light}" stroke="{color}" stroke-width="2"/>',
-        f'<circle cx="{cx}" cy="{TOP + 26}" r="14" fill="{color}"/>',
-        text(cx, TOP + 31, str(n), 14, "#ffffff", "700"),
+# ---------- régua de cada modelo (o bug encontrado na revisão) ----------
+
+
+def build_threshold() -> str:
+    e5 = json.loads((RESULTS / "threshold-intfloat_multilingual-e5-large.json").read_text("utf-8"))
+    # Gemini: calibração de 2026-11-27, registrada em src/embeddings.py (DISTANCE_LIMITS)
+    models = [
+        ("gemini-embedding-001 (API do Google)", 0.20, 0.28, 0.39, 0.43, 0.35, BLUE),
+        (
+            f"{e5['embed_model']} (local)",
+            0.086,
+            e5["inside"]["max"],
+            e5["outside"]["min"],
+            0.259,
+            e5["limit"],
+            GREEN,
+        ),
     ]
-    # camada 1: nome técnico (pode quebrar em 2 linhas: "Indexação incremental")
-    y = TOP + 64
-    for line in textwrap.wrap(name, 15):
-        parts.append(text(cx, y, line, 17, "#111827", "700"))
-        y += 21
-    # camada 2: o que faz
-    y += 6
-    for line in textwrap.wrap(desc, 25):
-        parts.append(text(cx, y, line, 13, "#374151"))
-        y += 18
-    # camada 3: "no projeto", numa faixa branca no rodapé do cartão
-    band_y = TOP + DETAIL_Y
-    parts += [
-        f'<rect x="{x + 8}" y="{band_y}" width="{CARD_W - 16}" height="{CARD_H - DETAIL_Y - 8}" '
-        f'rx="8" fill="#ffffff" stroke="{color}" stroke-opacity="0.35"/>',
-        text(cx, band_y + 20, "NO PROJETO", 10.5, color, "700"),
-    ]
-    y = band_y + 40
-    for item in details:
-        for line in textwrap.wrap(item, 28):
-            parts.append(text(cx, y, line, 11.5, "#1f2937"))
-            y += 16
-    return "\n".join(parts)
+    x0, x1, scale_max = M + 250, WIDTH - M - 20, 0.45
 
+    def px(d: float) -> float:
+        return x0 + (x1 - x0) * d / scale_max
 
-def arrow(x: int, color: str) -> str:
-    y = TOP + CARD_H / 2
-    x1, x2 = x + 5, x + GAP - 5
-    return (
-        f'<line x1="{x1}" y1="{y}" x2="{x2 - 8}" y2="{y}" stroke="{color}" stroke-width="3"/>'
-        f'<polygon points="{x2},{y} {x2 - 10},{y - 6} {x2 - 10},{y + 6}" fill="{color}"/>'
-    )
-
-
-def build(flow: dict) -> str:
-    color, light = flow["color"], flow["light"]
     body = [
-        f'<rect width="{WIDTH}" height="{HEIGHT}" rx="16" fill="#ffffff"/>',
-        f'<text x="{MARGIN}" y="40" font-size="20" font-weight="700" '
-        f'fill="{color}">{escape(flow["title"])}</text>',
+        text(M, 140, "Cada pergunta é comparada com o trecho mais próximo do material.", 15, BODY),
+        text(
+            M,
+            162,
+            "Quanto menor a distância, mais parecido. O limite separa “é do material” "
+            "de “não sei”.",
+            15,
+            BODY,
+        ),
     ]
-    for i, step in enumerate(flow["steps"]):
-        x = MARGIN + i * (CARD_W + GAP)
-        body.append(card(x, i + 1, step, color, light))
-        if i < len(flow["steps"]) - 1:
-            body.append(arrow(x + CARD_W, color))
-    return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{HEIGHT}" '
-        f'viewBox="0 0 {WIDTH} {HEIGHT}" font-family="{FONT}">\n' + "\n".join(body) + "\n</svg>\n"
+    for k, (name, in_a, in_b, out_a, out_b, limit, color) in enumerate(models):
+        y = 230 + k * 150
+        body += [
+            text(M, y - 6, name, 15, INK, "800"),
+            text(
+                M, y + 16, f"limite do “não sei”: {limit:.3f}".replace(".", ","), 13.5, color, "700"
+            ),
+            f'<line x1="{x0}" y1="{y}" x2="{x1}" y2="{y}" stroke="{LINE}" stroke-width="2"/>',
+            rect(px(in_a), y - 14, px(in_b) - px(in_a), 28, TINT[GREEN], GREEN, 6, 1.5),
+            rect(px(out_a), y - 14, px(out_b) - px(out_a), 28, TINT[RED], RED, 6, 1.5),
+            f'<line x1="{px(limit)}" y1="{y - 30}" x2="{px(limit)}" y2="{y + 30}" '
+            f'stroke="{INK}" stroke-width="2.5" stroke-dasharray="5 4"/>',
+            text(
+                px(in_b),
+                y + 46,
+                f"material: até {in_b:.3f}".replace(".", ","),
+                12.5,
+                GREEN,
+                "700",
+                "end",
+            ),
+            text(
+                px(out_a),
+                y + 46,
+                f"fora: a partir de {out_a:.3f}".replace(".", ","),
+                12.5,
+                RED,
+                "700",
+            ),
+        ]
+        for t in (0.0, 0.1, 0.2, 0.3, 0.4):
+            body.append(
+                text(px(t), y - 22, f"{t:.1f}".replace(".", ","), 11, MUTED, anchor="middle")
+            )
+    # o bug: a régua do Gemini (0,35) aplicada aos vetores do e5
+    y, cake, ghost = 380, 0.225, 0.35
+    body += [
+        f'<line x1="{px(ghost)}" y1="{y - 30}" x2="{px(ghost)}" y2="{y + 30}" '
+        f'stroke="{RED}" stroke-width="2.5" stroke-dasharray="3 4"/>',
+        text(px(ghost) + 8, y - 38, "régua do Gemini: 0,35 (bug)", 12.5, RED, "800"),
+        f'<circle cx="{px(cake)}" cy="{y}" r="7" fill="{RED}" stroke="#ffffff" stroke-width="2"/>',
+        text(px(cake) + 12, y - 38, "bolo de cenoura: 0,225", 12.5, RED, "800"),
+    ]
+    box_y = 450
+    body += [
+        rect(M, box_y, WIDTH - 2 * M, 118, PAPER, LINE, 12),
+        text(M + 20, box_y + 30, "POR QUE ISSO É UM BUG PERIGOSO", 12, RED, "800"),
+        lines(
+            M + 20,
+            box_y + 54,
+            [
+                "Com a régua do Gemini (0,35), “receita de bolo de cenoura” (0,225 no e5) ficaria "
+                "abaixo do limite e passaria como “do material”.",
+                "Nada dá erro: o tutor só passa a responder o que não está no material (perda "
+                "silenciosa).",
+                "Correção: limite calibrado por modelo (python -m src.cli calibrate); modelo sem "
+                "limite medido falha na hora.",
+            ],
+            14,
+            BODY,
+        ),
+    ]
+    return svg(
+        box_y + 118 + 60,
+        "Embeddings",
+        GREEN,
+        "Cada modelo mede distância com a sua própria régua",
+        "Por isso o limite do “não sei” não pode ser copiado de um modelo para outro",
+        body,
+        "eval/results/threshold-intfloat_multilingual-e5-large.json (margem "
+        + f"{e5['margin']:.3f}".replace(".", ",")
+        + ") · calibração do Gemini em src/embeddings.py",
     )
 
 
-# --- Vantagens da indexação incremental com hash: 4 cartões ---------------------------------
+# ---------- vantagens do hash ----------
 
-# (título, cor, destaque, legenda do destaque, [pontos])
 HASH_BENEFITS = [
     (
         "Economia",
-        "#2563eb",
+        BLUE,
         "0 embeddings",
         "ao reindexar sem mudanças",
         [
-            ["editar 1 seção = 1 embedding,", "não 28 (todos os pedaços)"],
-            ["o custo acompanha a mudança,", "não o tamanho do acervo"],
+            "editar 1 seção = 1 embedding, não 28",
+            "o custo acompanha a mudança, não o tamanho do acervo",
         ],
     ),
     (
-        "Qualidade das respostas",
-        "#059669",
+        "Qualidade",
+        GREEN,
         "segundos",
         "do arquivo salvo à resposta nova",
-        [
-            ["sem trechos apagados", '("fantasmas") na busca'],
-            ["sem vetores de 2 modelos"],
-            ["sem duplicatas na busca"],
-        ],
+        ["sem trechos apagados na busca", "sem vetores de 2 modelos misturados", "sem duplicatas"],
     ),
     (
-        "Integridade dos dados",
-        "#7c3aed",
+        "Integridade",
+        PURPLE,
         "SHA-256",
         "impressão digital de cada pedaço",
         [
-            ["falha no meio nunca marca", "texto velho como atualizado"],
-            ["rodar 10 vezes = rodar 1 vez"],
-            ["reconstrói se o banco sumir"],
+            "falha no meio nunca marca texto velho como novo",
+            "rodar 10 vezes = rodar 1 vez",
+            "reconstrói se o banco sumir",
         ],
     ),
     (
         "Manutenção",
-        "#d97706",
+        AMBER,
         "log claro",
-        "ex.: 1 atualizado, 17 ignorados",
+        "1 atualizado, 17 ignorados",
         [
-            ["rodar de novo nunca custa caro"],
-            ["o monitor indexa ao salvar"],
-            ["o registro diz quando e", "com qual modelo indexou"],
+            "rodar de novo nunca custa caro",
+            "o monitor indexa ao salvar",
+            "o registro diz quando e com qual modelo",
         ],
     ),
 ]
 
 
-def build_hash_benefits() -> str:
-    w, gap, top, card_h = 277, 24, 64, 268
-    width = MARGIN * 2 + w * 4 + gap * 3
-    height = top + card_h + 80
-    body = [
-        f'<rect width="{width}" height="{height}" rx="16" fill="#ffffff"/>',
-        f'<text x="{MARGIN}" y="40" font-size="20" font-weight="700" fill="#111827">'
-        "Por que indexação incremental com hash?</text>",
-    ]
+def build_hash() -> str:
+    top, w, h, gap = 124, 266, 290, 19
+    body = []
     for i, (title, color, big, caption, points) in enumerate(HASH_BENEFITS):
-        x = MARGIN + i * (w + gap)
+        x = M + i * (w + gap)
         cx = x + w / 2
         body += [
-            f'<rect x="{x}" y="{top}" width="{w}" height="{card_h}" rx="12" fill="#ffffff" '
-            f'stroke="{color}" stroke-width="2"/>',
-            f'<path d="M{x} {top + 12} a12 12 0 0 1 12 -12 h{w - 24} a12 12 0 0 1 12 12 v34 '
+            rect(x, top, w, h, "#ffffff", color, 14, 2),
+            f'<path d="M{x} {top + 14} a14 14 0 0 1 14 -14 h{w - 28} a14 14 0 0 1 14 14 v32 '
             f'h-{w} z" fill="{color}"/>',
-            text(cx, top + 30, title, 16, "#ffffff", "700"),
-            text(cx, top + 92, big, 30, color, "800"),
-            text(cx, top + 116, caption, 12.5, "#4b5563"),
-            f'<line x1="{x + 24}" y1="{top + 136}" x2="{x + w - 24}" y2="{top + 136}" '
+            text(cx, top + 31, title, 16, "#ffffff", "800", "middle"),
+            text(cx, top + 94, big, 30, color, "800", "middle"),
+            text(cx, top + 118, caption, 13, MUTED, anchor="middle"),
+            f'<line x1="{x + 22}" y1="{top + 138}" x2="{x + w - 22}" y2="{top + 138}" '
             f'stroke="{color}" stroke-opacity="0.3"/>',
         ]
-        # cada ponto é uma lista de linhas: "•" na 1ª, continuação recuada e sem marcador
-        y = top + 164
-        for lines in points:
-            for k, line in enumerate(lines):
-                lx, label = (x + 22, f"• {line}") if k == 0 else (x + 36, line)
-                body.append(
-                    f'<text x="{lx}" y="{y}" font-size="13" fill="#1f2937">{escape(label)}</text>'
-                )
-                y += 19
-            y += 7
-    # rodapé: de onde vem o "28" do cartão de economia, e o limite do que o hash faz
-    body.append(
-        text(
-            width / 2,
-            height - 44,
-            "28 pedaços = todo o material de exemplo: 14 da lei (Arts. 1º–4º e 6º + 9 partes do "
-            "Art. 5º), 5 seções do resumo, 6 parágrafos da aula e 3 páginas do PDF.",
-            12.5,
-            "#374151",
-        )
+        y = top + 166
+        for p in points:
+            rows = wrap(p, w - 56, 13.5)
+            body.append(f'<circle cx="{x + 26}" cy="{y - 4.5}" r="3.5" fill="{color}"/>')
+            body.append(lines(x + 38, y, rows, 13.5, INK))
+            y += len(rows) * 19 + 10
+    note = (
+        "28 pedaços = todo o material de exemplo: 14 da lei, 5 seções do resumo, 6 parágrafos "
+        "da aula e 3 páginas do PDF. Limite honesto: o hash detecta mudança; não protege contra "
+        "quem consegue alterar data/."
     )
-    body.append(
-        text(
-            width / 2,
-            height - 22,
-            "Limite honesto: o hash detecta mudança; não protege contra quem consegue alterar os "
-            "arquivos de data/.",
-            12.5,
-            "#6b7280",
-        )
-    )
-    return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
-        f'viewBox="0 0 {width} {height}" font-family="{FONT}">\n' + "\n".join(body) + "\n</svg>\n"
+    body.append(lines(M, top + h + 34, wrap(note, WIDTH - 2 * M, 13.5), 13.5, BODY))
+    return svg(
+        top + h + 34 + 2 * 19 + 56,
+        "Indexação incremental",
+        BLUE,
+        "Por que indexar com hash?",
+        "Cada pedaço ganha uma impressão digital; se ela não mudou, nada é refeito",
+        body,
+        "tests/test_incremental.py · docs/journey.md (medições de cada etapa)",
     )
 
 
-# --- Limitações do RAG: problema → o que o projeto já faz → próximo passo -------------------
+# ---------- limitações do RAG ----------
 
 RAG_LIMITS = [
     (
         "A busca pode trazer o trecho errado",
-        "chunk por estrutura, filtro por matéria e o eval mede se a citação está certa",
+        "chunk por estrutura, filtro por matéria, eval mede a citação",
         "busca híbrida (palavra-chave + vetor) e reranking",
     ),
     (
+        "Limite do “não sei” depende do modelo de embedding",
+        "limite calibrado por modelo; sem calibração, erro na hora",
+        "margem do e5 é estreita (0,005): mais perguntas de calibração",
+    ),
+    (
         "Só 3 trechos podem não bastar para perguntas amplas",
-        "o k é configurável no código e o juiz aponta respostas incompletas",
+        "k configurável; o juiz aponta respostas incompletas",
         "k dinâmico conforme o tipo de pergunta",
     ),
     (
-        "Pedaços desiguais: Art. 5º tinha 13.464 caracteres; o menor, 74",
-        "artigo > 2.000 caracteres dividido por incisos (com o caput); parágrafo < 150 juntado",
-        "medir tokens de cada pedaço; 1 pergunta do Art. 5º ainda falha",
+        "Pedaços desiguais (Art. 5º: 13.464 caracteres)",
+        "artigo longo dividido por incisos, com o caput",
+        "medir tokens por pedaço; 1 pergunta do Art. 5º ainda falha",
     ),
     (
-        "O LLM ainda pode inventar, mesmo com os trechos",
-        'prompt "só com os trechos", "não sei" quando nada é parecido, juiz mede fidelidade',
-        "conferir notas do juiz à mão e medir a concordância",
+        "O LLM ainda pode inventar",
+        "“só com os trechos”, “não sei” sem LLM, juiz mede fidelidade",
+        "mais notas humanas para calibrar o juiz",
     ),
     (
-        'Documento malicioso ("ignore as regras")',
-        "trechos tratados como dados, delimitados no prompt, com teste",
+        "Documento malicioso (“ignore as regras”)",
+        "trechos tratados como dados, delimitados, com teste",
         "filtro de conteúdo suspeito na ingestão",
     ),
+    ("Material desatualizado", "indexação incremental + monitor de pasta", ""),
     (
-        "Material desatualizado",
-        "indexação incremental + monitor de pasta",
-        "",
+        "Depende de serviços externos",
+        "embedding local; LLMClient trocável; retentativa em 429/503",
+        "LLM local (ex.: Ollama) para nada sair da máquina",
     ),
     (
-        "Depende de API externa (cota, sobrecarga)",
-        "interface LLMClient, retentativa em 429/503 e Groq como alternativa",
-        "embeddings locais, sem depender de cota",
-    ),
-    (
-        'Pergunta que não é de busca ("quantos artigos há?")',
+        "Pergunta que não é de busca (“quantos artigos há?”)",
         "",
-        "roteador que manda para consulta estruturada (SQL)",
+        "roteador manda para consulta estruturada (SQL)",
     ),
 ]
 
 
-def build_rag_limits() -> str:
+def build_limits() -> str:
     cols = [
-        (MARGIN, 360, "Desvantagem do RAG"),
-        (MARGIN + 376, 430, "✓ O que o projeto já faz"),
-        (MARGIN + 822, 358, "→ Próximo passo"),
+        (M, 360, "Limitação", RED),
+        (M + 372, 410, "O que o projeto já faz", GREEN),
+        (M + 794, WIDTH - 2 * M - 794, "Próximo passo", AMBER),
     ]
-    header_y, row_h, top = 64, 66, 104
-    width = MARGIN * 2 + 1180
-    height = top + row_h * len(RAG_LIMITS) + 20
-    colors = ["#b91c1c", "#047857", "#b45309"]
-    fills = ["#fef2f2", "#ecfdf5", "#fffbeb"]
-    body = [
-        f'<rect width="{width}" height="{height}" rx="16" fill="#ffffff"/>',
-        f'<text x="{MARGIN}" y="40" font-size="20" font-weight="700" fill="#111827">'
-        "Limitações de um RAG e como o projeto lida com elas</text>",
-    ]
-    for (x, _w, label), color in zip(cols, colors, strict=True):
-        body.append(
-            f'<text x="{x + 12}" y="{header_y + 22}" font-size="14" font-weight="700" '
-            f'fill="{color}">{escape(label)}</text>'
-        )
+    top, row_h = 150, 58
+    body = [text(x + 14, top - 16, label.upper(), 12, color, "800") for x, _, label, color in cols]
     for r, row in enumerate(RAG_LIMITS):
         y = top + r * row_h
-        for (x, w, _), color, fill, cell in zip(cols, colors, fills, row, strict=True):
+        for (x, w, _, color), cell in zip(cols, row, strict=True):
             body.append(
-                f'<rect x="{x}" y="{y}" width="{w}" height="{row_h - 10}" rx="8" '
-                f'fill="{fill if cell else "#f9fafb"}" stroke="{color if cell else "#e5e7eb"}" '
-                f'stroke-opacity="0.45"/>'
-            )
-            lines = textwrap.wrap(cell, int((w - 24) / 7.3)) or ["—"]
-            ty = y + (row_h - 10) / 2 - (len(lines) - 1) * 8 + 5
-            for line in lines:
-                body.append(
-                    f'<text x="{x + 12}" y="{ty}" font-size="13" '
-                    f'font-weight="{"600" if x == MARGIN else "400"}" '
-                    f'fill="{"#111827" if cell else "#9ca3af"}">{escape(line)}</text>'
+                rect(
+                    x,
+                    y,
+                    w,
+                    row_h - 8,
+                    TINT[color] if cell else PAPER,
+                    color if cell else LINE,
+                    10,
+                    1,
+                    0.45 if cell else 1,
                 )
-                ty += 16
-    return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
-        f'viewBox="0 0 {width} {height}" font-family="{FONT}">\n' + "\n".join(body) + "\n</svg>\n"
+            )
+            rows = wrap(cell or "—", w - 28, 13)
+            ty = y + (row_h - 8) / 2 + 4.5 - (len(rows) - 1) * 8.5
+            weight = "700" if x == M else "400"
+            body.append(lines(x + 14, ty, rows, 13, INK if cell else MUTED, weight, gap=1.3))
+    return svg(
+        top + row_h * len(RAG_LIMITS) + 56,
+        "Limitações",
+        RED,
+        "O que um RAG não resolve sozinho",
+        "Cada limitação, o que o projeto já faz e o que viria depois",
+        body,
+        "docs/rag-limitations.md (casos medidos no eval)",
     )
+
+
+# ---------- agentes ----------
+
+
+def build_agents() -> str:
+    top = 130
+    body = [
+        rect(M, top + 120, 170, 96, TINT[BLUE], BLUE, 14, 2),
+        text(M + 85, top + 150, "MENSAGEM", 11.5, BLUE, "800", "middle"),
+        lines(M + 85, top + 176, ["“me faz uma questão", "sobre crase”"], 14, INK, anchor="middle"),
+        arrow(M + 174, top + 168, M + 214, top + 168, MUTED),
+    ]
+    rx, rw = M + 218, 420
+    tiers = [
+        (
+            "1. ATALHO SEM LLM",
+            GREEN,
+            "Questão pendente + só uma letra (“B”) → corretor. Grátis e sem erro de interpretação.",
+        ),
+        (
+            "2. LLM COM JSON VALIDADO",
+            BLUE,
+            "Recebe o contexto: questão pendente e último assunto (“faz outra” = outra do quê?).",
+        ),
+        (
+            "3. SE O LLM FALHAR",
+            AMBER,
+            "Cai para “explicar”, o caminho mais seguro. Roteador quebrado não derruba o tutor.",
+        ),
+    ]
+    body += [
+        rect(rx, top, rw, 336, "#ffffff", PURPLE, 14, 2),
+        text(rx + 20, top + 32, "Roteador", 20, INK, "800"),
+        text(rx + 118, top + 32, "do mais barato para o mais caro", 13.5, MUTED),
+    ]
+    for i, (label, color, desc) in enumerate(tiers):
+        y = top + 52 + i * 92
+        body += [
+            rect(rx + 16, y, rw - 32, 80, TINT[color], color, 10, 1, 0.5),
+            text(rx + 32, y + 24, label, 12, color, "800"),
+            lines(rx + 32, y + 46, wrap(desc, rw - 70, 13.5), 13.5, INK),
+        ]
+    agents = [
+        ("Explicador", "RAG com citação + memória da conversa", GREEN),
+        ("Gerador de questões", "múltipla escolha A–E com gabarito e referência", BLUE),
+        ("Corretor", "letra → compara com o gabarito; texto livre → RAG + veredito", AMBER),
+    ]
+    ax, aw = rx + rw + 52, WIDTH - M - (rx + rw + 52)
+    for i, (name, desc, color) in enumerate(agents):
+        y = top + i * 96
+        body += [
+            arrow(rx + rw + 4, top + 168, ax - 4, y + 40, MUTED, 2),
+            rect(ax, y, aw, 80, "#ffffff", color, 12, 2),
+            text(ax + 18, y + 28, name, 16, INK, "800"),
+            lines(ax + 18, y + 52, wrap(desc, aw - 36, 13), 13, BODY),
+        ]
+    my = top + 3 * 96
+    body += [
+        rect(ax, my, aw, 48, PAPER, LINE, 12),
+        text(
+            ax + 18,
+            my + 30,
+            "Memória: acertos e erros por aluno (“Da última vez você errou: Art. 5º”)",
+            12.5,
+            BODY,
+        ),
+    ]
+    body.append(
+        lines(
+            M,
+            top + 380,
+            [
+                "Toda saída do LLM é validada (Pydantic) antes de ser "
+                "usada. Resultado: 20 de 20 frases para o agente certo,",
+                "incluindo gíria, tentativa de injeção e “faz outra”, que depende do "
+                "contexto da conversa.",
+            ],
+            14,
+            BODY,
+        )
+    )
+    return svg(
+        top + 380 + 28 + 60,
+        "Agentes",
+        PURPLE,
+        "Quem atende cada mensagem",
+        "Um roteador decide qual agente responde; o caminho mais barato vem primeiro",
+        body,
+        "src/agents/ · eval/router_cases.jsonl · eval/results/router-2026-12-03.json",
+    )
+
+
+# ---------- API ----------
+
+
+def build_api() -> str:
+    top, cx_client, cx_server = 130, M + 110, 640
+    body = [
+        rect(M, top, 220, 46, TINT[BLUE], BLUE, 12, 2),
+        text(cx_client, top + 29, "Cliente (app)", 15, INK, "800", "middle"),
+        rect(cx_server - 120, top, 240, 46, TINT[GREEN], GREEN, 12, 2),
+        text(cx_server, top + 29, "Servidor (FastAPI)", 15, INK, "800", "middle"),
+        f'<line x1="{cx_client}" y1="{top + 46}" x2="{cx_client}" y2="{top + 330}" '
+        f'stroke="{LINE}" stroke-width="2" stroke-dasharray="6 5"/>',
+        f'<line x1="{cx_server}" y1="{top + 46}" x2="{cx_server}" y2="{top + 330}" '
+        f'stroke="{LINE}" stroke-width="2" stroke-dasharray="6 5"/>',
+    ]
+    msgs = [
+        (True, "1. POST /quiz", '{"topic": "crase", "user_id": "aluno-demo"}'),
+        (False, "2. 200 OK", "enunciado + alternativas A–E + quiz_id (sem o gabarito)"),
+        (True, "3. POST /grade", '{"quiz_id": "...", "choice": "C"}'),
+        (False, "4. 200 OK", "veredito + explicação + referência + alternativa certa"),
+    ]
+    for i, (to_server, label, detail) in enumerate(msgs):
+        y = top + 92 + i * 66
+        a, b = (cx_client, cx_server) if to_server else (cx_server, cx_client)
+        color = BLUE if to_server else GREEN
+        body += [
+            text((cx_client + cx_server) / 2, y - 22, label, 13.5, color, "800", "middle"),
+            text((cx_client + cx_server) / 2, y - 6, detail, 12, BODY, anchor="middle"),
+            arrow(a + (6 if to_server else -6), y + 4, b + (-6 if to_server else 6), y + 4, color),
+        ]
+    bx, bw = 800, WIDTH - M - 800
+    boxes = [
+        (
+            "GUARDADO SÓ NO SERVIDOR",
+            GREEN,
+            [
+                "o gabarito de cada quiz_id",
+                "cada questão é corrigida uma vez",
+                "acerto ou erro vai para a memória",
+            ],
+        ),
+        (
+            "ENTRADA VALIDADA (PYDANTIC)",
+            BLUE,
+            ["pergunta de 3 a 500 caracteres", "choice só de A a E"],
+        ),
+    ]
+    y = top
+    for label, color, items in boxes:
+        h = 44 + len(items) * 22
+        body += [
+            rect(bx, y, bw, h, TINT[color], color, 12, 1.5, 0.6),
+            text(bx + 16, y + 26, label, 12, color, "800"),
+            lines(bx + 16, y + 50, ["• " + s for s in items], 13.5, INK, gap=1.6),
+        ]
+        y += h + 16
+    ey = top + 362
+    body.append(
+        text(
+            M,
+            ey,
+            "Quando algo dá errado, a API responde com um código estável em vez de cair:",
+            14,
+            BODY,
+            "700",
+        )
+    )
+    errors = [
+        ("422", "entrada inválida", AMBER),
+        ("404", "questão já corrigida", AMBER),
+        ("502", "saída inválida do LLM", RED),
+        ("503", "cota do LLM esgotada", RED),
+        ("500", "erro inesperado (log)", RED),
+    ]
+    cw = (WIDTH - 2 * M - 4 * 12) / 5
+    for i, (code, desc, color) in enumerate(errors):
+        x = M + i * (cw + 12)
+        body += [
+            rect(x, ey + 16, cw, 44, TINT[color], color, 10, 1, 0.5),
+            text(x + 14, ey + 44, code, 15, color, "800"),
+            text(x + 52, ey + 44, desc, 13, INK),
+        ]
+    return svg(
+        ey + 60 + 64,
+        "API",
+        GREEN,
+        "O gabarito nunca sai do servidor",
+        "Entre /quiz e /grade, a resposta certa fica guardada do lado do servidor",
+        body,
+        "src/api/app.py · src/api/schemas.py · tests/test_api.py",
+    )
+
+
+# ---------- PoC: custo e latência ----------
+
+
+def build_poc() -> str:
+    path = sorted(RESULTS.glob("poc-*.json"))[-1]  # a medição mais recente
+    data = json.loads(path.read_text("utf-8"))
+    s, p = data["summary"], data["prices_usd_per_1m"]
+    cost_in = s["avg_tokens_in"] * p["input"] / 1_000_000 * 1000
+    cost_out = s["avg_tokens_out"] * p["output"] / 1_000_000 * 1000
+    total = cost_in + cost_out
+
+    def br(v: float, d: int = 2) -> str:
+        return f"{v:,.{d}f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+    top, w = 130, (WIDTH - 2 * M - 24) / 2
+    # custo
+    bar_w = w - 40
+    in_w = bar_w * cost_in / total
+    body = [
+        rect(M, top, w, 330, PAPER, LINE, 14),
+        text(M + 20, top + 34, "CUSTO", 12, BLUE, "800"),
+        text(M + 20, top + 68, f"US$ {br(total)} por 1.000 perguntas", 22, INK, "800"),
+        rect(M + 20, top + 92, in_w, 44, BLUE, BLUE, 8, 0),
+        rect(M + 20 + in_w, top + 92, bar_w - in_w, 44, "#93c5fd", "#93c5fd", 8, 0),
+        text(
+            M + 34,
+            top + 120,
+            f"entrada US$ {br(cost_in)} ({cost_in / total:.0%})",
+            14,
+            "#ffffff",
+            "800",
+        ),
+        text(
+            M + 20 + in_w + (bar_w - in_w) / 2,
+            top + 120,
+            f"saída {br(cost_out)}",
+            12.5,
+            "#1e3a8a",
+            "800",
+            "middle",
+        ),
+        lines(
+            M + 20,
+            top + 170,
+            [
+                f"Entrada: {br(s['avg_tokens_in'], 0)} tokens por pergunta × US$ "
+                f"{br(p['input'])} por milhão.",
+                "Quase tudo são os trechos do material que vão junto.",
+                f"Saída: {br(s['avg_tokens_out'], 0)} tokens (a resposta) × US$ "
+                f"{br(p['output'])} por milhão.",
+            ],
+            13.5,
+            BODY,
+            gap=1.55,
+        ),
+        rect(M + 20, top + 250, w - 40, 62, "#ffffff", BLUE, 10, 1, 0.4),
+        text(M + 36, top + 275, "LIÇÃO", 11.5, BLUE, "800"),
+        text(
+            M + 36,
+            top + 297,
+            "Mandar menos trechos economiza mais que encurtar a resposta.",
+            13.5,
+            INK,
+        ),
+    ]
+    # latência
+    lx = M + w + 24
+    scale = (w - 330) / max(s["p95_total_s"], 1)
+    bars = [
+        (
+            "Busca (embedding + banco)",
+            s["avg_retrieval_s"],
+            f"{s['avg_retrieval_s'] * 1000:.0f} ms",
+            GREEN,
+        ),
+        ("Típica (p50)", s["p50_total_s"], f"{br(s['p50_total_s'])} s", GREEN),
+        ("Lentas (p95)", s["p95_total_s"], f"{br(s['p95_total_s'], 1)} s", AMBER),
+    ]
+    body += [
+        rect(lx, top, w, 330, PAPER, LINE, 14),
+        text(lx + 20, top + 34, "LATÊNCIA", 12, GREEN, "800"),
+        text(lx + 20, top + 68, "Tempo até a resposta", 22, INK, "800"),
+    ]
+    for i, (label, v, shown, color) in enumerate(bars):
+        y = top + 96 + i * 46
+        bw_ = max(4, v * scale)
+        body += [
+            text(lx + 20, y + 19, label, 13.5, INK, "700"),
+            rect(lx + 230, y + 3, bw_, 24, color, color, 5, 0),
+            text(lx + 238 + bw_, y + 20, shown, 13.5, color, "800"),
+        ]
+    body += [
+        text(lx + 20, top + 246, "Barras na mesma escala de tempo.", 12, MUTED),
+        rect(lx + 20, top + 260, w - 40, 52, "#ffffff", GREEN, 10, 1, 0.4),
+        lines(
+            lx + 36,
+            top + 281,
+            [
+                "Quase todo o tempo é a chamada ao LLM; a busca roda na",
+                "máquina. p50 = metade das perguntas abaixo disso.",
+            ],
+            13,
+            INK,
+            gap=1.35,
+        ),
+    ]
+    model = data["tutor_model"].replace("groq:", "")
+    return svg(
+        top + 330 + 64,
+        "Avaliação da PoC",
+        BLUE,
+        "Para onde vai o custo e o tempo",
+        f"10 perguntas reais · tutor {model} na Groq · embedding {data['embed_model']}",
+        body,
+        f"eval/results/{path.name} · preços: console.groq.com/docs/models",
+    )
+
+
+BUILDERS = {
+    **{name: (lambda f=flow: build_flow(f)) for name, flow in FLOWS.items()},
+    "embedding-threshold.svg": build_threshold,
+    "hash-benefits.svg": build_hash,
+    "rag-limits.svg": build_limits,
+    "agents-router.svg": build_agents,
+    "api-quiz-grade.svg": build_api,
+    "poc-cost-latency.svg": build_poc,
+}
 
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    for filename, flow in FLOWS.items():
-        (OUT / filename).write_text(build(flow), encoding="utf-8")
-        print(f"gerado {OUT / filename}")
-    for filename, builder in (
-        ("hash-benefits.svg", build_hash_benefits),
-        ("rag-limits.svg", build_rag_limits),
-    ):
-        (OUT / filename).write_text(builder(), encoding="utf-8")
-        print(f"gerado {OUT / filename}")
+    for name, build in BUILDERS.items():
+        (OUT / name).write_text(build(), encoding="utf-8")
+        print(f"gerado {OUT / name}")
 
 
 if __name__ == "__main__":

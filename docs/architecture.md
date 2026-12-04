@@ -21,9 +21,9 @@ flowchart LR
     end
     subgraph Resposta
         RT["retriever<br/>top-3 + filtro"]
-        C["cadeia LangChain<br/>prompt → Gemini"]
+        C["cadeia LangChain<br/>prompt → LLM (Groq ou Gemini)"]
     end
-    G(("Gemini API"))
+    G(("embedding local<br/>multilingual-e5-large"))
     U(["Aluno"])
 
     D --> L --> I
@@ -49,7 +49,7 @@ flowchart TD
     B1 & B2 & B3 & B4 --> C["Chunk: texto + metadados<br/>id = arquivo::referência"]
     C --> D{"compara com o registro:<br/>hash + data + modelo"}
     D -- "igual" --> E["ignora<br/>0 chamadas de API"]
-    D -- "novo ou mudou" --> F["Gemini gera o embedding"]
+    D -- "novo ou mudou" --> F["modelo local gera o embedding"]
     D -- "sumiu do arquivo" --> G["apaga do banco e do registro"]
     F --> H["1º grava em vectors.db"]
     H --> I["2º anota em index_registry.db"]
@@ -67,14 +67,14 @@ sequenceDiagram
     participant R as StudyRetriever
     participant V as vectors.db
     participant P as Prompt (answer.md)
-    participant G as Gemini
+    participant G as Embedding local
 
     Aluno->>R: "Quando usar crase?"
     R->>G: embedding da pergunta
     G-->>R: vetor
     R->>V: 3 vetores mais próximos (filtro por matéria opcional)
     V-->>R: trechos + distância
-    alt nenhum trecho com distância ≤ 0,35
+    alt nenhum trecho com distância ≤ limite do modelo (0,184)
         R-->>Aluno: "Não sei com base no material." (LLM nem é chamado)
     else há trechos relevantes
         R->>P: trechos entre #lt;trecho#gt; (dados, não ordens)
@@ -101,7 +101,7 @@ juiz.
 
 | Interface | Contrato | O que já trocamos por trás dela |
 |---|---|---|
-| `LLMClient` | `embed_documents`, `embed_query`, `generate` | Gemini real ↔ `FakeLLM` nos testes |
+| `LLMClient` | `embed_documents`, `embed_query`, `generate` | Gemini ↔ embedding local (`LocalEmbedder`) ↔ `FakeLLM` nos testes |
 | `VectorStore` | `upsert`, `search`, `delete`, `count` | Chroma → sqlite-vec (um arquivo de código alterado) |
 | `BaseRetriever` | `invoke(pergunta) → documentos` | o nosso banco virou peça do LangChain |
 | `Chunk` | `text`, `metadata`, `id` | lei, resumo, aula e PDF no mesmo formato |
@@ -113,7 +113,7 @@ juiz.
 | `src/ingest/` | ler, cortar, calcular hash, sincronizar (`incremental.py`), monitorar pasta |
 | `src/retrieval/store.py` | banco vetorial (sqlite-vec) |
 | `src/llm_client.py` | ponte com o Gemini, com retentativa para 429/503 |
-| `src/rag.py` | RAG sem framework (etapa 1), mantido para comparação |
+| `src/embeddings.py` | embedding local (padrão) e o limite do "não sei" calibrado por modelo |
 | `src/lc/` | RAG com LangChain: retriever + cadeia LCEL + citações |
 | `src/eval/` | LLM-as-a-Judge e relatório |
 | `prompts/` | prompts versionados: um commit por ajuste |

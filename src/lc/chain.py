@@ -18,8 +18,8 @@ from langchain_core.retrievers import BaseRetriever
 from langchain_core.runnables import Runnable
 
 from src.ingest.chunkers import display_reference
-from src.rag import NOT_FOUND
 
+NOT_FOUND = "Não sei com base no material."
 PROMPT_PATH = Path(__file__).parent.parent.parent / "prompts" / "answer.md"
 
 

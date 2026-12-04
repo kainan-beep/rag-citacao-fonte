@@ -10,7 +10,7 @@
 Quem estuda para concurso acumula PDFs, leis, resumos e aulas de várias matérias, e perde tempo procurando onde está cada coisa. O material muda (leis são alteradas, resumos são reescritos). Um chatbot comum inventa a resposta e não diz de onde tirou.
 
 ## A solução
-- **RAG com citação obrigatória:** o prompt exige que a resposta cite a fonte (artigo, seção, parágrafo ou página), e toda resposta vem com a lista dos trechos usados. Se nenhum trecho do material é parecido com a pergunta, responde "não sei" sem nem chamar o LLM ([teste](tests/test_rag.py#L44)).
+- **RAG com citação obrigatória:** o prompt exige que a resposta cite a fonte (artigo, seção, parágrafo ou página), e toda resposta vem com a lista dos trechos usados. Se nenhum trecho do material é parecido com a pergunta, responde "não sei" sem nem chamar o LLM ([teste](tests/test_lc_chain.py#L63)).
 - **Indexação incremental com hash:** só reprocessa o que mudou. Editou uma seção? 1 embedding, não 28 (o material inteiro).
 - **Agentes especialistas:** um roteador manda cada mensagem para o **explicador**, o **gerador de questões** (múltipla escolha A–E com gabarito e referência) ou o **corretor**, que registra seus erros na memória sozinho.
 - **Memória por aluno:** numa sessão nova, o tutor lembra o que você errou ("Da última vez você errou: Art. 5º. Quer revisar?") e entende perguntas de continuação ("e qual é a pena?" depois de falar de racismo) ([teste 1](tests/test_memory.py#L52), [teste 2](tests/test_rewrite.py#L58)).
@@ -80,15 +80,25 @@ O elo entre as duas etapas é o **banco vetorial**: a etapa ① guarda os pedaç
 | ① | **Ingestão** | Lê os arquivos de cada matéria, seja texto ou PDF | [`ingest/loader.py`](src/ingest/loader.py) |
 | ① | **Chunking** | Corta o material em pedaços que fazem sentido sozinhos: um artigo, uma seção, uma página | [`ingest/chunkers.py`](src/ingest/chunkers.py) |
 | ① | **Indexação incremental** | Tira uma "impressão digital" (hash SHA-256) de cada pedaço; se for igual à da última vez, pula | [`ingest/incremental.py`](src/ingest/incremental.py) |
-| ① | **Embedding** | Transforma o texto numa lista de números; textos com significado parecido viram números parecidos | [`llm_client.py`](src/llm_client.py) |
+| ① | **Embedding** | Transforma o texto numa lista de números; textos com significado parecido viram números parecidos. Roda na própria máquina (`multilingual-e5-large`); o Gemini é opcional | [`embeddings.py`](src/embeddings.py) |
 | ① | **Banco vetorial** | Guarda esses números e sabe achar rápido os mais parecidos com outros | [`retrieval/store.py`](src/retrieval/store.py) |
 | ② | **Query embedding** | A pergunta passa pelo mesmo processo e vira números também | [`lc/retriever.py`](src/lc/retriever.py) |
-| ② | **Retrieval** (busca por similaridade) | Acha os 3 pedaços mais próximos da pergunta; se nenhum estiver perto, responde "não sei" | [`lc/retriever.py`](src/lc/retriever.py) |
+| ② | **Retrieval** (busca por similaridade) | Acha os 3 pedaços mais próximos da pergunta; se nenhum estiver abaixo do limite calibrado para o modelo, responde "não sei" | [`lc/retriever.py`](src/lc/retriever.py) |
 | ② | **Prompt** | Monta a mensagem para o modelo: as regras, os pedaços (como dados, não como ordens) e a pergunta | [`prompts/answer.md`](prompts/answer.md) |
 | ② | **LLM** | O modelo (Gemini por padrão, ou um modelo aberto na Groq) escreve a resposta usando só os pedaços que recebeu | [`lc/chain.py`](src/lc/chain.py) |
 | ② | **Grounding** (citação) | A resposta cita a fonte no texto, e a lista de citações é montada a partir dos trechos usados, sem depender do modelo | [`lc/chain.py`](src/lc/chain.py) |
 
 Os três caminhos de dados (indexar, perguntar e avaliar), com um diagrama para cada um, estão em **[docs/architecture.md](docs/architecture.md)**.
+
+### Por que essas escolhas
+
+| Escolha | Por quê | Evidência |
+|---|---|---|
+| **Cortar por estrutura** (artigo, seção, página), não por tamanho | A citação fica exata e um pedaço nunca mistura dois artigos. Artigo gigante é dividido por incisos, sempre com o caput | Dividir o Art. 5º levou a citação certa de 89% para 96% ([limitações](docs/rag-limitations.md)) |
+| **3 trechos por pergunta** (k = 3) | Cabe o artigo certo e vizinhos, e o prompt fica pequeno: a entrada é 76% do custo | k fixo é uma limitação conhecida; o próximo passo é k dinâmico ([limitações](docs/rag-limitations.md)) |
+| **Limite do "não sei" de 0,184** | Ponto entre a pior pergunta do material (0,182) e a melhor de fora (0,187), medido com o modelo atual | [`python -m src.cli calibrate`](eval/results/threshold-intfloat_multilingual-e5-large.json) e [teste](tests/test_embeddings.py#L64) |
+| **Embedding local** `multilingual-e5-large` | O texto não sai da máquina (material com direito autoral), sem cota de API. Lê até 512 tokens: uma página inteira; modelos menores cortam em 128 | [decisão 0005](docs/decisions/0005-local-embeddings.md) |
+| **Temperatura 0** no tutor | A mesma pergunta dá a mesma resposta, o que torna o eval comparável entre rodadas | [`lc/chain.py`](src/lc/chain.py) |
 
 ## Resultados
 
@@ -98,49 +108,49 @@ Os três caminhos de dados (indexar, perguntar e avaliar), com um diagrama para 
 | Editar 1 seção com o monitor ligado | **1 atualizado, 17 ignorados** (medido quando o material tinha 18 trechos, antes do PDF), e a próxima pergunta já usa o texto novo |
 | Perguntas fora do material | "não sei" **sem chamar o LLM** |
 | Vulnerabilidades em dependências (`pip-audit`) | **0**, sem nenhum ignore (troquei o Chroma pelo sqlite-vec, ver [decisão 0003](docs/decisions/0003-chromadb-server-vulns.md)) |
-| Testes | **145**, rodam em ~2 s sem gastar API |
-| Avaliação LLM-as-a-Judge (30 perguntas) | acerto **4,53 → 4,80** · citação **4,53 → 4,80** · fidelidade **5,0** (notas de 1 a 5; tutor Qwen e juiz gpt-oss na Groq, ver [decisão 0004](docs/decisions/0004-groq-for-eval.md)) |
-| Citação certa, medida sem LLM | **89% → 96%** · fora do material → "não sei" em **100%** |
-| "Não sei" indevido | **3 → 1** depois de dividir o Art. 5º (ver [limitações](docs/rag-limitations.md)) |
+| Testes | **150**, rodam em ~4 s sem gastar API, cobertura de 83% |
+| Avaliação LLM-as-a-Judge (30 perguntas) | acerto **4,73** · citação **4,73** · fidelidade **5,0** (notas de 1 a 5) com o embedding local. Com o Gemini, eram 4,80 · 4,80 · 5,0. Tutor Qwen e juiz gpt-oss na Groq ([decisão 0004](docs/decisions/0004-groq-for-eval.md), [relatório](docs/assets/eval-report.md)) |
+| Citação certa, medida sem LLM | **89% → 96%** · fora do material → "não sei" em **100%** (os dois mantidos com o embedding local) |
+| "Não sei" indevido | **3 → 1** depois de dividir o Art. 5º; **2** com o embedding local: nos dois casos a busca trouxe trechos, mas não o inciso certo (ver [limitações](docs/rag-limitations.md)) |
 | Roteador (qual agente atende) | **20 de 20** frases para o agente certo, incluindo 10 difíceis (gíria, injeção, "faz outra", resposta com justificativa) que dependem do contexto da conversa ([casos](eval/router_cases.jsonl)) |
 | Concordância juiz × pessoa | **75%** das notas iguais e **79%** com até 1 ponto de diferença, **em 8 respostas** avaliadas à mão ([detalhes](docs/judge-agreement.md)) |
 
 ## Avaliação da PoC: custo, latência e qualidade
 
-**Como foi medido:** o comando `python -m src.cli poc --limit 10` fez 10 perguntas reais do eval ao tutor (modelo **Qwen3.8-27B**, rodando na Groq) e anotou, para cada uma, o tempo e os tokens. A própria API da Groq informa os tokens de cada chamada. Tudo o que a medição registrou está em [`eval/results/poc-2026-12-04.json`](eval/results/poc-2026-12-04.json).
+**Como foi medido:** o comando `python -m src.cli poc --limit 10` fez 10 perguntas reais do eval ao tutor (modelo **Qwen3.8-27B**, rodando na Groq, com o embedding local) e anotou, para cada uma, o tempo e os tokens. A própria API da Groq informa os tokens de cada chamada, e o comando grava tudo em [`eval/results/poc-2026-12-04.json`](eval/results/poc-2026-12-04.json).
 
 | O quê | Número | De onde vem |
 |---|---|---|
-| Tokens de entrada por pergunta | **1.170** (média) | Média da coluna `tokens_in` do [arquivo da medição](eval/results/poc-2026-12-04.json) |
-| Tokens de saída por pergunta | **65** (média) | Média da coluna `tokens_out` do mesmo arquivo |
+| Tokens de entrada por pergunta | **911** (média) | Média da coluna `tokens_in` do [arquivo da medição](eval/results/poc-2026-12-04.json) |
+| Tokens de saída por pergunta | **57** (média) | Média da coluna `tokens_out` do mesmo arquivo |
 | Preço da entrada | **US$ 0,80** por 1 milhão de tokens | [Tabela de modelos da Groq](https://console.groq.com/docs/models), linha `qwen/qwen3.8-27b`, consultada em 2026-12-04 |
 | Preço da saída | **US$ 4,00** por 1 milhão de tokens | A mesma tabela |
-| **Custo de 1.000 perguntas** | **US$ 1,20** | Conta abaixo |
+| **Custo de 1.000 perguntas** | **US$ 0,96** | Conta abaixo |
 | **Latência típica (p50)** | **0,78 s** | Campo `p50_total_s` do arquivo da medição |
-| Latência das piores (p95) | **15 s** | Campo `p95_total_s`. Explicação abaixo |
-| Tempo da busca | **65 ms** | Campo `avg_retrieval_s` |
-| **Qualidade** | acerto **4,8** e fidelidade **5,0**, numa escala de 1 a 5 | [Relatório do eval](docs/assets/eval-report.md), 30 perguntas avaliadas por outro modelo (gpt-oss-120b) |
+| Latência das mais lentas (p95) | **3,2 s** | Campo `p95_total_s` |
+| Tempo da busca | **55 ms** | Campo `avg_retrieval_s` |
+| **Qualidade** | acerto **4,73** e fidelidade **5,0**, numa escala de 1 a 5 | [Relatório do eval](docs/assets/eval-report.md): 30 perguntas avaliadas por outro modelo (gpt-oss-120b) |
 
 ![Custo e latência da PoC](docs/assets/poc-cost-latency.svg)
 
 **A conta do custo**, passo a passo:
 
 ```
-entrada: 1.170 tokens × US$ 0,80 ÷ 1.000.000 = US$ 0,000936 por pergunta
-saída:      65 tokens × US$ 4,00 ÷ 1.000.000 = US$ 0,000260 por pergunta
-total:                                          US$ 0,001196 por pergunta
-× 1.000 perguntas                             ≈ US$ 1,20
+entrada: 911 tokens × US$ 0,80 ÷ 1.000.000 = US$ 0,000728 por pergunta
+saída:    57 tokens × US$ 4,00 ÷ 1.000.000 = US$ 0,000230 por pergunta
+total:                                        US$ 0,000958 por pergunta
+× 1.000 perguntas                           ≈ US$ 0,96
 ```
 
 **Como ler a latência:**
 - **p50 = 0,78 s:** metade das perguntas foi respondida em menos de 0,78 s. É a experiência típica.
-- **p95 = 15 s:** o tempo das perguntas mais lentas. Com 10 medidas, é a pior delas.
-- **Por que o p95 é tão alto:** não foi o modelo. Nas perguntas 8 e 9, a Groq respondeu "espere" (HTTP 429, limite da cota grátis), e o sistema esperou 12 s e 14 s antes de tentar de novo. Sem essas duas, o LLM levou **0,8 s em média** (as outras 8 linhas do arquivo).
-- **A busca quase não pesa:** 65 ms, porque roda no próprio computador. Quase todo o tempo é a chamada ao LLM.
+- **p95 = 3,2 s:** o tempo das perguntas mais lentas. Com 10 medidas, é a pior delas (a pergunta 10, cuja chamada ao LLM levou 3,2 s).
+- **A busca quase não pesa:** 55 ms, porque roda no próprio computador. Quase todo o tempo é a chamada ao LLM (1,0 s em média).
+- **Atenção à cota grátis:** numa medição anterior, duas perguntas esperaram 12 s e 14 s pelo limite da Groq (HTTP 429) e o p95 foi a 15 s. A espera é da cota, não do modelo: um plano pago acaba com ela.
 
 **O que os números ensinam:**
-- **Custo:** a entrada responde por US$ 0,94 dos US$ 1,20. A entrada é quase toda feita dos trechos do material que vão junto com a pergunta. Mandar menos trechos economiza mais do que pedir respostas curtas.
-- **Latência:** o gargalo foi a cota grátis, não o modelo. Um plano pago acaba com a espera; streaming (o texto aparecendo aos poucos) e cache de perguntas repetidas melhoram a sensação de velocidade.
+- **Custo:** a entrada responde por 76% do custo, e ela é quase toda feita dos trechos que vão junto com a pergunta. A prova: quando o limite do "não sei" foi calibrado para o modelo local, trechos fracos deixaram de entrar no prompt, a entrada caiu de 1.170 ([antes](eval/results/poc-2026-12-04-before-threshold-fix.json)) para 911 tokens ([depois](eval/results/poc-2026-12-04.json)) e o custo de **US$ 1,20 para US$ 0,96** por 1.000 perguntas, sem perder citação certa (96%).
+- **Latência:** streaming (o texto aparecendo aos poucos) e cache de perguntas repetidas melhoram a sensação de velocidade.
 - **Qualidade:** qualquer troca para baratear (um modelo menor, menos trechos) precisa passar de novo pelo eval de 30 perguntas antes de valer.
 
 Os cálculos têm teste: [conta do custo](tests/test_poc.py#L38), [tempo da busca separado do tempo do LLM](tests/test_poc.py#L15), [tokens lidos da resposta da API](tests/test_groq_client.py#L71).
@@ -198,8 +208,20 @@ Por isso **a pergunta precisa ser vetorizada pelo mesmo modelo que indexou os do
 
 Como o projeto se protege:
 - O modelo faz parte da impressão digital de cada pedaço: trocou o modelo, tudo é reindexado ([teste](tests/test_incremental.py#L132)). A API `index()` do LangChain, no modo padrão, não percebe a troca ([teste](tests/test_langchain_indexing_api.py#L56)).
-- **Embedding local** (`EMBED_PROVIDER=local`, com fastembed e `multilingual-e5-large`) para o material com direito autoral em `data/private/`: o texto não sai da máquina na indexação. Cada provedor tem o seu banco (`vectors.db` e `vectors-local.db`), então os dois espaços nunca se misturam ([teste](tests/test_embeddings.py#L31)).
+- **Embedding local por padrão** (fastembed + `multilingual-e5-large`): o texto não sai da máquina na indexação, o que permite usar material com direito autoral em `data/private/`. O Gemini continua disponível com `EMBED_PROVIDER=gemini`. Cada provedor tem o seu banco (`vectors.db` e `vectors-local.db`), então os dois espaços nunca se misturam ([teste](tests/test_embeddings.py#L33)).
 - Na pergunta, os trechos encontrados ainda vão no prompt do LLM que escreve a resposta. Para nada sair da máquina, o LLM também teria que ser local.
+
+### Adendo: o bug que a troca de modelo causou, e a correção
+
+Ao trocar o Gemini pelo modelo local, uma parte do sistema continuou usando a régua do modelo antigo: o **limite do "não sei"**. A busca só aceita trechos a uma distância de até X da pergunta, e esse X era 0,35, calibrado com o Gemini. Só que cada modelo espalha os vetores de um jeito.
+
+![Cada modelo mede distância com a sua própria régua](docs/assets/embedding-threshold.svg)
+
+- **O que acontecia:** com o modelo local, "receita de bolo de cenoura" fica a 0,225 do trecho mais próximo, abaixo de 0,35. A pergunta passava como "do material" e ia para o LLM, em vez de receber "não sei".
+- **Por que é perigoso:** nada dá erro. O tutor simplesmente passa a responder o que não está no material, a mesma perda silenciosa descrita acima.
+- **Como foi achado:** numa revisão do repositório, medindo perguntas fora do tema com o modelo novo.
+- **A correção:** o limite agora é **por modelo**. O comando `python -m src.cli calibrate` mede a distância das 27 perguntas do material e de 13 perguntas fora do tema e grava o ponto do meio ([resultado](eval/results/threshold-intfloat_multilingual-e5-large.json)). Um modelo sem limite medido **falha na hora**, com uma mensagem dizendo para calibrar ([teste](tests/test_embeddings.py#L56)), e há um teste que reproduz o caso do bolo de cenoura ([teste](tests/test_embeddings.py#L74)).
+- **Limite honesto:** com o modelo local, a margem entre os dois grupos é estreita (0,182 contra 0,187). Mais perguntas de calibração dariam mais segurança; está nas limitações.
 
 ## Limitações do RAG (e como lidar com elas)
 
@@ -207,7 +229,7 @@ RAG não é mágica: troca "o modelo inventa" por "o modelo responde com o que a
 
 ![Limitações do RAG e como lidar com elas](docs/assets/rag-limits.svg)
 
-**Prova real, com antes e depois:** na primeira avaliação, as 3 falhas foram perguntas sobre o Art. 5º. A busca achava o artigo certo em 1º lugar, mas, com 13.464 caracteres, o vetor dele ficava "diluído" (distância 0,36 a 0,40, acima do limite de 0,35). Dividi artigos longos em grupos de incisos, cada um com o caput, e juntei o parágrafo de 74 caracteres ao anterior. Resultado: citação certa de **89% para 96%**, falhas de **3 para 1**, sem mexer no limite. A pergunta que ainda falha ("casa à noite", distância 0,377) está registrada como próximo passo. Detalhes em [docs/rag-limitations.md](docs/rag-limitations.md).
+**Prova real, com antes e depois:** na primeira avaliação, as 3 falhas foram perguntas sobre o Art. 5º. A busca achava o artigo certo em 1º lugar, mas, com 13.464 caracteres, o vetor dele ficava "diluído" (distância 0,36 a 0,40, acima do limite de 0,35 que o Gemini usava). Dividi artigos longos em grupos de incisos, cada um com o caput, e juntei o parágrafo de 74 caracteres ao anterior. Resultado: citação certa de **89% para 96%**, falhas de **3 para 1**, sem mexer no limite. A pergunta que ainda falha ("casa à noite", distância 0,377) está registrada como próximo passo. Detalhes em [docs/rag-limitations.md](docs/rag-limitations.md).
 
 ## De onde vem cada número
 
@@ -217,16 +239,18 @@ Todo número deste README pode ser reproduzido ou conferido:
 |---|---|---|
 | **28 pedaços** | Todo o material de exemplo: 14 da lei (Arts. 1º–4º e 6º + 9 partes do Art. 5º), 5 seções do resumo, 6 parágrafos da aula, 3 páginas do PDF | `python -m src.cli index` → `sync: ... 28 ignorados` |
 | **0 embeddings** ao reindexar | Nada mudou, então nada vai para a API | mesmo log acima; [teste](tests/test_incremental.py#L48) |
-| **4 requisições** numa reindexação completa | Uma por arquivo; cada requisição leva até 50 pedaços | [`llm_client.py`](src/llm_client.py) (`embed_documents`) |
+| **4 requisições** numa reindexação completa (com o Gemini) | Uma por arquivo; cada requisição leva até 50 pedaços | [`llm_client.py`](src/llm_client.py) (`embed_documents`) |
 | **1 atualizado, 17 ignorados** | Edição da seção Crase com o monitor ligado, em 2026-11-27, quando o material tinha 18 pedaços | [jornada, etapa 2](docs/journey.md) |
-| **0,35** (limite do "não sei") | Calibrado com o Gemini: trecho relevante a 0,20–0,28; fora do tema a 0,39–0,43 | [jornada, etapa 1](docs/journey.md) |
+| **0,35** (limite do "não sei" do Gemini) | Calibrado com o Gemini: trecho relevante a 0,20–0,28; fora do tema a 0,39–0,43 | [jornada, etapa 1](docs/journey.md) |
+| **0,184** (limite do "não sei" do modelo local) | Meio do caminho entre 0,182 (pior pergunta do material) e 0,187 (melhor de fora) | `python -m src.cli calibrate` → [resultado](eval/results/threshold-intfloat_multilingual-e5-large.json) |
+| **US$ 0,96**, **0,78 s**, **3,2 s** | Custo de 1.000 perguntas, p50 e p95 da PoC | `python -m src.cli poc` → [resultado](eval/results/poc-2026-12-04.json) |
 | **13.464 e 74 caracteres** | O maior (Art. 5º inteiro) e o menor pedaço, antes da correção | [limitações, item 3](docs/rag-limitations.md) |
-| **4,53 → 4,80**, **89% → 96%**, **3 → 1** | Avaliação de 30 perguntas antes e depois de dividir o Art. 5º | [`eval/results/`](eval/results/) (JSON de cada rodada) e [relatório](docs/assets/eval-report.md) |
+| **4,53 → 4,80**, **89% → 96%**, **3 → 1**; **4,73** com o embedding local | Avaliação de 30 perguntas antes e depois de dividir o Art. 5º, e depois da troca para o embedding local | [`eval/results/`](eval/results/) (JSON de cada rodada) e [relatório](docs/assets/eval-report.md) |
 | **0 vulnerabilidades** | `pip-audit` nas dependências, sem nenhum ignore | CI do GitHub em todo commit |
 | **4 CVEs** do Chroma | Motivo da troca pelo sqlite-vec | [decisão 0003](docs/decisions/0003-chromadb-server-vulns.md) |
 | **1.000 requisições/dia** (Groq) | Limite lido nos cabeçalhos da API nesta conta | [decisão 0004](docs/decisions/0004-groq-for-eval.md) |
 | **75% / 79%** de concordância | Notas do juiz comparadas com as de uma pessoa em 8 respostas | [`eval/human_scores.jsonl`](eval/human_scores.jsonl) e [detalhes](docs/judge-agreement.md) |
-| **145 testes** | Rodam com LLM falso, sem rede | `pytest` |
+| **150 testes**, **83%** de cobertura | Rodam com LLM e embedding falsos, sem rede | `pytest` |
 
 ## A jornada, etapa por etapa
 
@@ -237,6 +261,7 @@ Todo número deste README pode ser reproduzido ou conferido:
 5. **Memória.** O tutor lembra os erros e abre a sessão oferecendo revisão. A pergunta de continuação ("e qual é a pena?") falhava na busca; reescrevê-la com o histórico levou o trecho certo do 3º para o 1º lugar.
 6. **Roteador + agentes.** Explicador, gerador de questões e corretor, com toda saída do LLM validada. Responder "B" a uma questão não passa pelo LLM. Uma revisão com frases difíceis achou 4 bugs de contexto ("faz outra" sem assunto, resposta com justificativa não corrigida, entre outros); com o contexto da conversa, o roteador foi a **20 de 20**.
 7. **API.** Contratos Pydantic, erros com código estável e o gabarito guardado no servidor. Os testes acharam um bug de desenho: a correção não registrava o erro na memória certa quando o cliente não repetia o `user_id`.
+8. **Embedding local.** Para usar material com direito autoral sem enviá-lo a uma API, o embedding passou a rodar na máquina. A revisão achou o bug do limite do "não sei" (régua do modelo antigo); a correção virou o comando `calibrate`. O custo da PoC caiu de US$ 1,20 para US$ 0,96 por 1.000 perguntas.
 
 Os detalhes, com números de antes e depois, estão em [docs/journey.md](docs/journey.md).
 
@@ -246,7 +271,8 @@ Os detalhes, com números de antes e depois, estão em [docs/journey.md](docs/jo
 - **Banco vetorial atrás de uma interface pequena:** trocar o Chroma pelo sqlite-vec mexeu em um arquivo de código só (`store.py`).
 - **Indexação própria em vez da Indexing API do LangChain:** comparei as duas com [testes que rodam o `index()` de verdade](tests/test_langchain_indexing_api.py). Ver [langchain-comparison.md](docs/langchain-comparison.md).
 - **Roteador explícito em vez de agente autônomo:** o fluxo é sempre "uma decisão e um especialista"; um roteador é mais barato, previsível e testável do que deixar o LLM escolher ferramentas livremente.
-- **Trechos recuperados são dados, não ordens:** proteção contra prompt injection ([teste](tests/test_rag.py#L54)).
+- **Embedding local por padrão:** privacidade do material e nenhuma cota; ver [decisão 0005](docs/decisions/0005-local-embeddings.md).
+- **Trechos recuperados são dados, não ordens:** proteção contra prompt injection ([teste](tests/test_lc_chain.py#L71)).
 
 ## Como rodar
 
@@ -254,15 +280,18 @@ Os detalhes, com números de antes e depois, estão em [docs/journey.md](docs/jo
 py -3 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
-Copy-Item .env.example .env        # coloque sua GEMINI_API_KEY
-python -m src.cli index            # indexa data/
+Copy-Item .env.example .env        # coloque a chave do LLM (GROQ_API_KEY ou GEMINI_API_KEY)
+python -m src.cli index            # indexa data/ (a 1ª vez baixa o modelo de embedding, 2,2 GB)
 python -m src.cli ask "Quais são os fundamentos da República?"
 python -m src.cli ask "Qual a negação de 'se estudo, sou aprovado'?" --subject raciocinio-logico
 python -m src.cli watch            # reindexa sozinho quando um arquivo muda
 python -m src.cli chat --user ana  # conversa com memória e agentes (use nomes fictícios)
 python -m src.cli router-eval      # confere o roteador nos 20 casos
+python -m src.cli eval             # LLM-as-a-Judge nas 30 perguntas (índice só público)
+python -m src.cli poc              # custo, tokens e latência de 10 perguntas
+python -m src.cli calibrate        # mede o limite do "não sei" do modelo de embedding
 python -m src.cli serve            # sobe a API (documentação em http://127.0.0.1:8000/docs)
-pytest                             # 145 testes, sem chamar a API
+pytest                             # 150 testes, sem chamar a API
 ```
 
 ## Dados

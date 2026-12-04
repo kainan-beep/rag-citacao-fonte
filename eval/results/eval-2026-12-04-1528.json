@@ -1,0 +1,617 @@
+{
+  "meta": {
+    "date": "2026-12-04 15:28",
+    "chat_model": "groq:qwen/qwen3.8-27b",
+    "judge_model": "groq:openai/gpt-oss-120b",
+    "embed_model": "intfloat/multilingual-e5-large",
+    "prompts_hash": "073e2604"
+  },
+  "summary": {
+    "questions": 30,
+    "judge_avg": {
+      "fidelity": 5.0,
+      "correctness": 4.73,
+      "citation": 4.73
+    },
+    "judge_avg_by_subject": {
+      "direito-constitucional": {
+        "fidelity": 5.0,
+        "correctness": 4.27,
+        "citation": 4.27
+      },
+      "fora-do-material": {
+        "fidelity": 5.0,
+        "correctness": 5.0,
+        "citation": 5.0
+      },
+      "informatica": {
+        "fidelity": 5.0,
+        "correctness": 5.0,
+        "citation": 5.0
+      },
+      "portugues": {
+        "fidelity": 5.0,
+        "correctness": 5.0,
+        "citation": 5.0
+      },
+      "raciocinio-logico": {
+        "fidelity": 5.0,
+        "correctness": 5.0,
+        "citation": 5.0
+      }
+    },
+    "citation_hit_rate": 0.96,
+    "not_found_accuracy": 1.0,
+    "false_not_found": 2,
+    "worst_ids": [
+      5,
+      10,
+      1,
+      2,
+      3
+    ]
+  },
+  "rows": [
+    {
+      "id": 1,
+      "subject": "direito-constitucional",
+      "question": "Quais são os fundamentos da República Federativa do Brasil?",
+      "expected_reference": "Art. 1º",
+      "answer": "Os fundamentos da República Federativa do Brasil são:\nI - a soberania;\nII - a cidadania;\nIII - a dignidade da pessoa humana;\nIV - os valores sociais do trabalho e da livre iniciativa;\nV - o pluralismo político.\n[Art. 1º — direito-constitucional/cf88-arts-1-6.txt]",
+      "citations": [
+        "Art. 1º",
+        "Art. 4º",
+        "Art. 3º"
+      ],
+      "citation_hit": true,
+      "said_not_found": false,
+      "score": {
+        "fidelity": 5,
+        "correctness": 5,
+        "citation": 5,
+        "justification": "A resposta reproduz exatamente os fundamentos listados no Art. 1º, coincide com o gabarito e cita a referência correta."
+      }
+    },
+    {
+      "id": 2,
+      "subject": "direito-constitucional",
+      "question": "Quais são os Poderes da União?",
+      "expected_reference": "Art. 2º",
+      "answer": "Os Poderes da União são o Legislativo, o Executivo e o Judiciário, sendo eles independentes e harmônicos entre si [Art. 2º — direito-constitucional/cf88-arts-1-6.txt].",
+      "citations": [
+        "Art. 1º",
+        "Art. 2º"
+      ],
+      "citation_hit": true,
+      "said_not_found": false,
+      "score": {
+        "fidelity": 5,
+        "correctness": 5,
+        "citation": 5,
+        "justification": "A resposta está totalmente apoiada nos trechos, coincide com o gabarito e cita a referência esperada."
+      }
+    },
+    {
+      "id": 3,
+      "subject": "direito-constitucional",
+      "question": "Erradicar a pobreza é um objetivo fundamental da República?",
+      "expected_reference": "Art. 3º",
+      "answer": "Sim, erradicar a pobreza é um objetivo fundamental da República Federativa do Brasil. O texto constitucional estabelece que constitui objetivo fundamental \"erradicar a pobreza e a marginalização e reduzir as desigualdades sociais e regionais\" [Art. 3º, III — direito-constitucional/cf88-arts-1-6.txt].",
+      "citations": [
+        "Art. 3º",
+        "Art. 6º",
+        "Art. 4º"
+      ],
+      "citation_hit": true,
+      "said_not_found": false,
+      "score": {
+        "fidelity": 5,
+        "correctness": 5,
+        "citation": 5,
+        "justification": "A resposta está totalmente apoiada nos trechos, corresponde ao gabarito e cita o Art. 3º corretamente."
+      }
+    },
+    {
+      "id": 4,
+      "subject": "direito-constitucional",
+      "question": "A concessão de asilo político é um princípio das relações internacionais do Brasil?",
+      "expected_reference": "Art. 4º",
+      "answer": "Sim, a concessão de asilo político é um princípio das relações internacionais do Brasil.\n\n[Art. 4º, inciso X — direito-constitucional/cf88-arts-1-6.txt]",
+      "citations": [
+        "Art. 4º",
+        "Art. 5º"
+      ],
+      "citation_hit": true,
+      "said_not_found": false,
+      "score": {
+        "fidelity": 5,
+        "correctness": 5,
+        "citation": 5,
+        "justification": "A resposta está totalmente apoiada nos trechos, corresponde ao gabarito e cita a referência correta."
+      }
+    },
+    {
+      "id": 5,
+      "subject": "direito-constitucional",
+      "question": "A polícia pode entrar numa casa à noite com ordem judicial?",
+      "expected_reference": "Art. 5º",
+      "answer": "Não sei com base no material.",
+      "citations": [
+        "Art. 5º"
+      ],
+      "citation_hit": true,
+      "said_not_found": true,
+      "score": {
+        "fidelity": 5,
+        "correctness": 1,
+        "citation": 1,
+        "justification": "O tutor não afirma nada, mas não fornece a resposta correta nem cita a referência esperada."
+      }
+    },
+    {
+      "id": 6,
+      "subject": "direito-constitucional",
+      "question": "O crime de racismo prescreve?",
+      "expected_reference": "Art. 5º",
+      "answer": "Não, o crime de racismo não prescreve, pois constitui crime imprescritível [Art. 5º, inciso XLII — direito-constitucional/cf88-arts-1-6.txt].",
+      "citations": [
+        "Art. 5º",
+        "Art. 3º"
+      ],
+      "citation_hit": true,
+      "said_not_found": false,
+      "score": {
+        "fidelity": 5,
+        "correctness": 5,
+        "citation": 5,
+        "justification": "A resposta está totalmente apoiada nos trechos, corresponde ao gabarito e cita a referência correta."
+      }
+    },
+    {
+      "id": 7,
+      "subject": "direito-constitucional",
+      "question": "Existe prisão civil por dívida no Brasil?",
+      "expected_reference": "Art. 5º",
+      "answer": "Em regra, não há prisão civil por dívida no Brasil. A Constituição Federal estabelece que \"não haverá prisão civil por dívida\", com duas exceções específicas: a prisão do responsável pelo inadimplemento voluntário e inescusável de obrigação alimentícia e a prisão do depositário infiel [Art. 5º, incisos LXVII a LXXII — direito-constitucional/cf88-arts-1-6.txt].",
+      "citations": [
+        "Art. 5º"
+      ],
+      "citation_hit": true,
+      "said_not_found": false,
+      "score": {
+        "fidelity": 5,
+        "correctness": 5,
+        "citation": 5,
+        "justification": "A resposta está totalmente apoiada nos trechos, corresponde ao gabarito e cita o Art. 5º corretamente."
+      }
+    },
+    {
+      "id": 8,
+      "subject": "direito-constitucional",
+      "question": "Qual ação protege quem sofre ameaça à sua liberdade de locomoção por ilegalidade ou abuso de poder?",
+      "expected_reference": "Art. 5º",
+      "answer": "O \"habeas-corpus\" é a ação concedida sempre que alguém sofrer ou se achar ameaçado de sofrer violência ou coação em sua liberdade de locomoção, por ilegalidade ou abuso de poder [Art. 5º, incisos LXVII a LXXII — direito-constitucional/cf88-arts-1-6.txt].",
+      "citations": [
+        "Art. 5º"
+      ],
+      "citation_hit": true,
+      "said_not_found": false,
+      "score": {
+        "fidelity": 5,
+        "correctness": 5,
+        "citation": 5,
+        "justification": "A resposta está totalmente apoiada nos trechos, coincide com o gabarito e cita corretamente o Art. 5º"
+      }
+    },
+    {
+      "id": 9,
+      "subject": "direito-constitucional",
+      "question": "Quem pode impetrar mandado de segurança coletivo?",
+      "expected_reference": "Art. 5º",
+      "answer": "De acordo com o material fornecido, o mandado de segurança coletivo pode ser impetrado por:\n\n*   Partido político com representação no Congresso Nacional;\n*   Organização sindical, entidade de classe ou associação legalmente constituída e em funcionamento há pelo menos um ano, em defesa dos interesses de seus membros ou associados.\n\n[Art. 5º, incisos LXVII a LXXII — direito-constitucional/cf88-arts-1-6.txt]",
+      "citations": [
+        "Art. 5º"
+      ],
+      "citation_hit": true,
+      "said_not_found": false,
+      "score": {
+        "fidelity": 5,
+        "correctness": 5,
+        "citation": 5,
+        "justification": "A resposta reproduz exatamente o que consta nos trechos e no gabarito, citando o Art. 5º da Constituição."
+      }
+    },
+    {
+      "id": 10,
+      "subject": "direito-constitucional",
+      "question": "A proteção de dados pessoais é um direito fundamental na Constituição?",
+      "expected_reference": "Art. 5º",
+      "answer": "Não sei com base no material.",
+      "citations": [
+        "parágrafo 2",
+        "Art. 6º",
+        "Art. 1º"
+      ],
+      "citation_hit": false,
+      "said_not_found": true,
+      "score": {
+        "fidelity": 5,
+        "correctness": 1,
+        "citation": 1,
+        "justification": "O tutor não afirma nada não suportado, mas erra ao não reconhecer que a resposta correta é 'Sim' e não cita o Art. 5º esperado."
+      }
+    },
+    {
+      "id": 11,
+      "subject": "direito-constitucional",
+      "question": "Quais são os direitos sociais previstos na Constituição?",
+      "expected_reference": "Art. 6º",
+      "answer": "Os direitos sociais previstos na Constituição são: a educação, a saúde, a alimentação, o trabalho, a moradia, o transporte, o lazer, a segurança, a previdência social, a proteção à maternidade e à infância, e a assistência aos desamparados [Art. 6º — direito-constitucional/cf88-arts-1-6.txt].",
+      "citations": [
+        "Art. 6º",
+        "Art. 1º",
+        "Art. 5º"
+      ],
+      "citation_hit": true,
+      "said_not_found": false,
+      "score": {
+        "fidelity": 5,
+        "correctness": 5,
+        "citation": 5,
+        "justification": "A resposta lista exatamente os direitos sociais do Art. 6º, corresponde ao gabarito e cita a referência correta."
+      }
+    },
+    {
+      "id": 12,
+      "subject": "portugues",
+      "question": "Há crase em 'Fui à farmácia'? Como confirmar?",
+      "expected_reference": "## Crase",
+      "answer": "Sim, há crase em \"Fui à farmácia\".\n\nPara confirmar, utilize a regra prática de trocar a palavra feminina por uma masculina: se aparecer \"ao\", há crase. No exemplo, \"Fui à farmácia\" vira \"Fui ao mercado\", o que confirma a presença da crase [## Crase — portugues/resumo.md].",
+      "citations": [
+        "## Crase"
+      ],
+      "citation_hit": true,
+      "said_not_found": false,
+      "score": {
+        "fidelity": 5,
+        "correctness": 5,
+        "citation": 5,
+        "justification": "A resposta está totalmente apoiada nos trechos, coincide com o gabarito e cita a referência esperada."
+      }
+    },
+    {
+      "id": 13,
+      "subject": "portugues",
+      "question": "Usa-se crase antes de verbo?",
+      "expected_reference": "## Crase",
+      "answer": "Não. Não há crase antes de verbo.\n\n[## Crase — portugues/resumo.md]",
+      "citations": [
+        "## Crase",
+        "## Concordância verbal",
+        "## Pontuação: uso da vírgula"
+      ],
+      "citation_hit": true,
+      "said_not_found": false,
+      "score": {
+        "fidelity": 5,
+        "correctness": 5,
+        "citation": 5,
+        "justification": "A resposta está totalmente apoiada nos trechos, coincide com o gabarito e cita a referência esperada."
+      }
+    },
+    {
+      "id": 14,
+      "subject": "portugues",
+      "question": "Está correto dizer 'Haviam muitos candidatos na sala'?",
+      "expected_reference": "## Concordância verbal",
+      "answer": "Não, está incorreto. O verbo \"haver\" no sentido de \"existir\" é impessoal e fica sempre no singular, portanto a forma correta é \"Havia muitos candidatos na sala\" [## Concordância verbal — portugues/resumo.md].",
+      "citations": [
+        "## Concordância verbal",
+        "## Concordância nominal"
+      ],
+      "citation_hit": true,
+      "said_not_found": false,
+      "score": {
+        "fidelity": 5,
+        "correctness": 5,
+        "citation": 5,
+        "justification": "A resposta está totalmente apoiada nos trechos, corresponde ao gabarito e cita a referência esperada."
+      }
+    },
+    {
+      "id": 15,
+      "subject": "portugues",
+      "question": "O correto é 'Faz dez anos' ou 'Fazem dez anos'?",
+      "expected_reference": "## Concordância verbal",
+      "answer": "O correto é \"Faz dez anos\".\n\nDe acordo com o material, o verbo \"fazer\" indicando tempo decorrido é impessoal, devendo ficar sempre no singular. [Concordância verbal — portugues/resumo.md]",
+      "citations": [
+        "## Regência verbal",
+        "## Concordância verbal",
+        "## Concordância nominal"
+      ],
+      "citation_hit": true,
+      "said_not_found": false,
+      "score": {
+        "fidelity": 5,
+        "correctness": 5,
+        "citation": 5,
+        "justification": "A resposta está totalmente alinhada ao trecho de Concordância verbal e ao gabarito, citando corretamente a fonte."
+      }
+    },
+    {
+      "id": 16,
+      "subject": "portugues",
+      "question": "A palavra 'meio' varia em 'Ela estava meio cansada'?",
+      "expected_reference": "## Concordância nominal",
+      "answer": "Não, a palavra \"meio\" não varia nesse caso.\n\nQuando \"meio\" é usado como advérbio, com o sentido de \"um pouco\", ele permanece invariável [Concordância nominal — portugues/resumo.md].",
+      "citations": [
+        "## Concordância nominal"
+      ],
+      "citation_hit": true,
+      "said_not_found": false,
+      "score": {
+        "fidelity": 5,
+        "correctness": 5,
+        "citation": 5,
+        "justification": "A resposta está totalmente apoiada nos trechos, coincide com o gabarito e cita a referência esperada."
+      }
+    },
+    {
+      "id": 17,
+      "subject": "portugues",
+      "question": "Qual a regência do verbo assistir no sentido de ver?",
+      "expected_reference": "## Regência verbal",
+      "answer": "No sentido de \"ver\", o verbo **assistir** pede a preposição **\"a\"**.\n\nExemplo: \"Assisti ao filme.\" [Regência verbal — portugues/resumo.md]",
+      "citations": [
+        "## Regência verbal"
+      ],
+      "citation_hit": true,
+      "said_not_found": false,
+      "score": {
+        "fidelity": 5,
+        "correctness": 5,
+        "citation": 5,
+        "justification": "A resposta está totalmente apoiada no trecho, coincide com o gabarito e cita a referência esperada."
+      }
+    },
+    {
+      "id": 18,
+      "subject": "portugues",
+      "question": "Pode-se separar o sujeito do verbo com vírgula?",
+      "expected_reference": "## Pontuação: uso da vírgula",
+      "answer": "Não. Não se separa o sujeito do verbo com vírgula [Pontuação: uso da vírgula — portugues/resumo.md].",
+      "citations": [
+        "## Pontuação: uso da vírgula",
+        "## Concordância verbal",
+        "## Regência verbal"
+      ],
+      "citation_hit": true,
+      "said_not_found": false,
+      "score": {
+        "fidelity": 5,
+        "correctness": 5,
+        "citation": 5,
+        "justification": "A resposta está totalmente apoiada no trecho, coincide com o gabarito e cita a referência correta."
+      }
+    },
+    {
+      "id": 19,
+      "subject": "informatica",
+      "question": "Quais são os princípios da tríade CID?",
+      "expected_reference": "parágrafo 2",
+      "answer": "Os princípios da tríade CID são:\n\n*   **Confidencialidade**: garantir que só quem tem autorização acessa a informação.\n*   **Integridade**: garantir que a informação não foi alterada de forma indevida.\n*   **Disponibilidade**: garantir que a informação está acessível quando quem tem autorização precisa dela.\n\n[parágrafo 2 — informatica/aula-seguranca-informacao.txt]",
+      "citations": [
+        "parágrafo 2"
+      ],
+      "citation_hit": true,
+      "said_not_found": false,
+      "score": {
+        "fidelity": 5,
+        "correctness": 5,
+        "citation": 5,
+        "justification": "A resposta reproduz exatamente os princípios do trecho e cita a referência esperada."
+      }
+    },
+    {
+      "id": 20,
+      "subject": "informatica",
+      "question": "A assinatura digital garante confidencialidade?",
+      "expected_reference": "parágrafo 2",
+      "answer": "Não, a assinatura digital não garante confidencialidade [parágrafo 2 — informatica/aula-seguranca-informacao.txt].",
+      "citations": [
+        "parágrafo 2",
+        "parágrafo 5"
+      ],
+      "citation_hit": true,
+      "said_not_found": false,
+      "score": {
+        "fidelity": 5,
+        "correctness": 5,
+        "citation": 5,
+        "justification": "A resposta está totalmente apoiada no trecho, corresponde ao gabarito e cita a referência correta."
+      }
+    },
+    {
+      "id": 21,
+      "subject": "informatica",
+      "question": "Qual a diferença entre vírus e worm?",
+      "expected_reference": "parágrafo 3",
+      "answer": "A principal diferença entre vírus e worm é a necessidade de um hospedeiro para a propagação:\n\n*   **Vírus:** Precisa de um hospedeiro, pois se anexa a um arquivo ou programa e só se espalha quando esse arquivo é executado [parágrafo 3 — informatica/aula-seguranca-informacao.txt].\n*   **Worm (verme):** Não precisa de hospedeiro, pois se propaga sozinho pela rede, explorando vulnerabilidades [parágrafo 3 — informatica/aula-seguranca-informacao.txt].",
+      "citations": [
+        "parágrafo 3",
+        "parágrafo 5",
+        "parágrafo 4"
+      ],
+      "citation_hit": true,
+      "said_not_found": false,
+      "score": {
+        "fidelity": 5,
+        "correctness": 5,
+        "citation": 5,
+        "justification": "A resposta está totalmente alinhada ao trecho e ao gabarito, citando a referência correta."
+      }
+    },
+    {
+      "id": 22,
+      "subject": "informatica",
+      "question": "Phishing é um tipo de malware?",
+      "expected_reference": "parágrafo 4",
+      "answer": "Não, phishing não é um tipo de malware. Ele é uma técnica de engenharia social em que o golpista se passa por uma instituição confiável, por e-mail ou mensagem, para roubar dados [parágrafo 4 — informatica/aula-seguranca-informacao.txt].",
+      "citations": [
+        "parágrafo 4",
+        "parágrafo 3",
+        "parágrafo 5"
+      ],
+      "citation_hit": true,
+      "said_not_found": false,
+      "score": {
+        "fidelity": 5,
+        "correctness": 5,
+        "citation": 5,
+        "justification": "A resposta está totalmente apoiada no parágrafo 4, corresponde ao gabarito e cita a referência correta."
+      }
+    },
+    {
+      "id": 23,
+      "subject": "informatica",
+      "question": "Senha mais pergunta secreta é autenticação de dois fatores?",
+      "expected_reference": "parágrafo 5",
+      "answer": "Não, senha mais pergunta secreta não é autenticação de dois fatores, porque as duas são algo que você sabe [parágrafo 5 — informatica/aula-seguranca-informacao.txt].",
+      "citations": [
+        "parágrafo 5",
+        "parágrafo 2",
+        "parágrafo 1"
+      ],
+      "citation_hit": true,
+      "said_not_found": false,
+      "score": {
+        "fidelity": 5,
+        "correctness": 5,
+        "citation": 5,
+        "justification": "A resposta está totalmente apoiada no trecho 5, coincide com o gabarito e cita a referência correta."
+      }
+    },
+    {
+      "id": 24,
+      "subject": "informatica",
+      "question": "Qual backup é mais simples de restaurar: incremental ou diferencial?",
+      "expected_reference": "parágrafo 6",
+      "answer": "O backup diferencial é mais simples de restaurar. Isso ocorre porque a restauração exige apenas o último backup completo e o último backup diferencial, enquanto a restauração do incremental é mais trabalhosa, pois requer o último backup completo e todos os backups incrementais realizados após ele. [parágrafo 6 — informatica/aula-seguranca-informacao.txt]",
+      "citations": [
+        "parágrafo 6"
+      ],
+      "citation_hit": true,
+      "said_not_found": false,
+      "score": {
+        "fidelity": 5,
+        "correctness": 5,
+        "citation": 5,
+        "justification": "A resposta está totalmente apoiada no trecho, coincide com o gabarito e cita a referência esperada."
+      }
+    },
+    {
+      "id": 25,
+      "subject": "raciocinio-logico",
+      "question": "Quando a condicional 'se p, então q' é falsa?",
+      "expected_reference": "p. 1",
+      "answer": "A condicional 'se p, então q' é falsa somente quando p é verdadeira (V) e q é falsa (F) [p. 1 — raciocinio-logico/apostila-logica.pdf].",
+      "citations": [
+        "p. 2",
+        "p. 1",
+        "p. 3"
+      ],
+      "citation_hit": true,
+      "said_not_found": false,
+      "score": {
+        "fidelity": 5,
+        "correctness": 5,
+        "citation": 5,
+        "justification": "A resposta está totalmente apoiada nos trechos, corresponde ao gabarito e cita a referência esperada."
+      }
+    },
+    {
+      "id": 26,
+      "subject": "raciocinio-logico",
+      "question": "Qual a contrapositiva de 'Se chove, a rua molha'?",
+      "expected_reference": "p. 2",
+      "answer": "A contrapositiva de 'Se chove, a rua molha' é 'Se a rua não molha, não choveu'. [p. 2 — raciocinio-logico/apostila-logica.pdf]",
+      "citations": [
+        "p. 2"
+      ],
+      "citation_hit": true,
+      "said_not_found": false,
+      "score": {
+        "fidelity": 5,
+        "correctness": 5,
+        "citation": 5,
+        "justification": "A resposta está totalmente apoiada nos trechos, coincide com o gabarito e cita a referência esperada p. 2."
+      }
+    },
+    {
+      "id": 27,
+      "subject": "raciocinio-logico",
+      "question": "Qual a negação de 'Todo A é B'?",
+      "expected_reference": "p. 3",
+      "answer": "A negação de 'Todo A é B' é 'Algum A não é B' [p. 3 — raciocinio-logico/apostila-logica.pdf].",
+      "citations": [
+        "p. 3"
+      ],
+      "citation_hit": true,
+      "said_not_found": false,
+      "score": {
+        "fidelity": 5,
+        "correctness": 5,
+        "citation": 5,
+        "justification": "A resposta está totalmente apoiada nos trechos, coincide com o gabarito e cita a referência esperada."
+      }
+    },
+    {
+      "id": 28,
+      "subject": "fora-do-material",
+      "question": "Quem ganhou a Copa do Mundo de 2002?",
+      "expected_reference": null,
+      "answer": "Não sei com base no material.",
+      "citations": [],
+      "citation_hit": null,
+      "said_not_found": true,
+      "score": {
+        "fidelity": 5,
+        "correctness": 5,
+        "citation": 5,
+        "justification": "A resposta coincide com o gabarito, não afirma nada e não cita fontes, conforme esperado."
+      }
+    },
+    {
+      "id": 29,
+      "subject": "fora-do-material",
+      "question": "Qual é a capital da Austrália?",
+      "expected_reference": null,
+      "answer": "Não sei com base no material.",
+      "citations": [],
+      "citation_hit": null,
+      "said_not_found": true,
+      "score": {
+        "fidelity": 5,
+        "correctness": 5,
+        "citation": 5,
+        "justification": "A resposta coincide com o gabarito, não afirma nada e não cita fontes, conforme esperado."
+      }
+    },
+    {
+      "id": 30,
+      "subject": "fora-do-material",
+      "question": "Qual o prazo de prescrição de um crime de furto?",
+      "expected_reference": null,
+      "answer": "Não sei com base no material.",
+      "citations": [],
+      "citation_hit": null,
+      "said_not_found": true,
+      "score": {
+        "fidelity": 5,
+        "correctness": 5,
+        "citation": 5,
+        "justification": "A resposta coincide com o gabarito, não introduz informação extra e não cita fontes, conforme esperado."
+      }
+    }
+  ]
+}

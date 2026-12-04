@@ -260,3 +260,24 @@ roteador recebia só a mensagem, sem o contexto:
   (antes, 10 de 10 só com frases fáceis). Limite conhecido que ficou fora: duas intenções na mesma
   frase ("explica e me faz uma questão") seguem só uma.
 - **Testes:** 131 → 137, um para cada bug.
+
+### Embedding local e o bug do limite do "não sei" (2026-12-04)
+
+Para usar material de aula com direito autoral sem enviá-lo a uma API, o embedding passou a rodar
+na máquina (`multilingual-e5-large`, [decisão 0005](decisions/0005-local-embeddings.md)).
+
+- **Bug achado na revisão:** o limite do "não sei" (0,35) era do Gemini. Com o e5, "receita de
+  bolo de cenoura" ficava a 0,225 e passava como pergunta do material. Nenhum erro aparecia.
+- **Correção:** limite por modelo, medido com `python -m src.cli calibrate` (27 perguntas do
+  material até 0,182; 13 de fora a partir de 0,187; limite 0,184). Modelo sem limite medido
+  falha na hora.
+- **Eval e PoC num índice só público:** os números publicados não dependem do material privado,
+  e nada de `data/private/` vai para LLM externo nessas medições.
+- **Antes e depois (mesmas 30 perguntas):** acerto 4,80 → 4,73; citação certa 96% → 96%; fora
+  do material 100% → 100%; "não sei" indevido 1 → 2. Custo da PoC US$ 1,20 → US$ 0,96 por 1.000
+  perguntas (menos trechos fracos no prompt).
+- **Outros pontos fracos corrigidos:** `rag.py` (sobra da etapa 1) removido; `requirements-dev.txt`
+  sem o fastembed; `cli.py` sem testes (0% → 46%, cobertura geral 79% → 83%); conexões SQLite não
+  fechadas; o modo local exigia a chave do Gemini; diagramas desenhados à mão agora saem todos de
+  `scripts/make_diagrams.py`, lendo os números de `eval/results/`.
+- **Testes:** 145 → 150.

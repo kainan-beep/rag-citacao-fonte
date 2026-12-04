@@ -1,5 +1,7 @@
 """Testes do embedder local, com um backend falso (sem baixar o modelo)."""
 
+import pytest
+
 from src.embeddings import LocalEmbedder, make_embedder, storage_paths
 
 
@@ -29,10 +31,61 @@ def test_other_models_get_text_unchanged():
 
 
 def test_provider_switch_picks_embedder_and_separate_files(monkeypatch):
-    llm = object()
+    class FakeGemini:
+        pass
+
+    monkeypatch.setattr("src.llm_client.GeminiClient", FakeGemini)
     monkeypatch.setenv("EMBED_PROVIDER", "gemini")
-    assert make_embedder(llm) is llm
+    assert isinstance(make_embedder(), FakeGemini)
     assert storage_paths() == ("vectors.db", "index_registry.db")
     monkeypatch.setenv("EMBED_PROVIDER", "local")
     # cada modelo no seu arquivo: vetores de modelos diferentes não se comparam
     assert storage_paths() == ("vectors-local.db", "index_registry-local.db")
+
+
+# --- Limite do "não sei" por modelo (bug encontrado na revisão de 2026-12-04) ---
+
+
+def test_each_model_has_its_own_not_found_limit():
+    from src.embeddings import max_distance_for
+
+    assert max_distance_for("gemini-embedding-001") == 0.35
+    assert max_distance_for("intfloat/multilingual-e5-large") == 0.184
+
+
+def test_model_without_calibrated_limit_fails_loudly():
+    from src.embeddings import UncalibratedModel, max_distance_for
+
+    # sem isso, um limite de outro modelo seria usado e o "não sei" quebraria em silêncio
+    with pytest.raises(UncalibratedModel, match="calibrate"):
+        max_distance_for("modelo/novo")
+
+
+def test_calibration_picks_midpoint_and_reports_margin():
+    from src.embeddings import calibrate
+
+    limit, margin = calibrate(inside=[0.08, 0.15, 0.182], outside=[0.187, 0.25])
+    assert limit == pytest.approx(0.1845)
+    assert margin == pytest.approx(0.005)
+    with pytest.raises(ValueError, match="se misturam"):
+        calibrate(inside=[0.1, 0.3], outside=[0.2])
+
+
+def test_local_retriever_rejects_off_topic_that_old_limit_let_through():
+    from src.ingest.chunkers import Chunk
+    from src.lc.retriever import make_retriever
+    from src.retrieval.store import SearchResult, VectorStore
+
+    class OneHitStore(VectorStore):
+        def search(self, query, k, subject=None):
+            # "receita de bolo de cenoura" com o e5: 0,225 passava no limite antigo (0,35)
+            chunk = Chunk("Art. 1º ...", {"source": "a.txt", "subject": "direito"})
+            return [SearchResult(chunk.text, chunk.metadata, 0.225)]
+
+    class E5:
+        embed_model = "intfloat/multilingual-e5-large"
+
+        def embed_query(self, text):
+            return [0.0]
+
+    assert make_retriever(OneHitStore(":memory:"), E5()).invoke("receita de bolo de cenoura") == []

@@ -1,34 +1,91 @@
 {
-  "date": "2026-12-04 14:48",
-  "command": "TUTOR_PROVIDER=groq python -m src.cli poc --limit 10",
+  "date": "2026-12-04 15:28",
   "tutor_model": "groq:qwen/qwen3.8-27b",
-  "embeddings": "local:intfloat/multilingual-e5-large",
+  "embed_model": "intfloat/multilingual-e5-large",
   "prices_usd_per_1m": {
-    "input": 0.80,
-    "output": 4.00,
-    "source": "https://console.groq.com/docs/models (consultado em 2026-12-04)"
+    "input": 0.8,
+    "output": 4.0
   },
-  "note": "perguntas 8 e 9 esperaram a cota grátis (HTTP 429, 12 s e 14 s): o tempo inclui a espera",
   "rows": [
-    {"id": 1, "retrieval_s": 0.073, "llm_s": 0.612, "tokens_in": 745, "tokens_out": 82},
-    {"id": 2, "retrieval_s": 0.057, "llm_s": 0.686, "tokens_in": 679, "tokens_out": 50},
-    {"id": 3, "retrieval_s": 0.061, "llm_s": 1.209, "tokens_in": 741, "tokens_out": 76},
-    {"id": 4, "retrieval_s": 0.067, "llm_s": 0.709, "tokens_in": 1058, "tokens_out": 46},
-    {"id": 5, "retrieval_s": 0.068, "llm_s": 0.75, "tokens_in": 1332, "tokens_out": 8},
-    {"id": 6, "retrieval_s": 0.059, "llm_s": 0.601, "tokens_in": 996, "tokens_out": 47},
-    {"id": 7, "retrieval_s": 0.061, "llm_s": 0.57, "tokens_in": 1685, "tokens_out": 91},
-    {"id": 8, "retrieval_s": 0.083, "llm_s": 12.91, "tokens_in": 1699, "tokens_out": 75},
-    {"id": 9, "retrieval_s": 0.064, "llm_s": 14.963, "tokens_in": 1697, "tokens_out": 102},
-    {"id": 10, "retrieval_s": 0.059, "llm_s": 1.252, "tokens_in": 1072, "tokens_out": 74}
+    {
+      "id": 1,
+      "retrieval_s": 0.065,
+      "llm_s": 0.712,
+      "tokens_in": 745,
+      "tokens_out": 82
+    },
+    {
+      "id": 2,
+      "retrieval_s": 0.053,
+      "llm_s": 0.542,
+      "tokens_in": 479,
+      "tokens_out": 50
+    },
+    {
+      "id": 3,
+      "retrieval_s": 0.051,
+      "llm_s": 0.84,
+      "tokens_in": 741,
+      "tokens_out": 76
+    },
+    {
+      "id": 4,
+      "retrieval_s": 0.057,
+      "llm_s": 0.596,
+      "tokens_in": 1058,
+      "tokens_out": 46
+    },
+    {
+      "id": 5,
+      "retrieval_s": 0.051,
+      "llm_s": 0.48,
+      "tokens_in": 712,
+      "tokens_out": 8
+    },
+    {
+      "id": 6,
+      "retrieval_s": 0.049,
+      "llm_s": 0.475,
+      "tokens_in": 996,
+      "tokens_out": 47
+    },
+    {
+      "id": 7,
+      "retrieval_s": 0.049,
+      "llm_s": 1.54,
+      "tokens_in": 1200,
+      "tokens_out": 80
+    },
+    {
+      "id": 8,
+      "retrieval_s": 0.061,
+      "llm_s": 0.987,
+      "tokens_in": 1699,
+      "tokens_out": 75
+    },
+    {
+      "id": 9,
+      "retrieval_s": 0.056,
+      "llm_s": 0.966,
+      "tokens_in": 711,
+      "tokens_out": 102
+    },
+    {
+      "id": 10,
+      "retrieval_s": 0.055,
+      "llm_s": 3.166,
+      "tokens_in": 765,
+      "tokens_out": 8
+    }
   ],
   "summary": {
     "questions": 10,
-    "p50_total_s": 0.776,
-    "p95_total_s": 15.027,
-    "avg_retrieval_s": 0.065,
-    "avg_llm_s": 3.426,
-    "avg_tokens_in": 1170.4,
-    "avg_tokens_out": 65.1,
-    "cost_per_1000_usd": 1.197
+    "p50_total_s": 0.777,
+    "p95_total_s": 3.221,
+    "avg_retrieval_s": 0.055,
+    "avg_llm_s": 1.03,
+    "avg_tokens_in": 910.6,
+    "avg_tokens_out": 57.4,
+    "cost_per_1000_usd": 0.958
   }
 }

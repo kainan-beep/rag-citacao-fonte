@@ -1,59 +1,52 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1228" height="500" viewBox="0 0 1228 500" font-family="Segoe UI, Helvetica, Arial, sans-serif">
-<defs>
-<marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker>
-<marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#059669"/></marker>
-</defs>
-<rect width="1228" height="500" rx="16" fill="#ffffff"/>
-<text x="24" y="40" font-size="20" font-weight="700" fill="#2563eb">API: o gabarito nunca sai do servidor</text>
-
-<!-- colunas -->
-<rect x="40" y="64" width="200" height="50" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
-<text x="140" y="95" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">Cliente (app)</text>
-<rect x="640" y="64" width="240" height="50" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
-<text x="760" y="95" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">Servidor (FastAPI)</text>
-<line x1="140" y1="116" x2="140" y2="400" stroke="#9ca3af" stroke-width="2" stroke-dasharray="6 6"/>
-<line x1="760" y1="116" x2="760" y2="400" stroke="#9ca3af" stroke-width="2" stroke-dasharray="6 6"/>
-
-<!-- 1 -->
-<line x1="142" y1="150" x2="756" y2="150" stroke="#2563eb" stroke-width="3" marker-end="url(#b)"/>
-<text x="160" y="142" font-size="14" font-weight="700" fill="#2563eb">1. POST /quiz</text>
-<text x="290" y="142" font-size="13" fill="#374151">{"topic": "crase", "user_id": "aluno-demo"}</text>
-
-<line x1="758" y1="205" x2="144" y2="205" stroke="#059669" stroke-width="3" marker-end="url(#g)"/>
-<text x="160" y="197" font-size="14" font-weight="700" fill="#059669">2. 200 OK</text>
-<text x="260" y="197" font-size="13" fill="#374151">enunciado + alternativas A–E + quiz_id (sem o gabarito)</text>
-
-<!-- 3 -->
-<line x1="142" y1="275" x2="756" y2="275" stroke="#2563eb" stroke-width="3" marker-end="url(#b)"/>
-<text x="160" y="267" font-size="14" font-weight="700" fill="#2563eb">3. POST /grade</text>
-<text x="300" y="267" font-size="13" fill="#374151">{"quiz_id": "...", "choice": "C"}</text>
-
-<line x1="758" y1="330" x2="144" y2="330" stroke="#059669" stroke-width="3" marker-end="url(#g)"/>
-<text x="160" y="322" font-size="14" font-weight="700" fill="#059669">4. 200 OK</text>
-<text x="260" y="322" font-size="13" fill="#374151">veredito + explicação + referência + alternativa certa</text>
-
-<!-- caixa do servidor -->
-<rect x="900" y="130" width="304" height="230" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
-<text x="916" y="158" font-size="13" font-weight="700" fill="#059669">GUARDADO SÓ NO SERVIDOR</text>
-<text x="916" y="184" font-size="13" fill="#1f2937">• o gabarito de cada quiz_id</text>
-<text x="916" y="206" font-size="13" fill="#1f2937">• cada questão é corrigida uma vez</text>
-<text x="916" y="228" font-size="13" fill="#1f2937">• o acerto ou erro vai para a</text>
-<text x="928" y="246" font-size="13" fill="#1f2937">memória do aluno</text>
-<text x="916" y="280" font-size="13" font-weight="700" fill="#059669">ENTRADA VALIDADA (PYDANTIC)</text>
-<text x="916" y="304" font-size="13" fill="#1f2937">• pergunta de 3 a 500 caracteres</text>
-<text x="916" y="326" font-size="13" fill="#1f2937">• choice só de A a E</text>
-<line x1="762" y1="240" x2="896" y2="240" stroke="#059669" stroke-width="2" stroke-dasharray="4 4"/>
-
-<!-- erros -->
-<text x="24" y="430" font-size="14" font-weight="700" fill="#111827">Quando algo dá errado, a API responde com um código estável em vez de cair:</text>
-<rect x="24" y="444" width="228" height="40" rx="8" fill="#fffbeb" stroke="#d97706" stroke-opacity="0.6"/>
-<text x="38" y="469" font-size="13" fill="#1f2937"><tspan font-weight="700">422</tspan> entrada inválida</text>
-<rect x="262" y="444" width="228" height="40" rx="8" fill="#f9fafb" stroke="#6b7280" stroke-opacity="0.5"/>
-<text x="276" y="469" font-size="13" fill="#1f2937"><tspan font-weight="700">404</tspan> questão já corrigida</text>
-<rect x="500" y="444" width="228" height="40" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-opacity="0.45"/>
-<text x="514" y="469" font-size="13" fill="#1f2937"><tspan font-weight="700">502</tspan> LLM: saída inválida</text>
-<rect x="738" y="444" width="228" height="40" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-opacity="0.45"/>
-<text x="752" y="469" font-size="13" fill="#1f2937"><tspan font-weight="700">503</tspan> cota do LLM esgotada</text>
-<rect x="976" y="444" width="228" height="40" rx="8" fill="#f9fafb" stroke="#6b7280" stroke-opacity="0.5"/>
-<text x="990" y="469" font-size="13" fill="#1f2937"><tspan font-weight="700">500</tspan> erro inesperado (log)</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="616" viewBox="0 0 1200 616" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif">
+<rect x="0.8" y="0.8" width="1198.5" height="614.5" rx="18" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5" stroke-opacity="1.0"/>
+<rect x="0.75" y="0.75" width="8" height="614.5" rx="4" fill="#059669"/>
+<text x="32.0" y="38.0" font-size="12" font-weight="800" fill="#059669" text-anchor="start">API</text>
+<text x="32.0" y="68.0" font-size="24" font-weight="800" fill="#0f172a" text-anchor="start">O gabarito nunca sai do servidor</text>
+<text x="32.0" y="94.0" font-size="15" font-weight="400" fill="#64748b" text-anchor="start">Entre /quiz e /grade, a resposta certa fica guardada do lado do servidor</text>
+<rect x="32.0" y="130.0" width="220.0" height="46.0" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2" stroke-opacity="1.0"/>
+<text x="142.0" y="159.0" font-size="15" font-weight="800" fill="#0f172a" text-anchor="middle">Cliente (app)</text>
+<rect x="520.0" y="130.0" width="240.0" height="46.0" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2" stroke-opacity="1.0"/>
+<text x="640.0" y="159.0" font-size="15" font-weight="800" fill="#0f172a" text-anchor="middle">Servidor (FastAPI)</text>
+<line x1="142" y1="176" x2="142" y2="460" stroke="#e2e8f0" stroke-width="2" stroke-dasharray="6 5"/>
+<line x1="640" y1="176" x2="640" y2="460" stroke="#e2e8f0" stroke-width="2" stroke-dasharray="6 5"/>
+<text x="391.0" y="200.0" font-size="13.5" font-weight="800" fill="#2563eb" text-anchor="middle">1. POST /quiz</text>
+<text x="391.0" y="216.0" font-size="12" font-weight="400" fill="#334155" text-anchor="middle">{"topic": "crase", "user_id": "aluno-demo"}</text>
+<line x1="148.0" y1="226.0" x2="623.0" y2="226.0" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round"/><polygon points="634.0,226.0 623.0,220.0 623.0,232.0" fill="#2563eb"/>
+<text x="391.0" y="266.0" font-size="13.5" font-weight="800" fill="#059669" text-anchor="middle">2. 200 OK</text>
+<text x="391.0" y="282.0" font-size="12" font-weight="400" fill="#334155" text-anchor="middle">enunciado + alternativas A–E + quiz_id (sem o gabarito)</text>
+<line x1="634.0" y1="292.0" x2="159.0" y2="292.0" stroke="#059669" stroke-width="2.5" stroke-linecap="round"/><polygon points="148.0,292.0 159.0,298.0 159.0,286.0" fill="#059669"/>
+<text x="391.0" y="332.0" font-size="13.5" font-weight="800" fill="#2563eb" text-anchor="middle">3. POST /grade</text>
+<text x="391.0" y="348.0" font-size="12" font-weight="400" fill="#334155" text-anchor="middle">{"quiz_id": "...", "choice": "C"}</text>
+<line x1="148.0" y1="358.0" x2="623.0" y2="358.0" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round"/><polygon points="634.0,358.0 623.0,352.0 623.0,364.0" fill="#2563eb"/>
+<text x="391.0" y="398.0" font-size="13.5" font-weight="800" fill="#059669" text-anchor="middle">4. 200 OK</text>
+<text x="391.0" y="414.0" font-size="12" font-weight="400" fill="#334155" text-anchor="middle">veredito + explicação + referência + alternativa certa</text>
+<line x1="634.0" y1="424.0" x2="159.0" y2="424.0" stroke="#059669" stroke-width="2.5" stroke-linecap="round"/><polygon points="148.0,424.0 159.0,430.0 159.0,418.0" fill="#059669"/>
+<rect x="800.0" y="130.0" width="368.0" height="110.0" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="1.5" stroke-opacity="0.6"/>
+<text x="816.0" y="156.0" font-size="12" font-weight="800" fill="#059669" text-anchor="start">GUARDADO SÓ NO SERVIDOR</text>
+<text x="816.0" y="180.0" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="start">• o gabarito de cada quiz_id</text>
+<text x="816.0" y="201.6" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="start">• cada questão é corrigida uma vez</text>
+<text x="816.0" y="223.2" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="start">• acerto ou erro vai para a memória</text>
+<rect x="800.0" y="256.0" width="368.0" height="88.0" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5" stroke-opacity="0.6"/>
+<text x="816.0" y="282.0" font-size="12" font-weight="800" fill="#2563eb" text-anchor="start">ENTRADA VALIDADA (PYDANTIC)</text>
+<text x="816.0" y="306.0" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="start">• pergunta de 3 a 500 caracteres</text>
+<text x="816.0" y="327.6" font-size="13.5" font-weight="400" fill="#0f172a" text-anchor="start">• choice só de A a E</text>
+<text x="32.0" y="492.0" font-size="14" font-weight="700" fill="#334155" text-anchor="start">Quando algo dá errado, a API responde com um código estável em vez de cair:</text>
+<rect x="32.0" y="508.0" width="217.6" height="44.0" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1" stroke-opacity="0.5"/>
+<text x="46.0" y="536.0" font-size="15" font-weight="800" fill="#d97706" text-anchor="start">422</text>
+<text x="84.0" y="536.0" font-size="13" font-weight="400" fill="#0f172a" text-anchor="start">entrada inválida</text>
+<rect x="261.6" y="508.0" width="217.6" height="44.0" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1" stroke-opacity="0.5"/>
+<text x="275.6" y="536.0" font-size="15" font-weight="800" fill="#d97706" text-anchor="start">404</text>
+<text x="313.6" y="536.0" font-size="13" font-weight="400" fill="#0f172a" text-anchor="start">questão já corrigida</text>
+<rect x="491.2" y="508.0" width="217.6" height="44.0" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1" stroke-opacity="0.5"/>
+<text x="505.2" y="536.0" font-size="15" font-weight="800" fill="#dc2626" text-anchor="start">502</text>
+<text x="543.2" y="536.0" font-size="13" font-weight="400" fill="#0f172a" text-anchor="start">saída inválida do LLM</text>
+<rect x="720.8" y="508.0" width="217.6" height="44.0" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1" stroke-opacity="0.5"/>
+<text x="734.8" y="536.0" font-size="15" font-weight="800" fill="#dc2626" text-anchor="start">503</text>
+<text x="772.8" y="536.0" font-size="13" font-weight="400" fill="#0f172a" text-anchor="start">cota do LLM esgotada</text>
+<rect x="950.4" y="508.0" width="217.6" height="44.0" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1" stroke-opacity="0.5"/>
+<text x="964.4" y="536.0" font-size="15" font-weight="800" fill="#dc2626" text-anchor="start">500</text>
+<text x="1002.4" y="536.0" font-size="13" font-weight="400" fill="#0f172a" text-anchor="start">erro inesperado (log)</text>
+<line x1="32" y1="576" x2="1168" y2="576" stroke="#e2e8f0"/>
+<text x="32.0" y="599.0" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Fonte: src/api/app.py · src/api/schemas.py · tests/test_api.py</text>
 </svg>

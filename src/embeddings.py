@@ -4,8 +4,13 @@ Usa o fastembed (modelos ONNX, sem PyTorch). Modelo padrão: multilingual-e5-lar
 que entende português e lê até 512 tokens, o bastante para uma página de PDF inteira
 (os modelos menores cortam em 128 tokens e perderiam o fim da página).
 
-Escolha pelo .env: EMBED_PROVIDER=local. Como vetores de modelos diferentes não se
-comparam, o modo local usa arquivos próprios (vectors-local.db, index_registry-local.db).
+É o padrão (EMBED_PROVIDER=local). EMBED_PROVIDER=gemini usa a API do Google. Como vetores
+de modelos diferentes não se comparam, cada provedor tem os seus arquivos de banco.
+
+Limite do "não sei": a busca só aceita trechos a uma distância de até X da pergunta. Esse X
+depende do modelo (cada um espalha os vetores de um jeito). Usar o X de outro modelo não dá
+erro nenhum: só faz o tutor responder perguntas fora do material. Por isso o limite é
+calibrado por modelo, e um modelo sem calibração falha na hora (UncalibratedModel).
 """
 
 import os
@@ -13,8 +18,46 @@ from collections.abc import Iterable
 
 DEFAULT_LOCAL_MODEL = "intfloat/multilingual-e5-large"
 
+# Calibrado com `python -m src.cli calibrate` (ver eval/results/threshold-*.json):
+# gemini (2026-11-27): perguntas do material até 0,28; fora do tema a partir de 0,39.
+# e5-large (2026-12-04): perguntas do material até 0,182; fora do tema a partir de 0,187.
+DISTANCE_LIMITS = {
+    "gemini-embedding-001": 0.35,
+    "intfloat/multilingual-e5-large": 0.184,
+}
+
+
+class UncalibratedModel(ValueError):
+    """Modelo de embedding sem limite de distância medido para ele."""
+
+
+def max_distance_for(model: str) -> float:
+    if model not in DISTANCE_LIMITS:
+        raise UncalibratedModel(
+            f"o modelo {model!r} não tem limite do 'não sei' calibrado; rode "
+            "`python -m src.cli calibrate` e registre o valor em DISTANCE_LIMITS"
+        )
+    return DISTANCE_LIMITS[model]
+
+
+def calibrate(inside: list[float], outside: list[float]) -> tuple[float, float]:
+    """Limite = meio do caminho entre a pior pergunta do material e a melhor de fora.
+
+    inside: distância do trecho mais próximo para perguntas que o material responde.
+    outside: o mesmo para perguntas fora do material. Devolve (limite, margem).
+    """
+    worst_inside, best_outside = max(inside), min(outside)
+    if worst_inside >= best_outside:
+        raise ValueError(
+            f"as distâncias se misturam (material até {worst_inside:.3f}, fora a partir de "
+            f"{best_outside:.3f}): nenhum limite separa os dois grupos com este modelo"
+        )
+    return (worst_inside + best_outside) / 2, best_outside - worst_inside
+
 
 class LocalEmbedder:
+    runs_locally = True  # o texto não sai da máquina
+
     def __init__(self, model: str | None = None, backend=None) -> None:
         self.embed_model = model or os.environ.get("LOCAL_EMBED_MODEL", DEFAULT_LOCAL_MODEL)
         if backend is None:
@@ -44,7 +87,7 @@ def use_local() -> bool:
     from dotenv import load_dotenv
 
     load_dotenv()
-    return os.environ.get("EMBED_PROVIDER", "gemini").lower() == "local"
+    return os.environ.get("EMBED_PROVIDER", "local").lower() == "local"
 
 
 def storage_paths() -> tuple[str, str]:
@@ -54,6 +97,14 @@ def storage_paths() -> tuple[str, str]:
     return "vectors.db", "index_registry.db"
 
 
-def make_embedder(llm):
-    """Quem gera os embeddings: o modelo local ou o próprio cliente do LLM (Gemini)."""
-    return LocalEmbedder() if use_local() else llm
+def make_embedder():
+    """Quem gera os embeddings: o modelo local (padrão) ou a API do Gemini.
+
+    O cliente do Gemini só é criado quando é ele o escolhido: no modo local, o projeto
+    roda sem GEMINI_API_KEY.
+    """
+    if use_local():
+        return LocalEmbedder()
+    from src.llm_client import GeminiClient
+
+    return GeminiClient()

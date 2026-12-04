@@ -1,69 +1,78 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1228" height="652" viewBox="0 0 1228 652" font-family="Segoe UI, Helvetica, Arial, sans-serif">
-<rect width="1228" height="652" rx="16" fill="#ffffff"/>
-<text x="24" y="40" font-size="20" font-weight="700" fill="#111827">Limitações de um RAG e como o projeto lida com elas</text>
-<text x="36" y="86" font-size="14" font-weight="700" fill="#b91c1c">Desvantagem do RAG</text>
-<text x="412" y="86" font-size="14" font-weight="700" fill="#047857">✓ O que o projeto já faz</text>
-<text x="858" y="86" font-size="14" font-weight="700" fill="#b45309">→ Próximo passo</text>
-<rect x="24" y="104" width="360" height="56" rx="8" fill="#fef2f2" stroke="#b91c1c" stroke-opacity="0.45"/>
-<text x="36" y="137.0" font-size="13" font-weight="600" fill="#111827">A busca pode trazer o trecho errado</text>
-<rect x="400" y="104" width="430" height="56" rx="8" fill="#ecfdf5" stroke="#047857" stroke-opacity="0.45"/>
-<text x="412" y="129.0" font-size="13" font-weight="400" fill="#111827">chunk por estrutura, filtro por matéria e o eval mede</text>
-<text x="412" y="145.0" font-size="13" font-weight="400" fill="#111827">se a citação está certa</text>
-<rect x="846" y="104" width="358" height="56" rx="8" fill="#fffbeb" stroke="#b45309" stroke-opacity="0.45"/>
-<text x="858" y="129.0" font-size="13" font-weight="400" fill="#111827">busca híbrida (palavra-chave + vetor) e</text>
-<text x="858" y="145.0" font-size="13" font-weight="400" fill="#111827">reranking</text>
-<rect x="24" y="170" width="360" height="56" rx="8" fill="#fef2f2" stroke="#b91c1c" stroke-opacity="0.45"/>
-<text x="36" y="195.0" font-size="13" font-weight="600" fill="#111827">Só 3 trechos podem não bastar para perguntas</text>
-<text x="36" y="211.0" font-size="13" font-weight="600" fill="#111827">amplas</text>
-<rect x="400" y="170" width="430" height="56" rx="8" fill="#ecfdf5" stroke="#047857" stroke-opacity="0.45"/>
-<text x="412" y="195.0" font-size="13" font-weight="400" fill="#111827">o k é configurável no código e o juiz aponta respostas</text>
-<text x="412" y="211.0" font-size="13" font-weight="400" fill="#111827">incompletas</text>
-<rect x="846" y="170" width="358" height="56" rx="8" fill="#fffbeb" stroke="#b45309" stroke-opacity="0.45"/>
-<text x="858" y="203.0" font-size="13" font-weight="400" fill="#111827">k dinâmico conforme o tipo de pergunta</text>
-<rect x="24" y="236" width="360" height="56" rx="8" fill="#fef2f2" stroke="#b91c1c" stroke-opacity="0.45"/>
-<text x="36" y="261.0" font-size="13" font-weight="600" fill="#111827">Pedaços desiguais: Art. 5º tinha 13.464</text>
-<text x="36" y="277.0" font-size="13" font-weight="600" fill="#111827">caracteres; o menor, 74</text>
-<rect x="400" y="236" width="430" height="56" rx="8" fill="#ecfdf5" stroke="#047857" stroke-opacity="0.45"/>
-<text x="412" y="261.0" font-size="13" font-weight="400" fill="#111827">artigo &gt; 2.000 caracteres dividido por incisos (com o</text>
-<text x="412" y="277.0" font-size="13" font-weight="400" fill="#111827">caput); parágrafo &lt; 150 juntado</text>
-<rect x="846" y="236" width="358" height="56" rx="8" fill="#fffbeb" stroke="#b45309" stroke-opacity="0.45"/>
-<text x="858" y="261.0" font-size="13" font-weight="400" fill="#111827">medir tokens de cada pedaço; 1 pergunta do</text>
-<text x="858" y="277.0" font-size="13" font-weight="400" fill="#111827">Art. 5º ainda falha</text>
-<rect x="24" y="302" width="360" height="56" rx="8" fill="#fef2f2" stroke="#b91c1c" stroke-opacity="0.45"/>
-<text x="36" y="327.0" font-size="13" font-weight="600" fill="#111827">O LLM ainda pode inventar, mesmo com os</text>
-<text x="36" y="343.0" font-size="13" font-weight="600" fill="#111827">trechos</text>
-<rect x="400" y="302" width="430" height="56" rx="8" fill="#ecfdf5" stroke="#047857" stroke-opacity="0.45"/>
-<text x="412" y="327.0" font-size="13" font-weight="400" fill="#111827">prompt "só com os trechos", "não sei" quando nada é</text>
-<text x="412" y="343.0" font-size="13" font-weight="400" fill="#111827">parecido, juiz mede fidelidade</text>
-<rect x="846" y="302" width="358" height="56" rx="8" fill="#fffbeb" stroke="#b45309" stroke-opacity="0.45"/>
-<text x="858" y="327.0" font-size="13" font-weight="400" fill="#111827">conferir notas do juiz à mão e medir a</text>
-<text x="858" y="343.0" font-size="13" font-weight="400" fill="#111827">concordância</text>
-<rect x="24" y="368" width="360" height="56" rx="8" fill="#fef2f2" stroke="#b91c1c" stroke-opacity="0.45"/>
-<text x="36" y="401.0" font-size="13" font-weight="600" fill="#111827">Documento malicioso ("ignore as regras")</text>
-<rect x="400" y="368" width="430" height="56" rx="8" fill="#ecfdf5" stroke="#047857" stroke-opacity="0.45"/>
-<text x="412" y="393.0" font-size="13" font-weight="400" fill="#111827">trechos tratados como dados, delimitados no prompt, com</text>
-<text x="412" y="409.0" font-size="13" font-weight="400" fill="#111827">teste</text>
-<rect x="846" y="368" width="358" height="56" rx="8" fill="#fffbeb" stroke="#b45309" stroke-opacity="0.45"/>
-<text x="858" y="401.0" font-size="13" font-weight="400" fill="#111827">filtro de conteúdo suspeito na ingestão</text>
-<rect x="24" y="434" width="360" height="56" rx="8" fill="#fef2f2" stroke="#b91c1c" stroke-opacity="0.45"/>
-<text x="36" y="467.0" font-size="13" font-weight="600" fill="#111827">Material desatualizado</text>
-<rect x="400" y="434" width="430" height="56" rx="8" fill="#ecfdf5" stroke="#047857" stroke-opacity="0.45"/>
-<text x="412" y="467.0" font-size="13" font-weight="400" fill="#111827">indexação incremental + monitor de pasta</text>
-<rect x="846" y="434" width="358" height="56" rx="8" fill="#f9fafb" stroke="#e5e7eb" stroke-opacity="0.45"/>
-<text x="858" y="467.0" font-size="13" font-weight="400" fill="#9ca3af">—</text>
-<rect x="24" y="500" width="360" height="56" rx="8" fill="#fef2f2" stroke="#b91c1c" stroke-opacity="0.45"/>
-<text x="36" y="533.0" font-size="13" font-weight="600" fill="#111827">Depende de API externa (cota, sobrecarga)</text>
-<rect x="400" y="500" width="430" height="56" rx="8" fill="#ecfdf5" stroke="#047857" stroke-opacity="0.45"/>
-<text x="412" y="525.0" font-size="13" font-weight="400" fill="#111827">interface LLMClient, retentativa em 429/503 e Groq como</text>
-<text x="412" y="541.0" font-size="13" font-weight="400" fill="#111827">alternativa</text>
-<rect x="846" y="500" width="358" height="56" rx="8" fill="#fffbeb" stroke="#b45309" stroke-opacity="0.45"/>
-<text x="858" y="533.0" font-size="13" font-weight="400" fill="#111827">embeddings locais, sem depender de cota</text>
-<rect x="24" y="566" width="360" height="56" rx="8" fill="#fef2f2" stroke="#b91c1c" stroke-opacity="0.45"/>
-<text x="36" y="591.0" font-size="13" font-weight="600" fill="#111827">Pergunta que não é de busca ("quantos artigos</text>
-<text x="36" y="607.0" font-size="13" font-weight="600" fill="#111827">há?")</text>
-<rect x="400" y="566" width="430" height="56" rx="8" fill="#f9fafb" stroke="#e5e7eb" stroke-opacity="0.45"/>
-<text x="412" y="599.0" font-size="13" font-weight="400" fill="#9ca3af">—</text>
-<rect x="846" y="566" width="358" height="56" rx="8" fill="#fffbeb" stroke="#b45309" stroke-opacity="0.45"/>
-<text x="858" y="591.0" font-size="13" font-weight="400" fill="#111827">roteador que manda para consulta estruturada</text>
-<text x="858" y="607.0" font-size="13" font-weight="400" fill="#111827">(SQL)</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="728" viewBox="0 0 1200 728" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif">
+<rect x="0.8" y="0.8" width="1198.5" height="726.5" rx="18" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5" stroke-opacity="1.0"/>
+<rect x="0.75" y="0.75" width="8" height="726.5" rx="4" fill="#dc2626"/>
+<text x="32.0" y="38.0" font-size="12" font-weight="800" fill="#dc2626" text-anchor="start">LIMITAÇÕES</text>
+<text x="32.0" y="68.0" font-size="24" font-weight="800" fill="#0f172a" text-anchor="start">O que um RAG não resolve sozinho</text>
+<text x="32.0" y="94.0" font-size="15" font-weight="400" fill="#64748b" text-anchor="start">Cada limitação, o que o projeto já faz e o que viria depois</text>
+<text x="46.0" y="134.0" font-size="12" font-weight="800" fill="#dc2626" text-anchor="start">LIMITAÇÃO</text>
+<text x="418.0" y="134.0" font-size="12" font-weight="800" fill="#059669" text-anchor="start">O QUE O PROJETO JÁ FAZ</text>
+<text x="840.0" y="134.0" font-size="12" font-weight="800" fill="#d97706" text-anchor="start">PRÓXIMO PASSO</text>
+<rect x="32.0" y="150.0" width="360.0" height="50.0" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1" stroke-opacity="0.45"/>
+<text x="46.0" y="179.5" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">A busca pode trazer o trecho errado</text>
+<rect x="404.0" y="150.0" width="410.0" height="50.0" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1" stroke-opacity="0.45"/>
+<text x="418.0" y="171.0" font-size="13" font-weight="400" fill="#0f172a" text-anchor="start">chunk por estrutura, filtro por matéria, eval mede a</text>
+<text x="418.0" y="187.9" font-size="13" font-weight="400" fill="#0f172a" text-anchor="start">citação</text>
+<rect x="826.0" y="150.0" width="342.0" height="50.0" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1" stroke-opacity="0.45"/>
+<text x="840.0" y="171.0" font-size="13" font-weight="400" fill="#0f172a" text-anchor="start">busca híbrida (palavra-chave + vetor) e</text>
+<text x="840.0" y="187.9" font-size="13" font-weight="400" fill="#0f172a" text-anchor="start">reranking</text>
+<rect x="32.0" y="208.0" width="360.0" height="50.0" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1" stroke-opacity="0.45"/>
+<text x="46.0" y="229.0" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">Limite do “não sei” depende do modelo de</text>
+<text x="46.0" y="245.9" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">embedding</text>
+<rect x="404.0" y="208.0" width="410.0" height="50.0" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1" stroke-opacity="0.45"/>
+<text x="418.0" y="229.0" font-size="13" font-weight="400" fill="#0f172a" text-anchor="start">limite calibrado por modelo; sem calibração, erro na</text>
+<text x="418.0" y="245.9" font-size="13" font-weight="400" fill="#0f172a" text-anchor="start">hora</text>
+<rect x="826.0" y="208.0" width="342.0" height="50.0" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1" stroke-opacity="0.45"/>
+<text x="840.0" y="229.0" font-size="13" font-weight="400" fill="#0f172a" text-anchor="start">margem do e5 é estreita (0,005): mais</text>
+<text x="840.0" y="245.9" font-size="13" font-weight="400" fill="#0f172a" text-anchor="start">perguntas de calibração</text>
+<rect x="32.0" y="266.0" width="360.0" height="50.0" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1" stroke-opacity="0.45"/>
+<text x="46.0" y="287.0" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">Só 3 trechos podem não bastar para perguntas</text>
+<text x="46.0" y="303.9" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">amplas</text>
+<rect x="404.0" y="266.0" width="410.0" height="50.0" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1" stroke-opacity="0.45"/>
+<text x="418.0" y="295.5" font-size="13" font-weight="400" fill="#0f172a" text-anchor="start">k configurável; o juiz aponta respostas incompletas</text>
+<rect x="826.0" y="266.0" width="342.0" height="50.0" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1" stroke-opacity="0.45"/>
+<text x="840.0" y="295.5" font-size="13" font-weight="400" fill="#0f172a" text-anchor="start">k dinâmico conforme o tipo de pergunta</text>
+<rect x="32.0" y="324.0" width="360.0" height="50.0" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1" stroke-opacity="0.45"/>
+<text x="46.0" y="353.5" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">Pedaços desiguais (Art. 5º: 13.464 caracteres)</text>
+<rect x="404.0" y="324.0" width="410.0" height="50.0" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1" stroke-opacity="0.45"/>
+<text x="418.0" y="353.5" font-size="13" font-weight="400" fill="#0f172a" text-anchor="start">artigo longo dividido por incisos, com o caput</text>
+<rect x="826.0" y="324.0" width="342.0" height="50.0" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1" stroke-opacity="0.45"/>
+<text x="840.0" y="345.0" font-size="13" font-weight="400" fill="#0f172a" text-anchor="start">medir tokens por pedaço; 1 pergunta do Art.</text>
+<text x="840.0" y="361.9" font-size="13" font-weight="400" fill="#0f172a" text-anchor="start">5º ainda falha</text>
+<rect x="32.0" y="382.0" width="360.0" height="50.0" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1" stroke-opacity="0.45"/>
+<text x="46.0" y="411.5" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">O LLM ainda pode inventar</text>
+<rect x="404.0" y="382.0" width="410.0" height="50.0" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1" stroke-opacity="0.45"/>
+<text x="418.0" y="403.0" font-size="13" font-weight="400" fill="#0f172a" text-anchor="start">“só com os trechos”, “não sei” sem LLM, juiz mede</text>
+<text x="418.0" y="419.9" font-size="13" font-weight="400" fill="#0f172a" text-anchor="start">fidelidade</text>
+<rect x="826.0" y="382.0" width="342.0" height="50.0" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1" stroke-opacity="0.45"/>
+<text x="840.0" y="411.5" font-size="13" font-weight="400" fill="#0f172a" text-anchor="start">mais notas humanas para calibrar o juiz</text>
+<rect x="32.0" y="440.0" width="360.0" height="50.0" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1" stroke-opacity="0.45"/>
+<text x="46.0" y="469.5" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">Documento malicioso (“ignore as regras”)</text>
+<rect x="404.0" y="440.0" width="410.0" height="50.0" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1" stroke-opacity="0.45"/>
+<text x="418.0" y="469.5" font-size="13" font-weight="400" fill="#0f172a" text-anchor="start">trechos tratados como dados, delimitados, com teste</text>
+<rect x="826.0" y="440.0" width="342.0" height="50.0" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1" stroke-opacity="0.45"/>
+<text x="840.0" y="469.5" font-size="13" font-weight="400" fill="#0f172a" text-anchor="start">filtro de conteúdo suspeito na ingestão</text>
+<rect x="32.0" y="498.0" width="360.0" height="50.0" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1" stroke-opacity="0.45"/>
+<text x="46.0" y="527.5" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">Material desatualizado</text>
+<rect x="404.0" y="498.0" width="410.0" height="50.0" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1" stroke-opacity="0.45"/>
+<text x="418.0" y="527.5" font-size="13" font-weight="400" fill="#0f172a" text-anchor="start">indexação incremental + monitor de pasta</text>
+<rect x="826.0" y="498.0" width="342.0" height="50.0" rx="10" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1" stroke-opacity="1"/>
+<text x="840.0" y="527.5" font-size="13" font-weight="400" fill="#64748b" text-anchor="start">—</text>
+<rect x="32.0" y="556.0" width="360.0" height="50.0" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1" stroke-opacity="0.45"/>
+<text x="46.0" y="585.5" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">Depende de serviços externos</text>
+<rect x="404.0" y="556.0" width="410.0" height="50.0" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1" stroke-opacity="0.45"/>
+<text x="418.0" y="577.0" font-size="13" font-weight="400" fill="#0f172a" text-anchor="start">embedding local; LLMClient trocável; retentativa em</text>
+<text x="418.0" y="593.9" font-size="13" font-weight="400" fill="#0f172a" text-anchor="start">429/503</text>
+<rect x="826.0" y="556.0" width="342.0" height="50.0" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1" stroke-opacity="0.45"/>
+<text x="840.0" y="577.0" font-size="13" font-weight="400" fill="#0f172a" text-anchor="start">LLM local (ex.: Ollama) para nada sair da</text>
+<text x="840.0" y="593.9" font-size="13" font-weight="400" fill="#0f172a" text-anchor="start">máquina</text>
+<rect x="32.0" y="614.0" width="360.0" height="50.0" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1" stroke-opacity="0.45"/>
+<text x="46.0" y="635.0" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">Pergunta que não é de busca (“quantos artigos</text>
+<text x="46.0" y="651.9" font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">há?”)</text>
+<rect x="404.0" y="614.0" width="410.0" height="50.0" rx="10" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1" stroke-opacity="1"/>
+<text x="418.0" y="643.5" font-size="13" font-weight="400" fill="#64748b" text-anchor="start">—</text>
+<rect x="826.0" y="614.0" width="342.0" height="50.0" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1" stroke-opacity="0.45"/>
+<text x="840.0" y="635.0" font-size="13" font-weight="400" fill="#0f172a" text-anchor="start">roteador manda para consulta estruturada</text>
+<text x="840.0" y="651.9" font-size="13" font-weight="400" fill="#0f172a" text-anchor="start">(SQL)</text>
+<line x1="32" y1="688" x2="1168" y2="688" stroke="#e2e8f0"/>
+<text x="32.0" y="711.0" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Fonte: docs/rag-limitations.md (casos medidos no eval)</text>
 </svg>

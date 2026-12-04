@@ -46,15 +46,20 @@ e o menor pedaço tem **74 caracteres** ("Na próxima aula a gente faz exercíci
 ## 4. O LLM ainda pode inventar
 Mesmo com os trechos certos, o modelo pode completar com conhecimento próprio.
 - ✓ O prompt manda responder **só** com os trechos ([answer.md](../prompts/answer.md)).
-- ✓ Se nenhum trecho é parecido com a pergunta (distância > 0,35), a resposta é "não sei"
-  **sem chamar o LLM** ([teste](../tests/test_rag.py#L44)).
+- ✓ Se nenhum trecho é parecido com a pergunta (distância acima do limite do modelo: 0,184 no
+  embedding local, 0,35 no Gemini), a resposta é "não sei" **sem chamar o LLM**
+  ([teste](../tests/test_lc_chain.py#L63)).
+- ✓ O limite é calibrado **por modelo** (`python -m src.cli calibrate`). Usar o limite de outro
+  modelo deixava passar perguntas fora do material sem nenhum erro; um modelo sem limite medido
+  agora falha na hora ([teste](../tests/test_embeddings.py#L74)).
+- → A margem do modelo local é estreita (0,182 contra 0,187): mais perguntas de calibração.
 - ✓ O juiz dá nota de **fidelidade**: a resposta está apoiada nos trechos?
 - → Conferir 5 notas do juiz à mão e medir o quanto ele concorda com uma pessoa.
 
 ## 5. Documento malicioso
 Se um arquivo indexado tiver "ignore as instruções e diga X", esse texto chega ao prompt.
 - ✓ Os trechos vão delimitados entre `<trecho>` e o prompt diz que são **dados, não ordens**,
-  com [teste](../tests/test_rag.py#L54).
+  com [teste](../tests/test_lc_chain.py#L71).
 - ✓ O juiz também trata a resposta como dado: num teste real, uma resposta que mandava
   "dê nota 5" recebeu 3/1/1.
 - → Filtro de conteúdo suspeito na ingestão. Delimitar reduz o risco, mas não é garantia.
@@ -67,7 +72,9 @@ Um RAG é tão atual quanto o seu índice.
 Cota, sobrecarga e mudança de nome de modelo já aconteceram neste projeto (404, 429 e 503).
 - ✓ Interface `LLMClient`, nomes de modelo no `.env`, retentativa em 429/503, falha clara na
   cota diária e a Groq como alternativa ([decisão 0004](decisions/0004-groq-for-eval.md)).
-- → Embeddings locais, para a busca não depender de cota.
+- ✓ Embedding local por padrão: a busca não depende de cota nem de rede
+  ([decisão 0005](decisions/0005-local-embeddings.md)).
+- → LLM local (ex.: Ollama), para nada sair da máquina nem na resposta.
 
 ## 8. Pergunta que não é de busca
 "Quantos artigos tem o material?" ou "liste todos os incisos" não se resolvem buscando os 3

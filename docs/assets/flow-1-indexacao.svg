@@ -1,69 +1,75 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1228" height="388" viewBox="0 0 1228 388" font-family="Segoe UI, Helvetica, Arial, sans-serif">
-<rect width="1228" height="388" rx="16" fill="#ffffff"/>
-<text x="24" y="40" font-size="20" font-weight="700" fill="#2563eb">① INDEXAÇÃO — preparar o material quando ele muda</text>
-<rect x="24" y="64" width="212" height="300" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
-<circle cx="130.0" cy="90" r="14" fill="#2563eb"/>
-<text x="130.0" y="95" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">1</text>
-<text x="130.0" y="128" text-anchor="middle" font-size="17" font-weight="700" fill="#111827">Ingestão</text>
-<text x="130.0" y="155" text-anchor="middle" font-size="13" font-weight="400" fill="#374151">Lê os arquivos de cada</text>
-<text x="130.0" y="173" text-anchor="middle" font-size="13" font-weight="400" fill="#374151">matéria: lei, resumo,</text>
-<text x="130.0" y="191" text-anchor="middle" font-size="13" font-weight="400" fill="#374151">aula e PDF</text>
-<rect x="32" y="250" width="196" height="106" rx="8" fill="#ffffff" stroke="#2563eb" stroke-opacity="0.35"/>
-<text x="130.0" y="270" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2563eb">NO PROJETO</text>
-<text x="130.0" y="290" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">nome da pasta = matéria</text>
-<text x="130.0" y="306" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">PDF lido página a página</text>
-<text x="130.0" y="322" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">loader.py</text>
-<line x1="241" y1="214.0" x2="253" y2="214.0" stroke="#2563eb" stroke-width="3"/><polygon points="261,214.0 251,208.0 251,220.0" fill="#2563eb"/>
-<rect x="266" y="64" width="212" height="300" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
-<circle cx="372.0" cy="90" r="14" fill="#2563eb"/>
-<text x="372.0" y="95" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">2</text>
-<text x="372.0" y="128" text-anchor="middle" font-size="17" font-weight="700" fill="#111827">Chunking</text>
-<text x="372.0" y="155" text-anchor="middle" font-size="13" font-weight="400" fill="#374151">Corta em pedaços que</text>
-<text x="372.0" y="173" text-anchor="middle" font-size="13" font-weight="400" fill="#374151">fazem sentido sozinhos</text>
-<rect x="274" y="250" width="196" height="106" rx="8" fill="#ffffff" stroke="#2563eb" stroke-opacity="0.35"/>
-<text x="372.0" y="270" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2563eb">NO PROJETO</text>
-<text x="372.0" y="290" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">lei → por artigo (longo:</text>
-<text x="372.0" y="306" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">incisos)</text>
-<text x="372.0" y="322" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">resumo → por ## seção</text>
-<text x="372.0" y="338" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">aula → por parágrafo</text>
-<text x="372.0" y="354" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">PDF → por página</text>
-<line x1="483" y1="214.0" x2="495" y2="214.0" stroke="#2563eb" stroke-width="3"/><polygon points="503,214.0 493,208.0 493,220.0" fill="#2563eb"/>
-<rect x="508" y="64" width="212" height="300" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
-<circle cx="614.0" cy="90" r="14" fill="#2563eb"/>
-<text x="614.0" y="95" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">3</text>
-<text x="614.0" y="128" text-anchor="middle" font-size="17" font-weight="700" fill="#111827">Indexação</text>
-<text x="614.0" y="149" text-anchor="middle" font-size="17" font-weight="700" fill="#111827">incremental</text>
-<text x="614.0" y="176" text-anchor="middle" font-size="13" font-weight="400" fill="#374151">Compara a impressão</text>
-<text x="614.0" y="194" text-anchor="middle" font-size="13" font-weight="400" fill="#374151">digital e só processa o</text>
-<text x="614.0" y="212" text-anchor="middle" font-size="13" font-weight="400" fill="#374151">que mudou</text>
-<rect x="516" y="250" width="196" height="106" rx="8" fill="#ffffff" stroke="#2563eb" stroke-opacity="0.35"/>
-<text x="614.0" y="270" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2563eb">NO PROJETO</text>
-<text x="614.0" y="290" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">hash SHA-256 + data + modelo</text>
-<text x="614.0" y="306" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">editei 1 seção:</text>
-<text x="614.0" y="322" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">1 atualizado, 17 ignorados</text>
-<line x1="725" y1="214.0" x2="737" y2="214.0" stroke="#2563eb" stroke-width="3"/><polygon points="745,214.0 735,208.0 735,220.0" fill="#2563eb"/>
-<rect x="750" y="64" width="212" height="300" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
-<circle cx="856.0" cy="90" r="14" fill="#2563eb"/>
-<text x="856.0" y="95" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">4</text>
-<text x="856.0" y="128" text-anchor="middle" font-size="17" font-weight="700" fill="#111827">Embedding</text>
-<text x="856.0" y="155" text-anchor="middle" font-size="13" font-weight="400" fill="#374151">Transforma cada pedaço em</text>
-<text x="856.0" y="173" text-anchor="middle" font-size="13" font-weight="400" fill="#374151">números que representam o</text>
-<text x="856.0" y="191" text-anchor="middle" font-size="13" font-weight="400" fill="#374151">significado</text>
-<rect x="758" y="250" width="196" height="106" rx="8" fill="#ffffff" stroke="#2563eb" stroke-opacity="0.35"/>
-<text x="856.0" y="270" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2563eb">NO PROJETO</text>
-<text x="856.0" y="290" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">gemini-embedding-001</text>
-<text x="856.0" y="306" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">significado parecido =</text>
-<text x="856.0" y="322" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">números próximos</text>
-<line x1="967" y1="214.0" x2="979" y2="214.0" stroke="#2563eb" stroke-width="3"/><polygon points="987,214.0 977,208.0 977,220.0" fill="#2563eb"/>
-<rect x="992" y="64" width="212" height="300" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
-<circle cx="1098.0" cy="90" r="14" fill="#2563eb"/>
-<text x="1098.0" y="95" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">5</text>
-<text x="1098.0" y="128" text-anchor="middle" font-size="17" font-weight="700" fill="#111827">Banco vetorial</text>
-<text x="1098.0" y="155" text-anchor="middle" font-size="13" font-weight="400" fill="#374151">Guarda os números e acha</text>
-<text x="1098.0" y="173" text-anchor="middle" font-size="13" font-weight="400" fill="#374151">rápido os mais parecidos</text>
-<rect x="1000" y="250" width="196" height="106" rx="8" fill="#ffffff" stroke="#2563eb" stroke-opacity="0.35"/>
-<text x="1098.0" y="270" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2563eb">NO PROJETO</text>
-<text x="1098.0" y="290" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">sqlite-vec (arquivo local)</text>
-<text x="1098.0" y="306" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">distância de cosseno</text>
-<text x="1098.0" y="322" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">trocou o Chroma (4 CVEs)</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="506" viewBox="0 0 1200 506" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif">
+<rect x="0.8" y="0.8" width="1198.5" height="504.5" rx="18" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5" stroke-opacity="1.0"/>
+<rect x="0.75" y="0.75" width="8" height="504.5" rx="4" fill="#2563eb"/>
+<text x="32.0" y="38.0" font-size="12" font-weight="800" fill="#2563eb" text-anchor="start">① INDEXAÇÃO</text>
+<text x="32.0" y="68.0" font-size="24" font-weight="800" fill="#0f172a" text-anchor="start">Preparar o material, só quando ele muda</text>
+<text x="32.0" y="94.0" font-size="15" font-weight="400" fill="#64748b" text-anchor="start">Roda ao indexar ou quando o monitor de pasta vê um arquivo salvo</text>
+<rect x="32.0" y="124.0" width="206.0" height="318.0" rx="14" fill="#ffffff" stroke="#2563eb" stroke-width="2" stroke-opacity="1.0"/>
+<circle cx="135.0" cy="156" r="16" fill="#2563eb"/>
+<text x="135.0" y="161.5" font-size="15" font-weight="800" fill="#ffffff" text-anchor="middle">1</text>
+<text x="135.0" y="200.0" font-size="19" font-weight="800" fill="#0f172a" text-anchor="middle">Ingestão</text>
+<text x="135.0" y="228.0" font-size="13.5" font-weight="400" fill="#334155" text-anchor="middle">Lê os arquivos de cada</text>
+<text x="135.0" y="246.9" font-size="13.5" font-weight="400" fill="#334155" text-anchor="middle">matéria: lei, resumo,</text>
+<text x="135.0" y="265.8" font-size="13.5" font-weight="400" fill="#334155" text-anchor="middle">aula e PDF</text>
+<rect x="42.0" y="312.0" width="186.0" height="120.0" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1" stroke-opacity="0.35"/>
+<text x="135.0" y="334.0" font-size="10.5" font-weight="800" fill="#2563eb" text-anchor="middle">NO PROJETO</text>
+<text x="135.0" y="358.0" font-size="12.5" font-weight="400" fill="#0f172a" text-anchor="middle">a pasta define a matéria</text>
+<text x="135.0" y="376.1" font-size="12.5" font-weight="400" fill="#0f172a" text-anchor="middle">PDF lido página a página</text>
+<text x="135.0" y="394.2" font-size="12.5" font-weight="400" fill="#0f172a" text-anchor="middle">data/private/ só com</text>
+<text x="135.0" y="412.4" font-size="12.5" font-weight="400" fill="#0f172a" text-anchor="middle">--include-private</text>
+<line x1="241.0" y1="283.0" x2="251.0" y2="283.0" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round"/><polygon points="262.0,283.0 251.0,277.0 251.0,289.0" fill="#2563eb"/>
+<rect x="265.0" y="124.0" width="206.0" height="318.0" rx="14" fill="#ffffff" stroke="#2563eb" stroke-width="2" stroke-opacity="1.0"/>
+<circle cx="368.0" cy="156" r="16" fill="#2563eb"/>
+<text x="368.0" y="161.5" font-size="15" font-weight="800" fill="#ffffff" text-anchor="middle">2</text>
+<text x="368.0" y="200.0" font-size="19" font-weight="800" fill="#0f172a" text-anchor="middle">Chunking</text>
+<text x="368.0" y="228.0" font-size="13.5" font-weight="400" fill="#334155" text-anchor="middle">Corta o material em</text>
+<text x="368.0" y="246.9" font-size="13.5" font-weight="400" fill="#334155" text-anchor="middle">pedaços que fazem</text>
+<text x="368.0" y="265.8" font-size="13.5" font-weight="400" fill="#334155" text-anchor="middle">sentido sozinhos</text>
+<rect x="275.0" y="312.0" width="186.0" height="120.0" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1" stroke-opacity="0.35"/>
+<text x="368.0" y="334.0" font-size="10.5" font-weight="800" fill="#2563eb" text-anchor="middle">NO PROJETO</text>
+<text x="368.0" y="358.0" font-size="12.5" font-weight="400" fill="#0f172a" text-anchor="middle">lei → por artigo</text>
+<text x="368.0" y="376.1" font-size="12.5" font-weight="400" fill="#0f172a" text-anchor="middle">resumo → por ## seção</text>
+<text x="368.0" y="394.2" font-size="12.5" font-weight="400" fill="#0f172a" text-anchor="middle">aula → por parágrafo</text>
+<text x="368.0" y="412.4" font-size="12.5" font-weight="400" fill="#0f172a" text-anchor="middle">PDF → por página</text>
+<line x1="474.0" y1="283.0" x2="484.0" y2="283.0" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round"/><polygon points="495.0,283.0 484.0,277.0 484.0,289.0" fill="#2563eb"/>
+<rect x="498.0" y="124.0" width="206.0" height="318.0" rx="14" fill="#ffffff" stroke="#2563eb" stroke-width="2" stroke-opacity="1.0"/>
+<circle cx="601.0" cy="156" r="16" fill="#2563eb"/>
+<text x="601.0" y="161.5" font-size="15" font-weight="800" fill="#ffffff" text-anchor="middle">3</text>
+<text x="601.0" y="200.0" font-size="19" font-weight="800" fill="#0f172a" text-anchor="middle">Hash</text>
+<text x="601.0" y="228.0" font-size="13.5" font-weight="400" fill="#334155" text-anchor="middle">Tira a impressão digital</text>
+<text x="601.0" y="246.9" font-size="13.5" font-weight="400" fill="#334155" text-anchor="middle">de cada pedaço e só</text>
+<text x="601.0" y="265.8" font-size="13.5" font-weight="400" fill="#334155" text-anchor="middle">processa o que mudou</text>
+<rect x="508.0" y="312.0" width="186.0" height="120.0" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1" stroke-opacity="0.35"/>
+<text x="601.0" y="334.0" font-size="10.5" font-weight="800" fill="#2563eb" text-anchor="middle">NO PROJETO</text>
+<text x="601.0" y="358.0" font-size="12.5" font-weight="400" fill="#0f172a" text-anchor="middle">SHA-256 + data + modelo</text>
+<text x="601.0" y="376.1" font-size="12.5" font-weight="400" fill="#0f172a" text-anchor="middle">editei 1 seção:</text>
+<text x="601.0" y="394.2" font-size="12.5" font-weight="400" fill="#0f172a" text-anchor="middle">1 atualizado, 17 ignorados</text>
+<line x1="707.0" y1="283.0" x2="717.0" y2="283.0" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round"/><polygon points="728.0,283.0 717.0,277.0 717.0,289.0" fill="#2563eb"/>
+<rect x="731.0" y="124.0" width="206.0" height="318.0" rx="14" fill="#ffffff" stroke="#2563eb" stroke-width="2" stroke-opacity="1.0"/>
+<circle cx="834.0" cy="156" r="16" fill="#2563eb"/>
+<text x="834.0" y="161.5" font-size="15" font-weight="800" fill="#ffffff" text-anchor="middle">4</text>
+<text x="834.0" y="200.0" font-size="19" font-weight="800" fill="#0f172a" text-anchor="middle">Embedding</text>
+<text x="834.0" y="228.0" font-size="13.5" font-weight="400" fill="#334155" text-anchor="middle">Transforma cada pedaço</text>
+<text x="834.0" y="246.9" font-size="13.5" font-weight="400" fill="#334155" text-anchor="middle">numa lista de números</text>
+<text x="834.0" y="265.8" font-size="13.5" font-weight="400" fill="#334155" text-anchor="middle">que representa o sentido</text>
+<rect x="741.0" y="312.0" width="186.0" height="120.0" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1" stroke-opacity="0.35"/>
+<text x="834.0" y="334.0" font-size="10.5" font-weight="800" fill="#2563eb" text-anchor="middle">NO PROJETO</text>
+<text x="834.0" y="358.0" font-size="12.5" font-weight="400" fill="#0f172a" text-anchor="middle">multilingual-e5-large</text>
+<text x="834.0" y="376.1" font-size="12.5" font-weight="400" fill="#0f172a" text-anchor="middle">1024 números por pedaço</text>
+<text x="834.0" y="394.2" font-size="12.5" font-weight="400" fill="#0f172a" text-anchor="middle">roda na máquina: o texto</text>
+<text x="834.0" y="412.4" font-size="12.5" font-weight="400" fill="#0f172a" text-anchor="middle">não sai dela</text>
+<line x1="940.0" y1="283.0" x2="950.0" y2="283.0" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round"/><polygon points="961.0,283.0 950.0,277.0 950.0,289.0" fill="#2563eb"/>
+<rect x="964.0" y="124.0" width="206.0" height="318.0" rx="14" fill="#ffffff" stroke="#2563eb" stroke-width="2" stroke-opacity="1.0"/>
+<circle cx="1067.0" cy="156" r="16" fill="#2563eb"/>
+<text x="1067.0" y="161.5" font-size="15" font-weight="800" fill="#ffffff" text-anchor="middle">5</text>
+<text x="1067.0" y="200.0" font-size="19" font-weight="800" fill="#0f172a" text-anchor="middle">Banco vetorial</text>
+<text x="1067.0" y="228.0" font-size="13.5" font-weight="400" fill="#334155" text-anchor="middle">Guarda os números e acha</text>
+<text x="1067.0" y="246.9" font-size="13.5" font-weight="400" fill="#334155" text-anchor="middle">rápido os mais parecidos</text>
+<rect x="974.0" y="312.0" width="186.0" height="120.0" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1" stroke-opacity="0.35"/>
+<text x="1067.0" y="334.0" font-size="10.5" font-weight="800" fill="#2563eb" text-anchor="middle">NO PROJETO</text>
+<text x="1067.0" y="358.0" font-size="12.5" font-weight="400" fill="#0f172a" text-anchor="middle">sqlite-vec (um arquivo)</text>
+<text x="1067.0" y="376.1" font-size="12.5" font-weight="400" fill="#0f172a" text-anchor="middle">um banco por modelo</text>
+<text x="1067.0" y="394.2" font-size="12.5" font-weight="400" fill="#0f172a" text-anchor="middle">distância de cosseno</text>
+<line x1="32" y1="466" x2="1168" y2="466" stroke="#e2e8f0"/>
+<text x="32.0" y="489.0" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Fonte: src/ingest/ (loader, chunkers, incremental) · src/embeddings.py · src/retrieval/store.py</text>
 </svg>

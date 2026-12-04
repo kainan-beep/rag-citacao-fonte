@@ -1,0 +1,90 @@
+"""Testes da linha de comando: cada comando de ponta a ponta, com LLM e embedding falsos.
+
+Roda numa pasta temporária (cópia de data/), então nenhum banco real é tocado.
+"""
+
+import json
+import shutil
+import sys
+from pathlib import Path
+
+import pytest
+from langchain_core.runnables import RunnableLambda
+
+from src import cli
+from tests.fakes import TOY_MAX_DISTANCE, FakeLLM
+
+ROOT = Path(__file__).parent.parent
+
+
+@pytest.fixture
+def workdir(tmp_path, monkeypatch):
+    shutil.copytree(ROOT / "data", tmp_path / "data", ignore=shutil.ignore_patterns("private"))
+    (tmp_path / "eval" / "results").mkdir(parents=True)
+    for name in ("questions.jsonl", "off_topic.jsonl"):
+        shutil.copy(ROOT / "eval" / name, tmp_path / "eval" / name)
+    (tmp_path / "data" / "private" / "curso").mkdir(parents=True)
+    (tmp_path / "data" / "private" / "curso" / "aula.txt").write_text(
+        "cabeçalho\n\n" + "Conteúdo privado da aula. " * 20, "utf-8"
+    )
+    monkeypatch.chdir(tmp_path)
+    fake = FakeLLM()
+    monkeypatch.setattr(cli, "make_embedder", lambda: fake)
+    monkeypatch.setitem(
+        __import__("src.embeddings").embeddings.DISTANCE_LIMITS, "fake-bow-v1", TOY_MAX_DISTANCE
+    )
+    return tmp_path
+
+
+def run(monkeypatch, *argv):
+    monkeypatch.setattr(sys, "argv", ["cli", *argv])
+    cli.main()
+
+
+def sources(path: str) -> set[str]:
+    from src.ingest.registry import Registry
+
+    registry = Registry(path)
+    try:
+        return registry.sources()
+    finally:
+        registry.close()
+
+
+def test_index_skips_private_unless_asked(workdir, monkeypatch, capsys):
+    run(monkeypatch, "index")
+    assert not any(s.startswith("private/") for s in sources("index_registry-local.db"))
+
+    run(monkeypatch, "index", "--include-private")
+    assert "private/curso/aula.txt" in sources("index_registry-local.db")
+    # embedder externo (não roda na máquina): o aviso de envio do texto aparece
+    assert "Atenção" in capsys.readouterr().out
+
+
+def test_ask_prints_answer_and_citations(workdir, monkeypatch, capsys):
+    run(monkeypatch, "index")
+    monkeypatch.setattr(
+        "src.lc.chain.tutor_chat", lambda: (RunnableLambda(lambda _: "resposta falsa"), "fake")
+    )
+    run(monkeypatch, "ask", "fundamentos soberania cidadania")
+    out = capsys.readouterr().out
+    assert "resposta falsa" in out
+    assert "cf88-arts-1-6.txt" in out  # a citação sai da busca, não do modelo
+
+
+def test_calibrate_refuses_model_that_cannot_separate_and_ignores_private(workdir, monkeypatch):
+    run(monkeypatch, "index", "--include-private")
+    # o embedding de brinquedo não separa "do material" de "fora": não inventa um limite
+    with pytest.raises(ValueError, match="se misturam"):
+        run(monkeypatch, "calibrate")
+    assert not Path("eval/results/threshold-fake-bow-v1.json").exists()
+    # a calibração usa um índice público separado, sem o material privado
+    assert not any(s.startswith("private/") for s in sources("index_registry-local-public.db"))
+
+
+def test_calibrate_saves_limit_when_groups_separate(workdir, monkeypatch, capsys):
+    monkeypatch.setattr("src.embeddings.calibrate", lambda inside, outside: (0.5, 0.1))
+    run(monkeypatch, "calibrate")
+    result = json.loads(Path("eval/results/threshold-fake-bow-v1.json").read_text("utf-8"))
+    assert (result["inside"]["count"], result["limit"], result["margin"]) == (27, 0.5, 0.1)
+    assert "DISTANCE_LIMITS" in capsys.readouterr().out

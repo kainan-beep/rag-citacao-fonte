@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-04",
+  "embed_model": "intfloat/multilingual-e5-large",
+  "inside": {
+    "count": 27,
+    "max": 0.182
+  },
+  "outside": {
+    "count": 13,
+    "min": 0.187
+  },
+  "limit": 0.184,
+  "margin": 0.005
+}

@@ -28,7 +28,7 @@ Plano completo: [docs/plan.md](docs/plan.md).
 |---|---|
 | Linguagem | Python 3.12+ (máquina atual tem 3.13), venv, `requirements.txt` com versões fixadas |
 | LLM | Gemini (cota grátis) atrás de `LLMClient` (trocável por Claude) |
-| Embeddings | `gemini-embedding-001` (padrão) ou local com fastembed + `multilingual-e5-large` (`EMBED_PROVIDER=local`, para material privado; arquivos `*-local.db` próprios) |
+| Embeddings | local com fastembed + `multilingual-e5-large` (padrão, decisão 0005) ou `gemini-embedding-001` (`EMBED_PROVIDER=gemini`); cada provedor com os seus `*.db` |
 | Vetores | sqlite-vec (extensão do SQLite), arquivo `vectors.db` — trocou o Chroma, ver decisão 0003 |
 | Registro de hashes | SQLite (`index_registry.db`) |
 | Monitor | watchdog |
@@ -137,6 +137,8 @@ Princípios:
 - 2026-12-04 — FastAPI atende cada requisição numa thread: conexão SQLite (banco vetorial, memória) é aberta por requisição, nunca compartilhada.
 - 2026-12-04 — curl no Windows estraga acentos e barras do JSON passado em `-d '...'`. Testar a API com arquivo (`--data-binary @body.json`) ou com httpx.
 - 2026-12-04 — Modelos e5 exigem prefixo `passage: ` no documento e `query: ` na pergunta; sem isso a busca piora. Modelos MiniLM cortam em 128 tokens (perderiam o fim da página): por isso o e5-large (512).
+- 2026-12-04 — O limite do "não sei" (distância máxima) depende do modelo de embedding: o 0,35 do Gemini deixava passar "bolo de cenoura" (0,225) no e5. Limite por modelo em `DISTANCE_LIMITS`; recalibrar com `python -m src.cli calibrate` ao trocar de modelo.
+- 2026-12-04 — Eval, PoC e calibração rodam num índice só público (`*-public.db`): números do README reproduzíveis e nada de `data/private/` indo para LLM externo.
 - 2026-11-27 — Hooks do pre-commit usam `language: system`: ative o venv antes de `git commit`, senão dá "Executable not found".
 
 ## Padrões de projeto

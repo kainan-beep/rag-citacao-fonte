@@ -7,8 +7,7 @@ import pytest
 
 from src.eval.judge import JudgeError, JudgeScore, build_judge_prompt, judge, parse_score
 from src.eval.run_eval import evaluate, load_questions, render_markdown, summarize
-from src.lc.chain import TutorAnswer
-from src.rag import NOT_FOUND
+from src.lc.chain import NOT_FOUND, TutorAnswer
 
 QUESTIONS = Path(__file__).parent.parent / "eval" / "questions.jsonl"
 ITEM = {

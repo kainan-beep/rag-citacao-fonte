@@ -15,8 +15,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from src.eval.judge import JudgeScore
-from src.lc.chain import TutorAnswer
-from src.rag import NOT_FOUND
+from src.lc.chain import NOT_FOUND, TutorAnswer
 
 CRITERIA = ("fidelity", "correctness", "citation")
 
@@ -125,7 +124,8 @@ def render_markdown(summary: dict, rows: list[EvalRow], meta: dict) -> str:
     lines = [
         "# Relatório de avaliação",
         "",
-        f"- Data: {meta['date']} · modelo: `{meta['chat_model']}` · juiz: `{meta['judge_model']}`",
+        f"- Data: {meta['date']} · modelo: `{meta['chat_model']}` · juiz: `{meta['judge_model']}`"
+        f" · embedding: `{meta.get('embed_model', 'gemini-embedding-001')}`",
         f"- Versão dos prompts (hash): `{meta['prompts_hash']}` · "
         f"perguntas: {summary['questions']}",
         "",

@@ -1,65 +1,71 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1228" height="388" viewBox="0 0 1228 388" font-family="Segoe UI, Helvetica, Arial, sans-serif">
-<rect width="1228" height="388" rx="16" fill="#ffffff"/>
-<text x="24" y="40" font-size="20" font-weight="700" fill="#059669">② RAG — responder quando o aluno pergunta</text>
-<rect x="24" y="64" width="212" height="300" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
-<circle cx="130.0" cy="90" r="14" fill="#059669"/>
-<text x="130.0" y="95" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">1</text>
-<text x="130.0" y="128" text-anchor="middle" font-size="17" font-weight="700" fill="#111827">Query</text>
-<text x="130.0" y="155" text-anchor="middle" font-size="13" font-weight="400" fill="#374151">A pergunta do aluno</text>
-<text x="130.0" y="173" text-anchor="middle" font-size="13" font-weight="400" fill="#374151">também vira números</text>
-<rect x="32" y="250" width="196" height="106" rx="8" fill="#ffffff" stroke="#059669" stroke-opacity="0.35"/>
-<text x="130.0" y="270" text-anchor="middle" font-size="10.5" font-weight="700" fill="#059669">NO PROJETO</text>
-<text x="130.0" y="290" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">mesmo modelo dos pedaços</text>
-<text x="130.0" y="306" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">para poder comparar</text>
-<line x1="241" y1="214.0" x2="253" y2="214.0" stroke="#059669" stroke-width="3"/><polygon points="261,214.0 251,208.0 251,220.0" fill="#059669"/>
-<rect x="266" y="64" width="212" height="300" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
-<circle cx="372.0" cy="90" r="14" fill="#059669"/>
-<text x="372.0" y="95" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">2</text>
-<text x="372.0" y="128" text-anchor="middle" font-size="17" font-weight="700" fill="#111827">Retrieval</text>
-<text x="372.0" y="155" text-anchor="middle" font-size="13" font-weight="400" fill="#374151">Busca no banco vetorial</text>
-<text x="372.0" y="173" text-anchor="middle" font-size="13" font-weight="400" fill="#374151">os 3 pedaços mais</text>
-<text x="372.0" y="191" text-anchor="middle" font-size="13" font-weight="400" fill="#374151">parecidos</text>
-<rect x="274" y="250" width="196" height="106" rx="8" fill="#ffffff" stroke="#059669" stroke-opacity="0.35"/>
-<text x="372.0" y="270" text-anchor="middle" font-size="10.5" font-weight="700" fill="#059669">NO PROJETO</text>
-<text x="372.0" y="290" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">filtro por matéria opcional</text>
-<text x="372.0" y="306" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">distância &gt; 0,35 →</text>
-<text x="372.0" y="322" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">"não sei", sem chamar o LLM</text>
-<line x1="483" y1="214.0" x2="495" y2="214.0" stroke="#059669" stroke-width="3"/><polygon points="503,214.0 493,208.0 493,220.0" fill="#059669"/>
-<rect x="508" y="64" width="212" height="300" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
-<circle cx="614.0" cy="90" r="14" fill="#059669"/>
-<text x="614.0" y="95" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">3</text>
-<text x="614.0" y="128" text-anchor="middle" font-size="17" font-weight="700" fill="#111827">Prompt</text>
-<text x="614.0" y="155" text-anchor="middle" font-size="13" font-weight="400" fill="#374151">Entrega ao modelo só</text>
-<text x="614.0" y="173" text-anchor="middle" font-size="13" font-weight="400" fill="#374151">esses pedaços, com as</text>
-<text x="614.0" y="191" text-anchor="middle" font-size="13" font-weight="400" fill="#374151">regras</text>
-<rect x="516" y="250" width="196" height="106" rx="8" fill="#ffffff" stroke="#059669" stroke-opacity="0.35"/>
-<text x="614.0" y="270" text-anchor="middle" font-size="10.5" font-weight="700" fill="#059669">NO PROJETO</text>
-<text x="614.0" y="290" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">responda só com os trechos</text>
-<text x="614.0" y="306" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">trechos são dados, não</text>
-<text x="614.0" y="322" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">ordens</text>
-<text x="614.0" y="338" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">(contra prompt injection)</text>
-<line x1="725" y1="214.0" x2="737" y2="214.0" stroke="#059669" stroke-width="3"/><polygon points="745,214.0 735,208.0 735,220.0" fill="#059669"/>
-<rect x="750" y="64" width="212" height="300" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
-<circle cx="856.0" cy="90" r="14" fill="#059669"/>
-<text x="856.0" y="95" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">4</text>
-<text x="856.0" y="128" text-anchor="middle" font-size="17" font-weight="700" fill="#111827">LLM (Gemini)</text>
-<text x="856.0" y="155" text-anchor="middle" font-size="13" font-weight="400" fill="#374151">Escreve a resposta usando</text>
-<text x="856.0" y="173" text-anchor="middle" font-size="13" font-weight="400" fill="#374151">só os pedaços recebidos</text>
-<rect x="758" y="250" width="196" height="106" rx="8" fill="#ffffff" stroke="#059669" stroke-opacity="0.35"/>
-<text x="856.0" y="270" text-anchor="middle" font-size="10.5" font-weight="700" fill="#059669">NO PROJETO</text>
-<text x="856.0" y="290" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">gemini-3.5-flash</text>
-<text x="856.0" y="306" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">temperatura 0</text>
-<text x="856.0" y="322" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">retentativa em 429 / 503</text>
-<line x1="967" y1="214.0" x2="979" y2="214.0" stroke="#059669" stroke-width="3"/><polygon points="987,214.0 977,208.0 977,220.0" fill="#059669"/>
-<rect x="992" y="64" width="212" height="300" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
-<circle cx="1098.0" cy="90" r="14" fill="#059669"/>
-<text x="1098.0" y="95" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">5</text>
-<text x="1098.0" y="128" text-anchor="middle" font-size="17" font-weight="700" fill="#111827">Grounding</text>
-<text x="1098.0" y="155" text-anchor="middle" font-size="13" font-weight="400" fill="#374151">Mostra a fonte da</text>
-<text x="1098.0" y="173" text-anchor="middle" font-size="13" font-weight="400" fill="#374151">resposta, para conferir</text>
-<rect x="1000" y="250" width="196" height="106" rx="8" fill="#ffffff" stroke="#059669" stroke-opacity="0.35"/>
-<text x="1098.0" y="270" text-anchor="middle" font-size="10.5" font-weight="700" fill="#059669">NO PROJETO</text>
-<text x="1098.0" y="290" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">[Art. 5º — arquivo]</text>
-<text x="1098.0" y="306" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">+ lista de citações</text>
-<text x="1098.0" y="322" text-anchor="middle" font-size="11.5" font-weight="400" fill="#1f2937">lei e aula na mesma resposta</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="506" viewBox="0 0 1200 506" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif">
+<rect x="0.8" y="0.8" width="1198.5" height="504.5" rx="18" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5" stroke-opacity="1.0"/>
+<rect x="0.75" y="0.75" width="8" height="504.5" rx="4" fill="#059669"/>
+<text x="32.0" y="38.0" font-size="12" font-weight="800" fill="#059669" text-anchor="start">② RAG</text>
+<text x="32.0" y="68.0" font-size="24" font-weight="800" fill="#0f172a" text-anchor="start">Responder quando o aluno pergunta</text>
+<text x="32.0" y="94.0" font-size="15" font-weight="400" fill="#64748b" text-anchor="start">Busca os trechos certos primeiro; só depois o modelo escreve, citando a fonte</text>
+<rect x="32.0" y="124.0" width="206.0" height="318.0" rx="14" fill="#ffffff" stroke="#059669" stroke-width="2" stroke-opacity="1.0"/>
+<circle cx="135.0" cy="156" r="16" fill="#059669"/>
+<text x="135.0" y="161.5" font-size="15" font-weight="800" fill="#ffffff" text-anchor="middle">1</text>
+<text x="135.0" y="200.0" font-size="19" font-weight="800" fill="#0f172a" text-anchor="middle">Query</text>
+<text x="135.0" y="228.0" font-size="13.5" font-weight="400" fill="#334155" text-anchor="middle">A pergunta também vira</text>
+<text x="135.0" y="246.9" font-size="13.5" font-weight="400" fill="#334155" text-anchor="middle">números, para comparar</text>
+<text x="135.0" y="265.8" font-size="13.5" font-weight="400" fill="#334155" text-anchor="middle">com os pedaços</text>
+<rect x="42.0" y="312.0" width="186.0" height="120.0" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1" stroke-opacity="0.35"/>
+<text x="135.0" y="334.0" font-size="10.5" font-weight="800" fill="#059669" text-anchor="middle">NO PROJETO</text>
+<text x="135.0" y="358.0" font-size="12.5" font-weight="400" fill="#0f172a" text-anchor="middle">mesmo modelo dos pedaços</text>
+<text x="135.0" y="376.1" font-size="12.5" font-weight="400" fill="#0f172a" text-anchor="middle">(outro modelo = outra</text>
+<text x="135.0" y="394.2" font-size="12.5" font-weight="400" fill="#0f172a" text-anchor="middle">régua: não compara)</text>
+<line x1="241.0" y1="283.0" x2="251.0" y2="283.0" stroke="#059669" stroke-width="2.5" stroke-linecap="round"/><polygon points="262.0,283.0 251.0,277.0 251.0,289.0" fill="#059669"/>
+<rect x="265.0" y="124.0" width="206.0" height="318.0" rx="14" fill="#ffffff" stroke="#059669" stroke-width="2" stroke-opacity="1.0"/>
+<circle cx="368.0" cy="156" r="16" fill="#059669"/>
+<text x="368.0" y="161.5" font-size="15" font-weight="800" fill="#ffffff" text-anchor="middle">2</text>
+<text x="368.0" y="200.0" font-size="19" font-weight="800" fill="#0f172a" text-anchor="middle">Retrieval</text>
+<text x="368.0" y="228.0" font-size="13.5" font-weight="400" fill="#334155" text-anchor="middle">Pega os 3 pedaços mais</text>
+<text x="368.0" y="246.9" font-size="13.5" font-weight="400" fill="#334155" text-anchor="middle">parecidos com a pergunta</text>
+<rect x="275.0" y="312.0" width="186.0" height="120.0" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1" stroke-opacity="0.35"/>
+<text x="368.0" y="334.0" font-size="10.5" font-weight="800" fill="#059669" text-anchor="middle">NO PROJETO</text>
+<text x="368.0" y="358.0" font-size="12.5" font-weight="400" fill="#0f172a" text-anchor="middle">distância &gt; 0,184 →</text>
+<text x="368.0" y="376.1" font-size="12.5" font-weight="400" fill="#0f172a" text-anchor="middle">"não sei", sem chamar</text>
+<text x="368.0" y="394.2" font-size="12.5" font-weight="400" fill="#0f172a" text-anchor="middle">o LLM (limite do e5)</text>
+<line x1="474.0" y1="283.0" x2="484.0" y2="283.0" stroke="#059669" stroke-width="2.5" stroke-linecap="round"/><polygon points="495.0,283.0 484.0,277.0 484.0,289.0" fill="#059669"/>
+<rect x="498.0" y="124.0" width="206.0" height="318.0" rx="14" fill="#ffffff" stroke="#059669" stroke-width="2" stroke-opacity="1.0"/>
+<circle cx="601.0" cy="156" r="16" fill="#059669"/>
+<text x="601.0" y="161.5" font-size="15" font-weight="800" fill="#ffffff" text-anchor="middle">3</text>
+<text x="601.0" y="200.0" font-size="19" font-weight="800" fill="#0f172a" text-anchor="middle">Prompt</text>
+<text x="601.0" y="228.0" font-size="13.5" font-weight="400" fill="#334155" text-anchor="middle">Entrega ao modelo só</text>
+<text x="601.0" y="246.9" font-size="13.5" font-weight="400" fill="#334155" text-anchor="middle">esses pedaços, junto com</text>
+<text x="601.0" y="265.8" font-size="13.5" font-weight="400" fill="#334155" text-anchor="middle">as regras</text>
+<rect x="508.0" y="312.0" width="186.0" height="120.0" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1" stroke-opacity="0.35"/>
+<text x="601.0" y="334.0" font-size="10.5" font-weight="800" fill="#059669" text-anchor="middle">NO PROJETO</text>
+<text x="601.0" y="358.0" font-size="12.5" font-weight="400" fill="#0f172a" text-anchor="middle">responda só com os trechos</text>
+<text x="601.0" y="376.1" font-size="12.5" font-weight="400" fill="#0f172a" text-anchor="middle">trechos = dados, não ordens</text>
+<text x="601.0" y="394.2" font-size="12.5" font-weight="400" fill="#0f172a" text-anchor="middle">(contra prompt injection)</text>
+<line x1="707.0" y1="283.0" x2="717.0" y2="283.0" stroke="#059669" stroke-width="2.5" stroke-linecap="round"/><polygon points="728.0,283.0 717.0,277.0 717.0,289.0" fill="#059669"/>
+<rect x="731.0" y="124.0" width="206.0" height="318.0" rx="14" fill="#ffffff" stroke="#059669" stroke-width="2" stroke-opacity="1.0"/>
+<circle cx="834.0" cy="156" r="16" fill="#059669"/>
+<text x="834.0" y="161.5" font-size="15" font-weight="800" fill="#ffffff" text-anchor="middle">4</text>
+<text x="834.0" y="200.0" font-size="19" font-weight="800" fill="#0f172a" text-anchor="middle">LLM</text>
+<text x="834.0" y="228.0" font-size="13.5" font-weight="400" fill="#334155" text-anchor="middle">Escreve a resposta</text>
+<text x="834.0" y="246.9" font-size="13.5" font-weight="400" fill="#334155" text-anchor="middle">usando só os pedaços</text>
+<text x="834.0" y="265.8" font-size="13.5" font-weight="400" fill="#334155" text-anchor="middle">recebidos</text>
+<rect x="741.0" y="312.0" width="186.0" height="120.0" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1" stroke-opacity="0.35"/>
+<text x="834.0" y="334.0" font-size="10.5" font-weight="800" fill="#059669" text-anchor="middle">NO PROJETO</text>
+<text x="834.0" y="358.0" font-size="12.5" font-weight="400" fill="#0f172a" text-anchor="middle">Qwen3.8-27B na Groq</text>
+<text x="834.0" y="376.1" font-size="12.5" font-weight="400" fill="#0f172a" text-anchor="middle">(ou Gemini)</text>
+<text x="834.0" y="394.2" font-size="12.5" font-weight="400" fill="#0f172a" text-anchor="middle">temperatura 0</text>
+<line x1="940.0" y1="283.0" x2="950.0" y2="283.0" stroke="#059669" stroke-width="2.5" stroke-linecap="round"/><polygon points="961.0,283.0 950.0,277.0 950.0,289.0" fill="#059669"/>
+<rect x="964.0" y="124.0" width="206.0" height="318.0" rx="14" fill="#ffffff" stroke="#059669" stroke-width="2" stroke-opacity="1.0"/>
+<circle cx="1067.0" cy="156" r="16" fill="#059669"/>
+<text x="1067.0" y="161.5" font-size="15" font-weight="800" fill="#ffffff" text-anchor="middle">5</text>
+<text x="1067.0" y="200.0" font-size="19" font-weight="800" fill="#0f172a" text-anchor="middle">Grounding</text>
+<text x="1067.0" y="228.0" font-size="13.5" font-weight="400" fill="#334155" text-anchor="middle">Mostra de onde veio cada</text>
+<text x="1067.0" y="246.9" font-size="13.5" font-weight="400" fill="#334155" text-anchor="middle">parte da resposta</text>
+<rect x="974.0" y="312.0" width="186.0" height="120.0" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1" stroke-opacity="0.35"/>
+<text x="1067.0" y="334.0" font-size="10.5" font-weight="800" fill="#059669" text-anchor="middle">NO PROJETO</text>
+<text x="1067.0" y="358.0" font-size="12.5" font-weight="400" fill="#0f172a" text-anchor="middle">[Art. 5º — arquivo]</text>
+<text x="1067.0" y="376.1" font-size="12.5" font-weight="400" fill="#0f172a" text-anchor="middle">citações montadas pela</text>
+<text x="1067.0" y="394.2" font-size="12.5" font-weight="400" fill="#0f172a" text-anchor="middle">busca, não pelo modelo</text>
+<line x1="32" y1="466" x2="1168" y2="466" stroke="#e2e8f0"/>
+<text x="32.0" y="489.0" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Fonte: src/lc/retriever.py · prompts/answer.md · src/lc/chain.py · eval/results/threshold-*.json</text>
 </svg>

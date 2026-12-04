@@ -8,12 +8,14 @@ python -m src.cli eval [--limit N] [--pause S]   roda o LLM-as-a-Judge em eval/q
 python -m src.cli chat [--user nome]             conversa com memória e agentes
                                                  (explica, cria questão, corrige)
 python -m src.cli poc [--limit 10]                mede latência, tokens e custo do tutor (Groq)
+python -m src.cli calibrate                      mede o limite do "não sei" do modelo de embedding
 python -m src.cli router-eval                    confere o roteador em eval/router_cases.jsonl
 python -m src.cli serve [--port 8000]            sobe a API HTTP (documentação em /docs)
 """
 
 import argparse
 import logging
+from contextlib import closing
 from pathlib import Path
 
 from src.embeddings import make_embedder, storage_paths
@@ -49,6 +51,7 @@ def main() -> None:
     ev.add_argument("--pause", type=float, default=2.0, help="segundos entre perguntas (cota)")
     pc = sub.add_parser("poc", help="mede latência, tokens e custo por pergunta")
     pc.add_argument("--limit", type=int, default=10)
+    sub.add_parser("calibrate", help="mede o limite do 'não sei' para o modelo de embedding")
     sub.add_parser("router-eval", help="confere se o roteador acerta eval/router_cases.jsonl")
     sv = sub.add_parser("serve", help="sobe a API HTTP (documentação em /docs)")
     sv.add_argument("--port", type=int, default=8000)
@@ -56,19 +59,22 @@ def main() -> None:
     ch.add_argument("--user", default="aluno-demo", help="id do aluno (use nomes fictícios)")
     args = parser.parse_args()
 
-    llm = GeminiClient()
-    embedder = make_embedder(llm)  # EMBED_PROVIDER=local: embeddings sem sair da máquina
+    embedder = make_embedder()  # padrão: local (EMBED_PROVIDER=gemini usa a API do Google)
     vectors_path, registry_path = storage_paths()
     store = VectorStore.persistent(vectors_path)
+    try:
+        run_command(args, embedder, store, registry_path)
+    finally:
+        store.close()  # conexão SQLite sempre fechada, mesmo se o comando falhar
 
+
+def run_command(args, embedder, store: VectorStore, registry_path: str) -> None:
     if args.command == "ask":
         from src.lc.chain import ask as lc_ask
         from src.lc.chain import tutor_chat
-        from src.lc.retriever import StudyRetriever
+        from src.lc.retriever import make_retriever
 
-        retriever = StudyRetriever(
-            store=store, embed_query=embedder.embed_query, subject=args.subject
-        )
+        retriever = make_retriever(store, embedder, subject=args.subject)
         chat, _ = tutor_chat()
         # mesma retentativa do eval: espera em 429 (cota por minuto) e 503 (sobrecarga)
         result = retry_on_quota(lambda: lc_ask(args.question, retriever, chat))
@@ -78,12 +84,15 @@ def main() -> None:
             print(f"  - [{c['subject']}] {c['reference']} — {c['source']}")
         return
 
-    if args.command == "eval":
-        run_eval_command(llm, embedder, store, args.limit, args.pause)
-        return
-
-    if args.command == "poc":
-        run_poc_command(embedder, store, args.limit)
+    if args.command in ("eval", "poc", "calibrate"):
+        # números publicados: sempre sobre o índice só com material público
+        with closing(public_index(embedder)) as public:
+            if args.command == "eval":
+                run_eval_command(embedder, public, args.limit, args.pause)
+            elif args.command == "poc":
+                run_poc_command(embedder, public, args.limit)
+            else:
+                run_calibrate_command(embedder, public)
         return
 
     if args.command == "serve":
@@ -116,7 +125,7 @@ def main() -> None:
     registry = Registry(registry_path)
     try:
         private = getattr(args, "include_private", False)
-        if private and embedder is llm:
+        if private and not getattr(embedder, "runs_locally", False):
             print(
                 "Atenção: incluindo data/private/. O texto desses arquivos será enviado à API de "
                 "embeddings (no plano gratuito, o provedor pode usar o conteúdo)."
@@ -137,11 +146,11 @@ CHAT_HELP = (
 def run_chat(embedder, store: VectorStore, user_id: str) -> None:
     from src.lc.chain import ask as lc_ask
     from src.lc.chain import tutor_chat
-    from src.lc.retriever import StudyRetriever
+    from src.lc.retriever import make_retriever
     from src.memory.session import TutorSession
     from src.memory.store import MemoryStore
 
-    retriever = StudyRetriever(store=store, embed_query=embedder.embed_query)
+    retriever = make_retriever(store, embedder)
     chat, model = tutor_chat()
     from src.memory.rewrite import rewrite_question
 
@@ -183,9 +192,7 @@ def run_chat(embedder, store: VectorStore, user_id: str) -> None:
             print("Citações: " + ", ".join(reply.citations))
 
 
-def run_eval_command(
-    llm: GeminiClient, embedder, store: VectorStore, limit: int | None, pause: float
-):
+def run_eval_command(embedder, store: VectorStore, limit: int | None, pause: float):
     import os
     from datetime import datetime
 
@@ -200,14 +207,14 @@ def run_eval_command(
     )
     from src.lc.chain import PROMPT_PATH, tutor_chat
     from src.lc.chain import ask as lc_ask
-    from src.lc.retriever import StudyRetriever
+    from src.lc.retriever import make_retriever
 
     items = load_questions(Path("eval/questions.jsonl"))[:limit]
     checkpoint = Path("eval/results/partial.jsonl")
     checkpoint.parent.mkdir(parents=True, exist_ok=True)
     if checkpoint.exists():
         print(f"Retomando de {checkpoint} (apague o arquivo para recomeçar do zero)")
-    retriever = StudyRetriever(store=store, embed_query=embedder.embed_query)
+    retriever = make_retriever(store, embedder)
     chat, tutor_model = tutor_chat()
 
     # juiz: Groq (outra família de modelo, mais cota) se houver chave; senão, o Gemini
@@ -217,8 +224,9 @@ def run_eval_command(
     if groq:
         judge_generate, judge_model = groq.generate_json, f"groq:{groq.model}"
     else:
-        judge_generate = llm.generate_json
-        judge_model = os.environ.get("GEMINI_JUDGE_MODEL", llm.chat_model)
+        gemini = GeminiClient()  # sem Groq, o juiz é o Gemini (exige GEMINI_API_KEY)
+        judge_generate = gemini.generate_json
+        judge_model = os.environ.get("GEMINI_JUDGE_MODEL", gemini.chat_model)
     print(f"Tutor: {tutor_model} · Juiz: {judge_model}")
     rows = evaluate(
         items,
@@ -235,6 +243,7 @@ def run_eval_command(
         "date": datetime.now().strftime("%Y-%m-%d %H:%M"),
         "chat_model": tutor_model,
         "judge_model": judge_model,
+        "embed_model": embedder.embed_model,
         "prompts_hash": file_fingerprint(PROMPT_PATH, JUDGE_PROMPT),
     }
     json_path = save(rows, summary, meta, Path("eval/results"))
@@ -254,7 +263,7 @@ def run_poc_command(embedder, store: VectorStore, limit: int) -> None:
     from src.eval.run_eval import load_questions
     from src.groq_client import GroqClient
     from src.lc.chain import build_answer_chain, format_docs
-    from src.lc.retriever import StudyRetriever
+    from src.lc.retriever import make_retriever
 
     groq = GroqClient.from_env("GROQ_TUTOR_MODEL", "qwen/qwen3.8-27b")
     if groq is None:
@@ -267,10 +276,10 @@ def run_poc_command(embedder, store: VectorStore, limit: int) -> None:
     chain = build_answer_chain(groq.as_runnable())
     items = load_questions(Path("eval/questions.jsonl"))[:limit]
 
+    retriever = make_retriever(store, embedder)
+
     def retrieve(item):
-        # filtra pela matéria da pergunta: só material público vai para o LLM externo
-        r = StudyRetriever(store=store, embed_query=embedder.embed_query, subject=item["subject"])
-        return r.invoke(item["question"])
+        return retriever.invoke(item["question"])
 
     def answer(item, docs):
         ctx = format_docs(docs)
@@ -280,8 +289,67 @@ def run_poc_command(embedder, store: VectorStore, limit: int) -> None:
     for r in rows:
         print(r)
     summary = summarize(rows, prices)
-    print(f"Modelo: groq:{groq.model} · preços US$/1M: {prices}")
-    print(json.dumps(summary, indent=2))
+    from datetime import datetime
+
+    result = {
+        "date": datetime.now().strftime("%Y-%m-%d %H:%M"),
+        "tutor_model": f"groq:{groq.model}",
+        "embed_model": embedder.embed_model,
+        "prices_usd_per_1m": {"input": prices.input_per_m, "output": prices.output_per_m},
+        "rows": rows,
+        "summary": {k: round(v, 3) for k, v in summary.items()},
+    }
+    out = Path(f"eval/results/poc-{datetime.now():%Y-%m-%d}.json")
+    out.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(result["summary"], indent=2))
+    print(f"Resultado salvo em {out}")
+
+
+def public_index(embedder) -> VectorStore:
+    """Índice só com o material público (sem data/private/).
+
+    Eval, PoC e calibração mandam trechos para LLMs externos e geram números publicados no
+    README: precisam rodar sobre o material que está no repositório, igual para qualquer um.
+    """
+    vectors_path, registry_path = storage_paths()
+    store = VectorStore(vectors_path.replace(".db", "-public.db"))
+    registry = Registry(registry_path.replace(".db", "-public.db"))
+    try:
+        sync_directory(DATA_DIR, embedder, store, registry)  # incremental: só o que mudou
+    finally:
+        registry.close()
+    return store
+
+
+def run_calibrate_command(embedder, store: VectorStore) -> None:
+    import json
+    from datetime import date
+
+    from src.embeddings import calibrate
+    from src.eval.run_eval import load_questions
+
+    def nearest(question: str) -> float:
+        return store.search(embedder.embed_query(question), k=1)[0].distance
+
+    items = load_questions(Path("eval/questions.jsonl"))
+    off_topic = load_questions(Path("eval/off_topic.jsonl"))
+    inside = [nearest(q["question"]) for q in items if q["subject"] != "fora-do-material"]
+    outside = [nearest(q["question"]) for q in items if q["subject"] == "fora-do-material"]
+    outside += [nearest(q["question"]) for q in off_topic]
+    limit, margin = calibrate(inside, outside)
+    result = {
+        "date": date.today().isoformat(),
+        "embed_model": embedder.embed_model,
+        "inside": {"count": len(inside), "max": round(max(inside), 3)},
+        "outside": {"count": len(outside), "min": round(min(outside), 3)},
+        "limit": round(limit, 3),
+        "margin": round(margin, 3),
+    }
+    slug = embedder.embed_model.replace("/", "_")
+    out = Path(f"eval/results/threshold-{slug}.json")
+    out.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+    print(f"Registre {limit:.3f} em DISTANCE_LIMITS (src/embeddings.py). Salvo em {out}")
 
 
 if __name__ == "__main__":
