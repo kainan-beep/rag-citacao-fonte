@@ -15,7 +15,8 @@ a compatibilidade com o servidor não é garantida só por rodar aqui.
   (`FASTEMBED_CACHE_PATH=/cache`), fora da imagem.
 - `.dockerignore` deixa de fora `.env`, `assets/data/private/` e os bancos locais.
 - Novo `serve --host`: padrão `127.0.0.1`; o container usa `0.0.0.0` e o `docker run -p
-  127.0.0.1:8000:8000` mantém o acesso só nesta máquina (a API não tem autenticação).
+  127.0.0.1:8000:8000` mantém o acesso só nesta máquina. Atualização: a API ganhou chave
+  (decisão 0007) e o serve em 0.0.0.0 exige `RAG_API_KEYS`.
 - Job `docker` no CI: constrói a imagem num Linux limpo e confere que as dependências
   carregam, que roda sem root e que não há segredo nem material privado dentro.
 

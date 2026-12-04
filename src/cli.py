@@ -109,7 +109,14 @@ def run_command(args, embedder, store: VectorStore, registry_path: str) -> None:
     if args.command == "serve":
         import uvicorn
 
-        # Expor na rede de verdade exige autenticação (fora do escopo).
+        from src.api.auth import is_local_host, load_api_keys
+
+        # fora da máquina, só com chave: sem RAG_API_KEYS a API ficaria aberta para a rede
+        if not is_local_host(args.host) and not load_api_keys():
+            raise SystemExit(
+                f"--host {args.host} expõe a API na rede: configure RAG_API_KEYS no .env "
+                "(ou use --host 127.0.0.1)"
+            )
         uvicorn.run("src.api.app:app", host=args.host, port=args.port)
         return
 

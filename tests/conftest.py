@@ -13,6 +13,7 @@ def ignore_local_distance_limit(monkeypatch):
     Vazio em vez de apagado, porque o load_dotenv() não sobrescreve variável já definida.
     """
     monkeypatch.setenv("RAG_DISTANCE_LIMIT", "")
+    monkeypatch.setenv("RAG_API_KEYS", "")  # idem para as chaves da API do .env local
 
 
 @pytest.fixture(autouse=True)

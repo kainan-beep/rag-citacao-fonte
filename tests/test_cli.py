@@ -97,6 +97,7 @@ def test_calibrate_saves_limit_when_groups_separate(workdir, monkeypatch, capsys
     ("argv", "host"), [((), "127.0.0.1"), (("--host", "10.0.0.5"), "10.0.0.5")]
 )
 def test_serve_is_local_by_default_and_host_is_explicit(workdir, monkeypatch, argv, host):
+    monkeypatch.setenv("RAG_API_KEYS", "x" * 32)  # host exposto exige chave
     calls = []
     monkeypatch.setitem(sys.modules, "uvicorn", type(sys)("uvicorn"))
     sys.modules["uvicorn"].run = lambda app, **kw: calls.append(kw)
@@ -142,3 +143,20 @@ def test_eval_ignores_local_limit_even_after_dotenv_reload(workdir, monkeypatch)
     monkeypatch.setenv("RAG_DISTANCE_LIMIT", "0.01")
     run(monkeypatch, "calibrate")
     assert seen == [0.5]  # o valor do .env não volta
+
+
+def test_serve_refuses_exposed_host_without_api_keys(workdir, monkeypatch):
+    monkeypatch.setitem(sys.modules, "uvicorn", type(sys)("uvicorn"))
+    sys.modules["uvicorn"].run = lambda app, **kw: pytest.fail("não devia subir")
+    monkeypatch.setenv("RAG_API_KEYS", "")
+    with pytest.raises(SystemExit, match="RAG_API_KEYS"):
+        run(monkeypatch, "serve", "--host", "10.0.0.5")
+
+
+def test_serve_accepts_exposed_host_with_api_keys(workdir, monkeypatch):
+    calls = []
+    monkeypatch.setitem(sys.modules, "uvicorn", type(sys)("uvicorn"))
+    sys.modules["uvicorn"].run = lambda app, **kw: calls.append(kw)
+    monkeypatch.setenv("RAG_API_KEYS", "x" * 32)
+    run(monkeypatch, "serve", "--host", "10.0.0.5")
+    assert calls == [{"host": "10.0.0.5", "port": 8000}]

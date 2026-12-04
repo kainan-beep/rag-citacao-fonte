@@ -15,7 +15,7 @@ import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
 from langchain_core.retrievers import BaseRetriever
 from langchain_core.runnables import Runnable
@@ -23,6 +23,7 @@ from langchain_core.runnables import Runnable
 from src.agents.grader import GradeResult, grade_choice, grade_open
 from src.agents.json_call import AgentError
 from src.agents.quiz import generate_quiz
+from src.api.auth import is_valid_key
 from src.api.pending import PendingQuizzes, QuizNotFound, QuizOwnedByAnother
 from src.api.schemas import (
     AskRequest,
@@ -53,6 +54,8 @@ class Services:
     rewrite: Callable[[str, list], str] | None  # reescrita da pergunta (etapa 5)
     memory_path: str  # arquivo SQLite da memória
     indexed_chunks: Callable[[], int]
+    # chaves aceitas no cabeçalho X-API-Key; vazio = API aberta (o serve só deixa subir local)
+    api_keys: frozenset[str] = frozenset()
 
 
 def create_app(services: Services) -> FastAPI:
@@ -91,13 +94,25 @@ def create_app(services: Services) -> FastAPI:
 
     # --- endpoints -------------------------------------------------------------------------
 
+    def require_key(x_api_key: str | None = Header(default=None)) -> None:
+        if services.api_keys and not is_valid_key(x_api_key, services.api_keys):
+            raise HTTPException(401, "chave de API ausente ou inválida")
+
+    protected = [Depends(require_key)]
+
     @app.get("/health", response_model=HealthResponse, tags=["sistema"])
     def health() -> HealthResponse:
         return HealthResponse(
             indexed_chunks=services.indexed_chunks(), rag_model=services.rag_model
         )
 
-    @app.post("/ask", response_model=AskResponse, responses=_docs(502, 503), tags=["rag"])
+    @app.post(
+        "/ask",
+        response_model=AskResponse,
+        responses=_docs(401, 502, 503),
+        dependencies=protected,
+        tags=["rag"],
+    )
     def ask(body: AskRequest) -> AskResponse:
         """Explica, citando a fonte. Com user_id, usa a memória (histórico e erros)."""
         retriever = services.retriever(body.subject)
@@ -113,7 +128,13 @@ def create_app(services: Services) -> FastAPI:
                 answer=result.answer, citations=_cites(result.citations), understood_as=understood
             )
 
-    @app.post("/quiz", response_model=QuizResponse, responses=_docs(502, 503), tags=["rag"])
+    @app.post(
+        "/quiz",
+        response_model=QuizResponse,
+        responses=_docs(401, 502, 503),
+        dependencies=protected,
+        tags=["rag"],
+    )
     def quiz(body: QuizRequest) -> QuizResponse:
         """Cria uma questão de múltipla escolha. O gabarito fica no servidor."""
         q = generate_quiz(body.topic, services.retriever(None), services.generate_json)
@@ -125,7 +146,11 @@ def create_app(services: Services) -> FastAPI:
         )
 
     @app.post(
-        "/grade", response_model=GradeResponse, responses=_docs(403, 404, 502, 503), tags=["rag"]
+        "/grade",
+        response_model=GradeResponse,
+        responses=_docs(401, 403, 404, 502, 503),
+        dependencies=protected,
+        tags=["rag"],
     )
     def grade(body: GradeRequest) -> GradeResponse:
         """Corrige a resposta de uma questão (quiz_id + choice) ou uma afirmação (answer)."""
@@ -157,7 +182,7 @@ def create_app(services: Services) -> FastAPI:
 
     @app.exception_handler(HTTPException)
     async def http_error(_: Request, exc: HTTPException) -> JSONResponse:
-        codes = {403: "forbidden", 404: "not_found"}
+        codes = {401: "unauthorized", 403: "forbidden", 404: "not_found"}
         return error(exc.status_code, codes.get(exc.status_code, "http_error"), str(exc.detail))
 
     # --- auxiliares ------------------------------------------------------------------------
@@ -203,6 +228,7 @@ def _docs(*statuses: int) -> dict:
 
 def build_services() -> Services:
     """Serviços reais, a partir do .env (os mesmos do comando chat)."""
+    from src.api.auth import load_api_keys
     from src.embeddings import make_embedder, storage_paths
     from src.lc.chain import json_generator, rag_chat
     from src.lc.retriever import make_retriever
@@ -233,6 +259,7 @@ def build_services() -> Services:
         rewrite=lambda q, history: rewrite_question(q, history, rag),
         memory_path="memory.db",
         indexed_chunks=count,
+        api_keys=load_api_keys(),
     )
 
 

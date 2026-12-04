@@ -167,3 +167,34 @@ def test_quiz_cannot_be_graded_into_another_students_memory(tmp_path):
     # a questão continua valendo para a dona
     r = client.post("/grade", json={"quiz_id": quiz_id, "choice": "B", "user_id": "ana"})
     assert r.status_code == 200
+
+
+# --- autenticação por chave ---------------------------------------------------------------
+
+KEY = "k" * 40
+OTHER_KEY = "o" * 40
+
+
+@pytest.mark.parametrize(
+    ("headers", "status"),
+    [({}, 401), ({"X-API-Key": "errada"}, 401), ({"X-API-Key": KEY}, 200)],
+)
+def test_ask_requires_a_valid_key_when_keys_are_configured(tmp_path, headers, status):
+    client = make_client(tmp_path, api_keys=frozenset({KEY, OTHER_KEY}))
+    r = client.post("/ask", json={"question": "O racismo prescreve?"}, headers=headers)
+    assert r.status_code == status
+    if status == 401:
+        # mesma resposta para chave ausente e errada: não ajuda quem está adivinhando
+        assert r.json() == {"error": "unauthorized", "detail": "chave de API ausente ou inválida"}
+
+
+def test_every_rag_endpoint_is_protected_but_health_is_open(tmp_path):
+    client = make_client(tmp_path, api_keys=frozenset({KEY}))
+    assert client.post("/quiz", json={"topic": "racismo"}).status_code == 401
+    assert client.post("/grade", json={"answer": "racismo prescreve"}).status_code == 401
+    assert client.get("/health").status_code == 200  # healthcheck do Docker
+
+
+def test_without_keys_api_stays_open_for_local_use(tmp_path):
+    r = make_client(tmp_path).post("/ask", json={"question": "O racismo prescreve?"})
+    assert r.status_code == 200

@@ -119,7 +119,7 @@ not in the material.
 | **US$ 0.96**, **0.78 s**, **3.2 s** | PoC cost of 1,000 questions, p50 and p95 | `python -m src.cli poc` → [result](results/poc-2026-12-04.json) |
 | Correctness **4.53 → 4.80 → 4.73 → 4.67**; correct citation **89% → 96%**; wrong "I don't know" **3 → 1 → 2** | 30-question eval runs: before and after splitting Art. 5 (Gemini), after switching to the local embedding, , after renaming "tutor" to "RAG" in the prompt, and after making the prompts domain-neutral (correctness 4.67, faithfulness 5.0) | [`document/results/`](results) and the [report](../assets/eval-report.md) |
 | **75% / 79%** agreement | Judge scores vs. a human's, on 8 answers | [`config/eval/human_scores.jsonl`](../config/eval/human_scores.jsonl), [details](other/judge-agreement.md) |
-| **202 tests**, **85%** coverage | Run with a fake LLM and embedding, no network | `pytest` |
+| **218 tests**, **85%** coverage | Run with a fake LLM and embedding, no network | `pytest` |
 
 ## The journey, stage by stage
 
@@ -207,7 +207,7 @@ Beyond the choices in [Why these choices](../README.en.md#why-these-choices):
 | Unprivileged user (`rag`), not root | If someone exploits the API, they don't own the container | [test](../tests/test_docker.py#L19) and CI (`whoami`) |
 | Embedding model (2.2 GB) in a volume, outside the image | The image stays small and the model downloads once | `FASTEMBED_CACHE_PATH=/cache` in the [`Dockerfile`](../Dockerfile) |
 | Dependencies installed before the code | Changing code doesn't reinstall everything (layer cache): faster builds | `COPY` order in the [`Dockerfile`](../Dockerfile) |
-| API on `0.0.0.0` only inside the container; `-p 127.0.0.1:8000:8000` outside | The API has no login: it stays reachable only from this machine | `--host` [test](../tests/test_cli.py#L99) |
+| API on `0.0.0.0` only inside the container; `-p 127.0.0.1:8000:8000` outside | Defense in depth: besides the API key (`RAG_API_KEYS`, required to start on `0.0.0.0`), access stays on this machine until HTTPS sits in front | refusal-without-key [test](../tests/test_cli.py#L148) |
 
 ```powershell
 docker build -t rag-api .

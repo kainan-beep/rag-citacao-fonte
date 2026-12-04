@@ -391,3 +391,12 @@ na máquina (`multilingual-e5-large`, [decisão 0005](decisions/0005-local-embed
   índice pequeno não paga uma segunda tabela sincronizada com a indexação incremental
   ([resultado](results/hybrid-2026-12-04.json), [script](../scripts/hybrid_experiment.py)).
 
+## Autenticação da API (2026-12-04)
+
+- **O que fiz:** chave de API no cabeçalho `X-API-Key` (`RAG_API_KEYS`, 32+ caracteres, uma por
+  cliente), comparação em tempo constante, 401 igual para chave ausente e errada, `/health` aberto.
+  O `serve` recusa subir fora de `127.0.0.1` sem chave, e isso inclui o Docker (`0.0.0.0`).
+  [Decisão 0007](decisions/0007-api-key-auth.md).
+- **Problema:** os testes leriam as chaves do `.env` local. Isolados no `conftest.py`, como o limite.
+- **Fica para depois:** HTTPS na frente e limite de requisições por chave.
+

@@ -119,3 +119,4 @@ Cada etapa termina com: código funcionando + testes + `scripts/check.ps1` verde
 | 2026-12-04 | 8 | Reranker local (bge-reranker-v2-m3) testado e descartado: sem ganho de hit@3, não separou e +9,7 s por pergunta ([resultado](../results/rerank-2026-12-04.json)) | |
 | 2026-12-04 | 8 | Auditorias de casos difíceis: 9 bugs corrigidos com teste (citação de "Art. 1.000", "Art. 10", "Art. 5º-A"; resumo sem título sumia; limite inválido aceito; pergunta em branco; questão de outro aluno; JSON embrulhado; corrida nas questões pendentes). 156 → 201 testes, cobertura 85% | |
 | 2026-12-04 | 8 | `## ` dentro de bloco de código corrigido; busca híbrida (FTS5 + RRF) testada: 27/27 no índice público, 26/27 no grande → não adotada ([resultado](../results/hybrid-2026-12-04.json)) | |
+| 2026-12-04 | 8 | Autenticação da API por chave (`X-API-Key`), `serve` recusa host exposto sem chave ([decisão 0007](../decisions/0007-api-key-auth.md)) | HTTPS e limite por chave |
