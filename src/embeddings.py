@@ -32,6 +32,11 @@ class UncalibratedModel(ValueError):
 
 
 def max_distance_for(model: str) -> float:
+    # O limite também depende do acervo: índice maior que o público pede limite próprio,
+    # medido com `scale` (ver document/results/scale-*.json).
+    override = os.environ.get("RAG_DISTANCE_LIMIT")
+    if override:
+        return float(override)
     if model not in DISTANCE_LIMITS:
         raise UncalibratedModel(
             f"o modelo {model!r} não tem limite do 'não sei' calibrado; rode "

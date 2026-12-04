@@ -16,6 +16,7 @@ python -m src.cli serve [--host] [--port 8000]   sobe a API HTTP (documentação
 
 import argparse
 import logging
+import os
 from contextlib import closing
 
 from src.embeddings import make_embedder, storage_paths
@@ -88,6 +89,7 @@ def run_command(args, embedder, store: VectorStore, registry_path: str) -> None:
 
     if args.command in ("eval", "poc", "calibrate"):
         # números publicados: sempre sobre o índice só com material público
+        os.environ.pop("RAG_DISTANCE_LIMIT", None)  # e com o limite calibrado para ele
         with closing(public_index(embedder)) as public:
             if args.command == "eval":
                 run_eval_command(embedder, public, args.limit, args.pause)
@@ -374,21 +376,29 @@ def run_scale_command(embedder, public: VectorStore, full: VectorStore) -> None:
 
     items = load_questions(EVAL_DIR / "questions.jsonl")
     off_topic = load_questions(EVAL_DIR / "off_topic.jsonl")
-    limit = embeddings.max_distance_for(embedder.embed_model)
+    # limite do índice completo (pode vir de RAG_DISTANCE_LIMIT) e o calibrado no público
+    full_limit = embeddings.max_distance_for(embedder.embed_model)
+    override = os.environ.pop("RAG_DISTANCE_LIMIT", None)
+    try:
+        public_limit = embeddings.max_distance_for(embedder.embed_model)
+    finally:
+        if override:
+            os.environ["RAG_DISTANCE_LIMIT"] = override
     queries = {q["question"]: embedder.embed_query(q["question"]) for q in items + off_topic}
 
-    def measure(store: VectorStore) -> dict:
+    def measure(store: VectorStore, limit: float) -> dict:
         summary = measure_scale(items, off_topic, lambda q: store.search(queries[q], k=3), limit)
         private = store.count_source_prefix(PRIVATE_PREFIX)
-        return {"chunks": store.count(), "private_chunks": private} | summary
+        return {"limit": limit, "chunks": store.count(), "private_chunks": private} | summary
 
     result = {
         "date": date.today().isoformat(),
         "embed_model": embedder.embed_model,
-        "limit": limit,
-        "public": measure(public),
-        "full": measure(full),
+        "public": measure(public, public_limit),
+        "full": measure(full, public_limit),
     }
+    if full_limit != public_limit:
+        result["full_recalibrated"] = measure(full, full_limit)
     out = RESULTS_DIR / f"scale-{result['date']}.json"
     out.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps(result, indent=2, ensure_ascii=False))

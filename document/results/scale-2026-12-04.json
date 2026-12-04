@@ -1,8 +1,8 @@
 {
   "date": "2026-12-04",
   "embed_model": "intfloat/multilingual-e5-large",
-  "limit": 0.184,
   "public": {
+    "limit": 0.184,
     "chunks": 28,
     "private_chunks": 0,
     "questions_in_material": 27,
@@ -11,10 +11,11 @@
     "off_topic_questions": 13,
     "off_topic_rejected": 1.0,
     "private_in_top_3": 0.0,
-    "p50_search_ms": 3.3,
-    "p95_search_ms": 3.9
+    "p50_search_ms": 3.0,
+    "p95_search_ms": 3.8
   },
   "full": {
+    "limit": 0.184,
     "chunks": 3167,
     "private_chunks": 3139,
     "questions_in_material": 27,
@@ -23,7 +24,20 @@
     "off_topic_questions": 13,
     "off_topic_rejected": 0.692,
     "private_in_top_3": 0.593,
-    "p50_search_ms": 13.2,
-    "p95_search_ms": 14.8
+    "p50_search_ms": 12.8,
+    "p95_search_ms": 13.7
+  },
+  "full_recalibrated": {
+    "limit": 0.17,
+    "chunks": 3167,
+    "private_chunks": 3139,
+    "questions_in_material": 27,
+    "hit_at_3": 0.889,
+    "false_not_found": 2,
+    "off_topic_questions": 13,
+    "off_topic_rejected": 1.0,
+    "private_in_top_3": 0.593,
+    "p50_search_ms": 12.6,
+    "p95_search_ms": 13.4
   }
 }

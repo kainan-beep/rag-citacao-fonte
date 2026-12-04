@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/kainan-beep/rag-citacao-fonte/actions/workflows/ci.yml/badge.svg)](https://github.com/kainan-beep/rag-citacao-fonte/actions/workflows/ci.yml)
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
-![Tests](https://img.shields.io/badge/tests-174-brightgreen)
+![Tests](https://img.shields.io/badge/tests-176-brightgreen)
 ![Coverage](https://img.shields.io/badge/coverage-84%25-brightgreen)
 
 [Português](README.md) · **English**
@@ -18,7 +18,7 @@
 | **Quality** | correct citation in **96%** of the 30 eval questions; off-material question → says it couldn't find it, without making things up, in **100%** |
 | **Cost** | **US$ 0.96** per 1,000 questions · typical answer in **0.78 s** |
 | **Privacy** | embedding runs on the machine: the material doesn't leave it during indexing |
-| **Engineering** | 174 tests with no network · CI on every commit · Docker image tested in CI · `pip-audit` with 0 vulnerabilities |
+| **Engineering** | 176 tests with no network · CI on every commit · Docker image tested in CI · `pip-audit` with 0 vulnerabilities |
 
 Every number is sourced: see [Where each number comes from](document/details.en.md#where-each-number-comes-from).
 
@@ -240,7 +240,7 @@ The three data paths (indexing, asking and evaluating), each with its own diagra
 | Editing 1 section with the folder watcher on | **1 updated, 17 skipped** (measured when the material had 18 chunks, before the PDF), and the next question already uses the new text |
 | Questions outside the material | "I don't know" **without calling the LLM** |
 | Dependency vulnerabilities (`pip-audit`) | **0**, with no ignores (Chroma was replaced by sqlite-vec, see [decision 0003](document/decisions/0003-chromadb-server-vulns.md)) |
-| Tests | **174**, run in ~4 s without any API calls, 84% coverage |
+| Tests | **176**, run in ~4 s without any API calls, 84% coverage |
 | LLM-as-a-Judge evaluation (30 questions) | correctness **4.67** · citation **4.67** · faithfulness **5.0** (1–5 scale). Qwen RAG and a gpt-oss judge, from another model family, on Groq ([decision 0004](document/decisions/0004-groq-for-eval.md), [report](assets/eval-report.md), [run history](document/details.en.md#where-each-number-comes-from)) |
 | Correct citation, measured without an LLM | **89% → 96%** after splitting Art. 5 · off-material questions → "I don't know" in **100%** |
 | Wrong "I don't know" answers | **2** out of 27 in-material questions: retrieval brought Art. 5 passages, but not the right clause ([limitations](document/rag-limitations.md)) |
@@ -252,13 +252,14 @@ The numbers above use only the public material (28 chunks). To check whether ret
 
 The same 27 in-material and 13 off-topic questions, on both indexes:
 
-| | 28 chunks (public) | 3,167 chunks (+3,139 from the PDFs) |
-|---|---|---|
-| Right passage in the top 3 (hit@3) | **96.3%** | **96.3%** |
-| Off-topic blocked by the "I don't know" limit | **100%** | **69%** (4 of 13 got through) |
-| Search time (p50) | 3.3 ms | 13.2 ms |
+| | 28 chunks (public) | 3,167 chunks, limit 0.184 | 3,167 chunks, limit 0.170 |
+|---|---|---|---|
+| Right passage in the top 3 (hit@3) | **96.3%** | **96.3%** | 88.9% |
+| Wrong "I don't know" | 0 of 27 | 0 of 27 | 2 of 27 |
+| Off-topic blocked by "I don't know" | **100%** | 69% (4 of 13 got through) | **100%** |
+| Search time (p50) | 3.0 ms | 12.8 ms | 12.6 ms |
 
-Retrieval did not get lost among 100 times more chunks. What got worse was the "I don't know" limit (0.184), calibrated on 28 chunks: with more subjects in the index, questions like "Excel" or "photosynthesis" started landing near some passage (between 0.171 and 0.177). Lesson: **the limit depends on the corpus, not just the model**. When the index grows, recalibrate (`calibrate`) with questions from the new corpus.
+Retrieval did not get lost among 100 times more chunks. What got worse was the "I don't know" limit (0.184), calibrated on 28 chunks: with more subjects in the index, questions like "Excel" or "photosynthesis" started landing near some passage (0.171 to 0.177), closer than the worst in-material question (0.182). No limit separates the two groups. I recalibrated to **0.170**, which blocks every off-topic question at the cost of 2 wrong "I don't know" answers: saying it found nothing beats answering outside the material. Lesson: **the limit depends on the corpus, not just the model**. The public index keeps 0.184. The large index uses `RAG_DISTANCE_LIMIT=0.170` (ignored by eval). Next step to win those 2 back: reranking.
 
 ## PoC evaluation: cost, latency and quality
 
@@ -319,7 +320,7 @@ RAG isn't magic: it trades "the model makes things up" for "the model answers wi
 | Limitation | Already done (✓) | Next step (→) |
 |---|---|---|
 | Retrieval can bring the wrong passage | split by structure, subject filter, eval measures citations | hybrid search (keyword + vector) and reranking |
-| The "I don't know" threshold depends on the embedding model | threshold calibrated per model; uncalibrated model fails right away | e5's margin is narrow (0.005): more calibration questions |
+| The "I don't know" threshold depends on the model and the corpus | threshold calibrated per model; uncalibrated model fails right away; `RAG_DISTANCE_LIMIT` for a larger index ([scale](#and-with-3167-chunks)) | with 3,167 chunks no threshold separates the groups: reranking |
 | 3 passages may not be enough for broad questions | configurable k; the judge flags incomplete answers | dynamic k by question type |
 | Uneven chunks (Art. 5: 13,464 characters) | long articles split by clauses, keeping the opening text | measure tokens per chunk; 2 Art. 5 questions still fail |
 | The LLM can still make things up | "only from the passages", "I don't know" without the LLM, judge measures faithfulness | more human scores to calibrate the judge |
@@ -344,7 +345,7 @@ python -m src.cli serve            # start the API (docs at http://127.0.0.1:800
 python -m src.cli eval             # LLM-as-a-Judge on the 30 questions (public-only index)
 python -m src.cli poc              # cost, tokens and latency of 10 questions
 python -m src.cli calibrate        # measure the "I don't know" threshold for the embedding model
-pytest                             # 174 tests, no API calls
+pytest                             # 176 tests, no API calls
 ```
 
 ## Going deeper

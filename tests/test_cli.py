@@ -113,3 +113,11 @@ def test_scale_saves_only_aggregates_and_hides_private_names(workdir, monkeypatc
     assert result["full"]["chunks"] > result["public"]["chunks"] > 0
     assert result["full"]["private_chunks"] > 0 == result["public"]["private_chunks"]
     assert "private/" not in text  # nenhum nome de arquivo privado no resultado
+
+
+def test_scale_reports_recalibrated_limit_next_to_public_one(workdir, monkeypatch):
+    monkeypatch.setattr("src.embeddings.DISTANCE_LIMITS", {"fake-bow-v1": 0.5})
+    monkeypatch.setenv("RAG_DISTANCE_LIMIT", "0.3")
+    run(monkeypatch, "scale")
+    result = json.loads(next(Path("document/results").glob("scale-*.json")).read_text("utf-8"))
+    assert (result["full"]["limit"], result["full_recalibrated"]["limit"]) == (0.5, 0.3)

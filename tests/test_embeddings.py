@@ -89,3 +89,12 @@ def test_local_retriever_rejects_off_topic_that_old_limit_let_through():
             return [0.0]
 
     assert make_retriever(OneHitStore(":memory:"), E5()).invoke("receita de bolo de cenoura") == []
+
+
+def test_limit_can_be_overridden_for_a_bigger_corpus(monkeypatch):
+    from src.embeddings import max_distance_for
+
+    # o limite também depende do acervo: com os PDFs privados, 0,184 deixava passar 4 de 13
+    monkeypatch.setenv("RAG_DISTANCE_LIMIT", "0.170")
+    assert max_distance_for("intfloat/multilingual-e5-large") == 0.170
+    assert max_distance_for("modelo/novo") == 0.170  # escolha explícita de quem roda

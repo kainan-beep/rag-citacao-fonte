@@ -339,3 +339,6 @@ na máquina (`multilingual-e5-large`, [decisão 0005](decisions/0005-local-embed
   4 de 13 perguntas fora do tema caíram abaixo dele (0,171 a 0,177).
 - **Solução / lição:** o limite depende do acervo, não só do modelo; recalibrar ao crescer o índice.
 - **Número:** hit@3 96,3% → 96,3%; fora do tema barrado 100% → 69%; busca p50 3,3 → 13,2 ms.
+- **Recalibração:** no índice grande nenhum limite separa os grupos (material até 0,182, fora a
+  partir de 0,171). Escolhi 0,170 via `RAG_DISTANCE_LIMIT`: fora do tema barrado 69% → 100%,
+  ao custo de 2 "não sei" indevidos (hit@3 96,3% → 88,9%). O índice público segue com 0,184.
