@@ -34,7 +34,32 @@ Quem estuda para concurso acumula PDFs, leis, resumos e aulas de várias matéri
 - **Memória por aluno:** numa sessão nova, o RAG lembra o que você errou ("Da última vez você errou: Art. 5º. Quer revisar?") e entende perguntas de continuação ("e qual é a pena?" depois de falar de racismo) ([teste 1](tests/test_memory.py#L52), [teste 2](tests/test_rewrite.py#L58)).
 - **Avaliação com LLM-as-a-Judge:** 30 perguntas com gabarito, notas por matéria e uma métrica objetiva que não depende de LLM.
 
-![Agentes: roteador, explicador, gerador de questões, corretor e memória](docs/assets/agents-router.svg)
+```text
+AGENTES: quem atende cada mensagem
+
+  Mensagem: "me faz uma questão sobre crase"
+      │
+      ▼
+  ┌─ ROTEADOR (do mais barato para o mais caro) ───────────────────────────┐
+  │ 1. Atalho sem LLM: questão pendente + só "B" → corretor                │
+  │ 2. LLM com JSON validado, vendo o contexto ("faz outra")               │
+  │ 3. LLM falhou? → "explicar": o RAG nunca cai por isso                  │
+  └──────────┬─────────────────────────┬─────────────────────────┬─────────┘
+             ▼                         ▼                         ▼
+  ┌────────────────────┐    ┌────────────────────┐    ┌────────────────────┐
+  │ Explicador         │    │ Gerador de         │    │ Corretor           │
+  │ RAG com citação    │    │ questões A–E       │    │ compara com o      │
+  │ + memória          │    │ com gabarito       │    │ gabarito           │
+  └────────────────────┘    └────────────────────┘    └──────────┬─────────┘
+                                                                 ▼
+                                               ┌──────────────────────────────────┐
+                                               │ Memória do aluno: acertos e      │
+                                               │ erros ("Da última vez você       │
+                                               │ errou: Art. 5º. Quer revisar?")  │
+                                               └──────────────────────────────────┘
+
+Resultado: 20 de 20 frases para o agente certo, incluindo gíria, injeção e "faz outra".
+```
 
 ## Exemplo real
 
@@ -67,7 +92,24 @@ Uma pergunta, **duas fontes de tipos diferentes** (lei e transcrição de aula),
 | `POST /grade` | `quiz_id` + `choice`, **ou** `answer` (afirmação livre) | veredito, explicação com referência e a alternativa certa |
 | `GET /health` | — | status, trechos indexados e modelo do RAG |
 
-![API: o gabarito fica no servidor entre /quiz e /grade](docs/assets/api-quiz-grade.svg)
+```text
+API: o gabarito nunca sai do servidor
+
+   Cliente (app)                         Servidor (FastAPI)
+     │                                              │
+     │ 1. POST /quiz {"topic": "crase"}             │  sorteia a questão e GUARDA o gabarito
+     │ ───────────────────────────────────────────► │
+     │ 2. 200: enunciado + A–E + quiz_id            │  o gabarito não vai junto
+     │ ◄─────────────────────────────────────────── │
+     │ 3. POST /grade {quiz_id, "choice": "C"}      │  corrige uma vez só
+     │ ───────────────────────────────────────────► │
+     │ 4. 200: veredito + explicação + referência   │  anota o acerto ou erro na memória
+     │ ◄─────────────────────────────────────────── │
+
+Quando algo dá errado, a API responde com código estável em vez de cair:
+  422 entrada inválida · 404 questão já corrigida · 500 erro inesperado (vai para o log)
+  502 saída inválida do LLM · 503 cota do LLM esgotada
+```
 
 ```python
 import httpx
@@ -87,9 +129,62 @@ httpx.post("http://127.0.0.1:8000/grade", json={"quiz_id": quiz["quiz_id"], "cho
 
 O sistema faz duas coisas, em dois momentos diferentes:
 
-![Indexação: Ingestão, Chunking, Indexação incremental, Embedding e Banco vetorial](docs/assets/flow-1-indexacao.svg)
+```text
+① INDEXAÇÃO: roda ao indexar, ou sozinha quando o monitor vê um arquivo salvo
 
-![RAG: Query, Retrieval, Prompt, LLM e Grounding](docs/assets/flow-2-rag.svg)
+  data/<matéria>/   lei · resumo · aula · PDF
+            │
+            ▼
+  ┌───────────────────┐
+  │ 1. Ingestão       │  lê os arquivos; a pasta define a matéria
+  └─────────┬─────────┘
+            ▼
+  ┌───────────────────┐
+  │ 2. Chunking       │  corta por estrutura: lei → artigo, resumo → seção,
+  └─────────┬─────────┘  aula → parágrafo, PDF → página
+            ▼
+  ┌───────────────────┐
+  │ 3. Hash           │  SHA-256 + data + modelo: igual à última vez? pula
+  └─────────┬─────────┘  (editei 1 seção → 1 atualizado, 17 ignorados)
+            ▼
+  ┌───────────────────┐
+  │ 4. Embedding      │  texto → 1024 números (multilingual-e5-large)
+  └─────────┬─────────┘  roda na máquina: o texto não sai dela
+            ▼
+  ┌───────────────────┐
+  │ 5. Banco vetorial │  sqlite-vec: guarda os vetores e acha os mais próximos
+  └───────────────────┘
+```
+
+```text
+② RAG: roda a cada pergunta do aluno
+
+  "Quais são os Poderes da União?"
+            │
+            ▼
+  ┌───────────────────┐
+  │ 1. Query          │  a pergunta vira números com o MESMO modelo dos pedaços
+  └─────────┬─────────┘  (outro modelo = outra régua: não dá para comparar)
+            ▼
+  ┌───────────────────┐
+  │ 2. Retrieval      │  pega os 3 pedaços mais próximos no banco vetorial
+  └─────────┬─────────┘
+            │
+            ├── nenhum pedaço com distância até 0,184? ──► "Não sei com base no material."
+            │                                              (sem chamar o LLM)
+            ▼
+  ┌───────────────────┐
+  │ 3. Prompt         │  regras + pedaços (como dados, não ordens) + pergunta
+  └─────────┬─────────┘
+            ▼
+  ┌───────────────────┐
+  │ 4. LLM            │  Qwen3.8-27B na Groq (ou Gemini), temperatura 0
+  └─────────┬─────────┘
+            ▼
+  ┌───────────────────┐
+  │ 5. Grounding      │  resposta com [Art. 2º — arquivo]; a lista de citações
+  └───────────────────┘  vem da busca, não do modelo
+```
 
 O elo entre as duas etapas é o **banco vetorial**: a etapa ① guarda os pedaços nele, e a etapa ② busca neles.
 
@@ -149,7 +244,19 @@ Os três caminhos de dados (indexar, perguntar e avaliar), com um diagrama para 
 | Tempo da busca | **55 ms** | Campo `avg_retrieval_s` |
 | **Qualidade** | acerto **4,67** e fidelidade **4,93**, numa escala de 1 a 5 | [Relatório do eval](docs/assets/eval-report.md): 30 perguntas avaliadas por outro modelo (gpt-oss-120b) |
 
-![Custo e latência da PoC](docs/assets/poc-cost-latency.svg)
+```text
+CUSTO: US$ 0,96 por 1.000 perguntas (Qwen3.8-27B na Groq)
+  entrada  ██████████████████████████████            US$ 0,73 (76%) · 911 tokens × US$ 0,80/milhão
+  saída    █████████▌                                US$ 0,23 (24%) ·  57 tokens × US$ 4,00/milhão
+
+LATÊNCIA (barras na mesma escala)
+  busca    ▌                                         55 ms   (embedding + banco, na máquina)
+  p50      █████████▌                                0,78 s  (metade das perguntas abaixo disso)
+  p95      ████████████████████████████████████████  3,2 s   (as mais lentas)
+
+Lição: a entrada é quase toda feita dos trechos enviados; mandar menos trechos
+economiza mais que encurtar a resposta. Quase todo o tempo é a chamada ao LLM.
+```
 
 **A conta do custo**, passo a passo:
 
@@ -177,7 +284,25 @@ Os cálculos têm teste: [conta do custo](tests/test_poc.py#L38), [tempo da busc
 
 Cada pedaço do material ganha uma **impressão digital**: o SHA-256 do texto, junto com a data da redação e o modelo de embedding. Antes de processar, o sistema compara essa impressão com a da última vez. Se for igual, pula; se mudou, refaz só aquele pedaço; se sumiu, apaga.
 
-![Vantagens da indexação incremental com hash](docs/assets/hash-benefits.svg)
+```text
+Cada pedaço ganha uma impressão digital (SHA-256). Não mudou? Nada é refeito.
+
+  ECONOMIA              QUALIDADE             INTEGRIDADE           MANUTENÇÃO
+  ────────              ─────────             ───────────           ──────────
+  0 embeddings ao       segundos do salvar    falha no meio nunca   rodar de novo nunca
+  reindexar sem         à resposta nova       marca texto velho     custa caro
+  mudanças                                    como novo
+                        sem trechos                                 monitor indexa
+  1 seção editada       apagados na busca     rodar 10 vezes =      ao salvar
+  = 1 embedding,                              rodar 1 vez
+  não 28                sem vetores de 2                            log claro: "1
+                        modelos misturados    reconstrói se o       atualizado, 17
+  custo acompanha a                           banco sumir           ignorados"
+  mudança, não o        sem duplicatas
+  tamanho do acervo
+
+Limite honesto: o hash detecta mudança; não protege contra quem consegue alterar data/.
+```
 
 <details>
 <summary><b>Detalhes de cada vantagem</b></summary>
@@ -233,7 +358,30 @@ Como o projeto se protege:
 
 Ao trocar o Gemini pelo modelo local, uma parte do sistema continuou usando a régua do modelo antigo: o **limite do "não sei"**. A busca só aceita trechos a uma distância de até X da pergunta, e esse X era 0,35, calibrado com o Gemini. Só que cada modelo espalha os vetores de um jeito.
 
-![Cada modelo mede distância com a sua própria régua](docs/assets/embedding-threshold.svg)
+```text
+Cada modelo de embedding mede distância com a sua própria régua
+
+Cada pergunta é comparada com o trecho mais próximo do material. Quanto menor a
+distância, mais parecido. O limite (┃) separa "é do material" de "não sei".
+
+  distância →     0,0       0,1       0,2       0,3       0,4
+                  ┼─────────┼─────────┼─────────┼─────────┼─────
+
+  Gemini                              ▓▓▓▓▓▓▓▓▓      ┃   ░░░░░
+  limite 0,35                         material ≤ 0,28    fora ≥ 0,39
+
+  e5 (local)                  ▓▓▓▓▓▓┃░░░●░░          ┆
+  limite 0,184       material ≤ 0,182
+                                     fora ≥ 0,187
+                                        └ "bolo de cenoura": 0,225
+                                                     └ régua do Gemini (0,35) usada por engano
+
+  ▓ perguntas do material   ░ perguntas fora do tema   ┃ limite calibrado   ┆ limite antigo
+
+O bug: com a régua do Gemini, o bolo de cenoura (0,225) ficava abaixo de 0,35 e passava
+como "do material". Nada dava erro. Correção: limite medido por modelo (comando
+`calibrate`); modelo sem limite medido falha na hora.
+```
 
 - **O que acontecia:** com o modelo local, "receita de bolo de cenoura" fica a 0,225 do trecho mais próximo, abaixo de 0,35. A pergunta passava como "do material" e ia para o LLM, em vez de receber "não sei".
 - **Por que é perigoso:** nada dá erro. O RAG simplesmente passa a responder o que não está no material, a mesma perda silenciosa descrita acima.
@@ -245,7 +393,17 @@ Ao trocar o Gemini pelo modelo local, uma parte do sistema continuou usando a r�
 
 RAG não é mágica: troca "o modelo inventa" por "o modelo responde com o que a busca trouxer", e a busca também erra. Cada limitação abaixo tem o que **já está feito** (✓) e o **próximo passo** (→).
 
-![Limitações do RAG e como lidar com elas](docs/assets/rag-limits.svg)
+| Limitação | O que o projeto já faz (✓) | Próximo passo (→) |
+|---|---|---|
+| A busca pode trazer o trecho errado | chunk por estrutura, filtro por matéria, eval mede a citação | busca híbrida (palavra-chave + vetor) e reranking |
+| Limite do "não sei" depende do modelo de embedding | limite calibrado por modelo; sem calibração, erro na hora | margem do e5 é estreita (0,005): mais perguntas de calibração |
+| Só 3 trechos podem não bastar para perguntas amplas | k configurável; o juiz aponta respostas incompletas | k dinâmico conforme o tipo de pergunta |
+| Pedaços desiguais (Art. 5º: 13.464 caracteres) | artigo longo dividido por incisos, com o caput | medir tokens por pedaço; 2 perguntas do Art. 5º ainda falham |
+| O LLM ainda pode inventar | "só com os trechos", "não sei" sem LLM, juiz mede fidelidade | mais notas humanas para calibrar o juiz |
+| Documento malicioso ("ignore as regras") | trechos tratados como dados, delimitados, com teste | filtro de conteúdo suspeito na ingestão |
+| Material desatualizado | indexação incremental + monitor de pasta | — |
+| Depende de serviços externos | embedding local; `LLMClient` trocável; nova tentativa em 429/503 | LLM local (ex.: Ollama) para nada sair da máquina |
+| Pergunta que não é de busca ("quantos artigos há?") | — | roteador manda para consulta estruturada (SQL) |
 
 **Prova real, com antes e depois:** na primeira avaliação, as 3 falhas foram perguntas sobre o Art. 5º. A busca achava o artigo certo em 1º lugar, mas, com 13.464 caracteres, o vetor dele ficava "diluído" (distância 0,36 a 0,40, acima do limite de 0,35 que o Gemini usava). Dividi artigos longos em grupos de incisos, cada um com o caput, e juntei o parágrafo de 74 caracteres ao anterior. Resultado: citação certa de **89% para 96%**, falhas de **3 para 1**, sem mexer no limite. A pergunta que ainda falhava ("casa à noite", distância 0,377) ficou registrada como próximo passo; com o embedding local, são 2 falhas, ambas no Art. 5º. Detalhes em [docs/rag-limitations.md](docs/rag-limitations.md).
 

@@ -36,7 +36,32 @@ Exam candidates pile up PDFs, laws, notes and lectures across many subjects and 
 - **Per-student memory:** in a new session, the RAG remembers what you got wrong ("Last time you got Art. 5 wrong. Want to review?") and understands follow-up questions ("and what's the penalty?" after talking about racism) ([test 1](tests/test_memory.py#L52), [test 2](tests/test_rewrite.py#L58)).
 - **LLM-as-a-Judge evaluation:** 30 questions with answer keys, scores per subject and an objective metric that doesn't depend on an LLM.
 
-![Agents: router, explainer, quiz generator, grader and memory](docs/assets/agents-router.svg)
+```text
+AGENTS: who handles each message
+
+  Message: "me faz uma questão sobre crase" (quiz me on crase)
+      │
+      ▼
+  ┌─ ROUTER (cheapest path first) ─────────────────────────────────────────┐
+  │ 1. No-LLM shortcut: pending quiz + just "B" → grader                   │
+  │ 2. LLM with validated JSON, seeing context ("make another")            │
+  │ 3. LLM failed? → "explain": RAG never goes down for it                 │
+  └──────────┬─────────────────────────┬─────────────────────────┬─────────┘
+             ▼                         ▼                         ▼
+  ┌────────────────────┐    ┌────────────────────┐    ┌────────────────────┐
+  │ Explainer          │    │ Quiz generator     │    │ Grader             │
+  │ RAG with citation  │    │ A–E questions      │    │ compares with      │
+  │ + memory           │    │ with answer key    │    │ the answer key     │
+  └────────────────────┘    └────────────────────┘    └──────────┬─────────┘
+                                                                 ▼
+                                               ┌──────────────────────────────────┐
+                                               │ Student memory: hits and         │
+                                               │ mistakes ("Last time you         │
+                                               │ missed Art. 5. Review it?")      │
+                                               └──────────────────────────────────┘
+
+Result: 20 out of 20 messages to the right agent, including slang, injection and "make another".
+```
 
 ## Real example
 
@@ -71,7 +96,24 @@ One question, **two sources of different kinds** (a law and a lecture transcript
 | `POST /grade` | `quiz_id` + `choice`, **or** `answer` (a free-form claim) | verdict, explanation with source and the correct option |
 | `GET /health` | — | status, indexed chunks and RAG model |
 
-![API: the answer key stays on the server between /quiz and /grade](docs/assets/api-quiz-grade.svg)
+```text
+API: the answer key never leaves the server
+
+   Client (app)                          Server (FastAPI)
+     │                                              │
+     │ 1. POST /quiz {"topic": "crase"}             │  picks a question and KEEPS the key
+     │ ───────────────────────────────────────────► │
+     │ 2. 200: question + A–E + quiz_id             │  the key is not sent
+     │ ◄─────────────────────────────────────────── │
+     │ 3. POST /grade {quiz_id, "choice": "C"}      │  grades it only once
+     │ ───────────────────────────────────────────► │
+     │ 4. 200: verdict + explanation + reference    │  records the hit or miss in memory
+     │ ◄─────────────────────────────────────────── │
+
+When something goes wrong, the API answers with a stable code instead of crashing:
+  422 invalid input · 404 already graded · 500 unexpected error (logged)
+  502 invalid LLM output · 503 LLM quota exhausted
+```
 
 ```python
 import httpx
@@ -89,11 +131,64 @@ httpx.post("http://127.0.0.1:8000/grade", json={"quiz_id": quiz["quiz_id"], "cho
 
 ## Architecture
 
-The system does two things, at two different moments (diagrams in Portuguese):
+The system does two things, at two different moments:
 
-![Indexing: Ingestion, Chunking, Incremental indexing, Embedding and Vector store](docs/assets/flow-1-indexacao.svg)
+```text
+① INDEXING: runs on index, or by itself when the watcher sees a saved file
 
-![RAG: Query, Retrieval, Prompt, LLM and Grounding](docs/assets/flow-2-rag.svg)
+  data/<subject>/   law · notes · lecture · PDF
+            │
+            ▼
+  ┌───────────────────┐
+  │ 1. Ingestion      │  reads the files; the folder sets the subject
+  └─────────┬─────────┘
+            ▼
+  ┌───────────────────┐
+  │ 2. Chunking       │  splits by structure: law → article, notes → section,
+  └─────────┬─────────┘  lecture → paragraph, PDF → page
+            ▼
+  ┌───────────────────┐
+  │ 3. Hash           │  SHA-256 + date + model: same as last time? skip
+  └─────────┬─────────┘  (edited 1 section → 1 updated, 17 skipped)
+            ▼
+  ┌───────────────────┐
+  │ 4. Embedding      │  text → 1024 numbers (multilingual-e5-large)
+  └─────────┬─────────┘  runs on the machine: the text never leaves it
+            ▼
+  ┌───────────────────┐
+  │ 5. Vector store   │  sqlite-vec: stores vectors and finds the nearest ones
+  └───────────────────┘
+```
+
+```text
+② RAG: runs for every student question
+
+  "Quais são os Poderes da União?" (what are the branches of government?)
+            │
+            ▼
+  ┌───────────────────┐
+  │ 1. Query          │  the question becomes numbers with the SAME model as the chunks
+  └─────────┬─────────┘  (another model = another ruler: not comparable)
+            ▼
+  ┌───────────────────┐
+  │ 2. Retrieval      │  takes the 3 nearest chunks from the vector store
+  └─────────┬─────────┘
+            │
+            ├── no chunk within distance 0.184? ──► "Não sei com base no material."
+            │                                        (I don't know; no LLM call)
+            ▼
+  ┌───────────────────┐
+  │ 3. Prompt         │  rules + chunks (as data, not orders) + question
+  └─────────┬─────────┘
+            ▼
+  ┌───────────────────┐
+  │ 4. LLM            │  Qwen3.8-27B on Groq (or Gemini), temperature 0
+  └─────────┬─────────┘
+            ▼
+  ┌───────────────────┐
+  │ 5. Grounding      │  answer with [Art. 2º — file]; the citation list
+  └───────────────────┘  comes from retrieval, not from the model
+```
 
 The link between them is the **vector store**: stage ① writes the chunks into it, and stage ② searches them.
 
@@ -153,7 +248,19 @@ The three data paths (indexing, asking and evaluating), each with its own diagra
 | Retrieval time | **55 ms** | `avg_retrieval_s` field |
 | **Quality** | correctness **4.67** and faithfulness **4.93**, on a 1-5 scale | [Eval report](docs/assets/eval-report.md): 30 questions graded by another model (gpt-oss-120b) |
 
-![PoC cost and latency](docs/assets/poc-cost-latency.svg)
+```text
+COST: US$ 0.96 per 1,000 questions (Qwen3.8-27B on Groq)
+  input    ██████████████████████████████            US$ 0.73 (76%) · 911 tokens × US$ 0.80/million
+  output   █████████▌                                US$ 0.23 (24%) ·  57 tokens × US$ 4.00/million
+
+LATENCY (bars on the same scale)
+  search   ▌                                         55 ms   (embedding + store, on the machine)
+  p50      █████████▌                                0.78 s  (half the questions are faster)
+  p95      ████████████████████████████████████████  3.2 s   (the slowest ones)
+
+Lesson: input is almost all retrieved passages; sending fewer passages saves more
+than shortening the answer. Almost all of the time is the LLM call.
+```
 
 **The cost math**, step by step:
 
@@ -181,7 +288,25 @@ The math is tested: [cost math](tests/test_poc.py#L38), [retrieval timed apart f
 
 Each chunk gets a **fingerprint**: the SHA-256 of its text, plus its version date and the embedding model. Before processing, the system compares it with last time's. Same: skip; changed: redo just that chunk; gone: delete it.
 
-![Benefits of hash-based incremental indexing](docs/assets/hash-benefits.svg)
+```text
+Each chunk gets a fingerprint (SHA-256). Unchanged? Nothing is redone.
+
+  COST                  QUALITY               INTEGRITY             MAINTENANCE
+  ────                  ───────               ─────────             ───────────
+  0 embeddings on       seconds from save     a crash never marks   re-running is
+  re-index with no      to the new answer     old text as new       never expensive
+  changes
+                        no deleted chunks     run 10 times =        watcher indexes
+  1 edited section      in search             run once              on save
+  = 1 embedding,
+  not 28                no vectors from 2     rebuilds if the       clear log: "1
+                        models mixed          store vanishes        updated, 17
+  cost follows the                                                  skipped"
+  change, not the       no duplicates
+  collection size
+
+Honest limit: the hash detects change; it doesn't protect against someone who can edit data/.
+```
 
 <details>
 <summary><b>Details of each benefit</b></summary>
@@ -232,7 +357,30 @@ How the project guards against it:
 
 When Gemini was replaced by the local model, one part of the system kept using the old model's ruler: the **"I don't know" threshold**. Retrieval only accepts passages within a distance X of the question, and X was 0.35, calibrated with Gemini. But each model spreads its vectors differently.
 
-![Each model measures distance with its own ruler (image in Portuguese)](docs/assets/embedding-threshold.svg)
+```text
+Each embedding model measures distance with its own ruler
+
+Each question is compared with the nearest passage of the material. Smaller distance
+means more similar. The threshold (┃) separates "in the material" from "I don't know".
+
+  distance →      0.0       0.1       0.2       0.3       0.4
+                  ┼─────────┼─────────┼─────────┼─────────┼─────
+
+  Gemini                              ▓▓▓▓▓▓▓▓▓      ┃   ░░░░░
+  threshold 0.35                      material ≤ 0.28    off ≥ 0.39
+
+  e5 (local)                  ▓▓▓▓▓▓┃░░░●░░          ┆
+  threshold 0.184    material ≤ 0.182
+                                     off ≥ 0.187
+                                        └ "carrot cake": 0.225
+                                                     └ Gemini's ruler (0.35) used by mistake
+
+  ▓ in-material questions   ░ off-topic questions   ┃ calibrated threshold   ┆ old threshold
+
+The bug: with Gemini's ruler, carrot cake (0.225) fell below 0.35 and passed as "in the
+material". Nothing errored. Fix: a threshold measured per model (`calibrate` command);
+a model with no measured threshold fails right away.
+```
 
 - **What happened:** with the local model, "carrot cake recipe" is 0.225 away from the nearest passage, below 0.35. The question passed as "in the material" and went to the LLM instead of getting "I don't know".
 - **Why it is dangerous:** nothing errors out. The RAG simply starts answering what is not in the material, the same silent loss described above.
@@ -242,9 +390,19 @@ When Gemini was replaced by the local model, one part of the system kept using t
 
 ## RAG limitations (and how this project handles them)
 
-RAG isn't magic: it trades "the model makes things up" for "the model answers with whatever retrieval brings", and retrieval makes mistakes too. Each limitation below shows what is **already done** (✓) and the **next step** (→) (image in Portuguese).
+RAG isn't magic: it trades "the model makes things up" for "the model answers with whatever retrieval brings", and retrieval makes mistakes too. Each limitation below shows what is **already done** (✓) and the **next step** (→).
 
-![RAG limitations and how to handle them](docs/assets/rag-limits.svg)
+| Limitation | Already done (✓) | Next step (→) |
+|---|---|---|
+| Retrieval can bring the wrong passage | split by structure, subject filter, eval measures citations | hybrid search (keyword + vector) and reranking |
+| The "I don't know" threshold depends on the embedding model | threshold calibrated per model; uncalibrated model fails right away | e5's margin is narrow (0.005): more calibration questions |
+| 3 passages may not be enough for broad questions | configurable k; the judge flags incomplete answers | dynamic k by question type |
+| Uneven chunks (Art. 5: 13,464 characters) | long articles split by clauses, keeping the opening text | measure tokens per chunk; 2 Art. 5 questions still fail |
+| The LLM can still make things up | "only from the passages", "I don't know" without the LLM, judge measures faithfulness | more human scores to calibrate the judge |
+| Malicious document ("ignore the rules") | passages treated as data, delimited, with a test | suspicious-content filter at ingestion |
+| Outdated material | incremental indexing + folder watcher | — |
+| Depends on external services | local embedding; swappable `LLMClient`; retry on 429/503 | local LLM (e.g. Ollama) so nothing leaves the machine |
+| Questions that aren't search ("how many articles are there?") | — | router sends them to a structured query (SQL) |
 
 **Real evidence, before and after:** in the first evaluation, all 3 failures were questions about Art. 5. Retrieval ranked the right article first, but at 13,464 characters its vector was "diluted" (distance 0.36–0.40, above the 0.35 threshold Gemini used). I split long articles into groups of clauses, each keeping the article's opening text, and merged a 74-character paragraph into the previous one. Result: correct citations **89% → 96%**, failures **3 → 1**, without touching the threshold. The one still failing then ("house at night", distance 0.377) was logged as a next step; with the local embedding there are 2 failures, both on Art. 5. Details in [docs/rag-limitations.md](docs/rag-limitations.md).
 
