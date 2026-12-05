@@ -332,3 +332,11 @@ def test_demo_still_accepts_a_key_and_skips_demo_limits(tmp_path):
     headers = {"X-API-Key": KEY, "X-Forwarded-For": "1.1.1.1"}
     codes = [client.post("/ask", json=ASK, headers=headers).status_code for _ in range(3)]
     assert codes == [200, 200, 200]
+
+
+def test_demo_refused_request_does_not_spend_daily_cap(tmp_path):
+    # achado no teste real: um 403 (memória) gastava vaga do teto e pausava a demo antes da hora
+    client = demo_client(tmp_path, daily=1)
+    headers = {"X-Forwarded-For": "1.1.1.1"}
+    client.post("/ask", json=ASK | {"user_id": "visitante"}, headers=headers)
+    assert client.post("/ask", json=ASK, headers=headers).status_code == 200

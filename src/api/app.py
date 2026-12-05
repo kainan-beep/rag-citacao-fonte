@@ -132,14 +132,6 @@ def create_app(services: Services) -> FastAPI:
                     "limite de requisições atingido; tente de novo mais tarde",
                     headers={"Retry-After": str(math.ceil(wait))},
                 )
-        if visitor and services.daily_cap:
-            wait = services.daily_cap.check()
-            if wait is not None:
-                raise HTTPException(
-                    503,
-                    "a demo atingiu o limite de perguntas de hoje; volta à meia-noite (UTC)",
-                    headers={"Retry-After": str(math.ceil(wait))},
-                )
 
     protected = [Depends(require_key)]
 
@@ -168,7 +160,7 @@ def create_app(services: Services) -> FastAPI:
     )
     def ask(body: AskRequest, request: Request) -> AskResponse:
         """Explica, citando a fonte. Com user_id, usa a memória (histórico e erros)."""
-        reject_memory_for_visitors(request, body.user_id)
+        admit_visitor(request, body.user_id, services.daily_cap)
         retriever = services.retriever(body.subject)
         if body.user_id is None:
             result = lc_ask(body.question, retriever, services.rag)
@@ -198,7 +190,7 @@ def create_app(services: Services) -> FastAPI:
     )
     def quiz(body: QuizRequest, request: Request) -> QuizResponse:
         """Cria uma questão de múltipla escolha. O gabarito fica no servidor."""
-        reject_memory_for_visitors(request, body.user_id)
+        admit_visitor(request, body.user_id, services.daily_cap)
         q = generate_quiz(body.topic, services.retriever(None), services.generate_json)
         quiz_id = quizzes.add(q, body.user_id)
         if body.user_id:
@@ -216,7 +208,7 @@ def create_app(services: Services) -> FastAPI:
     )
     def grade(body: GradeRequest, request: Request) -> GradeResponse:
         """Corrige a resposta de uma questão (quiz_id + choice) ou uma afirmação (answer)."""
-        reject_memory_for_visitors(request, body.user_id)
+        admit_visitor(request, body.user_id, services.daily_cap)
         correct_choice = None
         user_id = body.user_id
         if body.quiz_id is not None:
@@ -297,9 +289,22 @@ def client_ip(request: Request) -> str:
     return request.client.host if request.client else "desconhecido"
 
 
-def reject_memory_for_visitors(request: Request, user_id: str | None) -> None:
-    if user_id and getattr(request.state, "visitor", False):
+def admit_visitor(request: Request, user_id: str | None, cap: DailyCap | None) -> None:
+    """Freios da demo que dependem do corpo do pedido, na ordem certa: primeiro recusa o que
+    não vai rodar (memória), só depois gasta uma vaga do teto diário. Ao contrário, um 403
+    consumiria vaga e pausaria a demo antes da hora.
+    """
+    if not getattr(request.state, "visitor", False):
+        return
+    if user_id:
         raise HTTPException(403, "memória por usuário desligada na demo pública")
+    wait = cap.check() if cap else None
+    if wait is not None:
+        raise HTTPException(
+            503,
+            "a demo atingiu o limite de perguntas de hoje; volta à meia-noite (UTC)",
+            headers={"Retry-After": str(math.ceil(wait))},
+        )
 
 
 def error(status: int, code: str, detail: str) -> JSONResponse:
