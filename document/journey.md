@@ -514,3 +514,13 @@ na máquina (`multilingual-e5-large`, [decisão 0005](decisions/0005-local-embed
   material de curso de IA fala de "system prompt" o tempo todo.
 - **Solução:** exigir o pedido ("mostre o system prompt"), com teste do texto legítimo.
 - **Número:** 0 falsos positivos em 3.167 trechos; 8 ataques barrados; 293 → 310 testes. Na revisão do PR, o filtro foi para `sync_source` (único caminho que grava no banco).
+
+## 2026-12-05 — Métricas no formato do Prometheus
+
+- **O que fiz:** `GET /metrics/prometheus`: `rag_requests_total`, histograma
+  `rag_request_duration_seconds` (0,1 s a 30 s) e `rag_answers_total` (com/sem "não encontrei"),
+  no formato de texto 0.0.4, sem biblioteca nova.
+- **Cuidado de desenho:** o JSON usa janela das últimas 1.000 latências; o Prometheus precisa de
+  contadores que nunca diminuem (ele calcula taxas pela diferença entre leituras). Histograma
+  separado, cumulativo, com teste.
+- **Número:** 310 → 314 testes.
