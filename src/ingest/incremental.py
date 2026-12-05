@@ -25,6 +25,7 @@ from src.ingest.chunkers import Chunk
 from src.ingest.hashing import content_hash
 from src.ingest.loader import load_file, source_files
 from src.ingest.registry import IndexedState, Registry
+from src.ingest.screening import screen
 from src.llm_client import LLMClient
 from src.retrieval.store import VectorStore
 
@@ -38,6 +39,7 @@ class SyncReport:
     skipped: int = 0
     removed: int = 0
     failed: int = 0  # arquivos que não puderam ser lidos
+    quarantined: int = 0  # trechos suspeitos de prompt injection, fora do índice
 
     def add(self, other: "SyncReport") -> None:
         for f in fields(self):
@@ -48,6 +50,8 @@ class SyncReport:
             f"{self.inserted} inseridos, {self.updated} atualizados, "
             f"{self.skipped} ignorados, {self.removed} removidos"
         )
+        if self.quarantined:
+            text += f", {self.quarantined} em quarentena"
         return text + (f", {self.failed} arquivos com erro" if self.failed else "")
 
 
@@ -122,6 +126,16 @@ def sync_directory(
             log.exception("não consegui ler %s; mantendo o que já estava indexado", source)
             total.failed += 1
             continue
+        # quarentena: o trecho suspeito não entra; se já estava indexado, sai (sync remove)
+        chunks, quarantined = screen(chunks)
+        for q in quarantined:
+            log.warning(
+                "quarentena: %s, %s (%s): não indexado",
+                source,
+                q.chunk.metadata["reference"],
+                q.reason,
+            )
+        total.quarantined += len(quarantined)
         total.add(sync_source(source, chunks, llm, store, registry))
 
     # arquivos que estavam no registro e foram apagados do disco

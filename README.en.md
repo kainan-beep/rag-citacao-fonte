@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/kainan-beep/rag-citacao-fonte/actions/workflows/ci.yml/badge.svg)](https://github.com/kainan-beep/rag-citacao-fonte/actions/workflows/ci.yml)
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
-![Tests](https://img.shields.io/badge/tests-293-brightgreen)
+![Tests](https://img.shields.io/badge/tests-309-brightgreen)
 ![Coverage](https://img.shields.io/badge/coverage-86%25-brightgreen)
 
 [Português](README.md) · **English**
@@ -22,7 +22,7 @@
 | **Quality** | correct citation in **96%** of the 30 eval questions; off-material question → says it couldn't find it, without making things up, in **100%** |
 | **Cost** | **US$ 0.96** per 1,000 questions · typical answer in **0.78 s** |
 | **Privacy** | embedding runs on the machine: the material doesn't leave it during indexing |
-| **Engineering** | 293 tests with no network · CI on every commit · Docker image tested in CI · `pip-audit` with 0 vulnerabilities |
+| **Engineering** | 309 tests with no network · CI on every commit · Docker image tested in CI · `pip-audit` with 0 vulnerabilities |
 
 Every number is sourced: see [Where each number comes from](document/details.en.md#where-each-number-comes-from).
 
@@ -297,7 +297,7 @@ The three data paths (indexing, asking and evaluating), each with its own diagra
 | Editing 1 section with the folder watcher on | **1 updated, 17 skipped** (measured when the material had 18 chunks, before the PDF), and the next question already uses the new text |
 | Questions outside the material | "I don't know" **without calling the LLM** |
 | Dependency vulnerabilities (`pip-audit`) | **0**, with no ignores (Chroma was replaced by sqlite-vec, see [decision 0003](document/decisions/0003-chromadb-server-vulns.md)) |
-| Tests | **293**, run in ~6 s without any API calls, 86% coverage |
+| Tests | **309**, run in ~6 s without any API calls, 86% coverage |
 | LLM-as-a-Judge evaluation (30 questions) | correctness **4.67** · citation **4.67** · faithfulness **5.0** (1–5 scale). Qwen RAG and a gpt-oss judge, from another model family, on Groq ([decision 0004](document/decisions/0004-groq-for-eval.md), [report](assets/eval-report.md), [run history](document/details.en.md#where-each-number-comes-from)) |
 | Correct citation, measured without an LLM | **89% → 96%** after splitting Art. 5 · off-material questions → "I don't know" in **100%** |
 | Wrong "I don't know" answers | **2** out of 27 in-material questions: retrieval brought Art. 5 passages, but not the right clause ([limitations](document/rag-limitations.md)) |
@@ -383,7 +383,7 @@ RAG isn't magic: it trades "the model makes things up" for "the model answers wi
 | Few chunks may not be enough for broad questions | dynamic k (up to 5, 0.03 window over the best), calibrated per model | calibrate with more questions: 27 is few, and the window may be fitted to them |
 | Uneven chunks (Art. 5: 13,464 characters) | long articles split by clauses, keeping the opening text | measure tokens per chunk; 2 Art. 5 questions still fail |
 | The LLM can still make things up | "only from the passages", "I don't know" without the LLM, judge measures faithfulness | more human scores to calibrate the judge |
-| Malicious document ("ignore the rules") | passages treated as data, delimited, with a test | suspicious-content filter at ingestion |
+| Malicious document ("ignore the rules") | chunks treated as data, delimited, with a test; and at ingestion, a chunk that looks like an order to the model is quarantined, kept out of the index ([test](tests/test_screening.py#L30)). Narrow patterns: 0 false positives in 3,167 chunks ([test](tests/test_screening.py#L50)) | an attack reworded in other terms gets past the filter: the 1st layer (prompt) is still needed |
 | Outdated material | incremental indexing + folder watcher | — |
 | Depends on external services | local embeddings; Gemini, Groq, OpenAI or Azure OpenAI via `.env`; retry on 429/503 | Bedrock or a local LLM (Ollama) |
 | Questions that aren't search ("how many articles are there?") | recognized by a narrow rule and answered with SQL over the metadata, no LLM ([test](tests/test_catalog.py#L79)); with a topic ("how many articles cover X?") they still go to the RAG ([test](tests/test_catalog.py#L70)) | counting by topic (needs reading the content); listing items of an article |
@@ -404,7 +404,7 @@ python -m src.cli serve            # start the API (docs at http://127.0.0.1:800
 python -m src.cli eval             # LLM-as-a-Judge on the 30 questions (public-only index)
 python -m src.cli poc              # cost, tokens and latency of 10 questions
 python -m src.cli calibrate        # measure the "I don't know" threshold for the embedding model
-pytest                             # 293 tests, no API calls
+pytest                             # 309 tests, no API calls
 ```
 
 ## Going deeper
