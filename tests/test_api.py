@@ -265,7 +265,7 @@ def test_demo_page_never_writes_api_text_as_html():
     assert "innerHTML" not in script and "insertAdjacentHTML" not in script
 
 
-# --- demo pública (Hugging Face Spaces) ------------------------------------------------------
+# --- demo pública --------------------------------------------------------------------------
 
 
 def demo_client(tmp_path, per_ip=2, daily=100, **over):
@@ -350,14 +350,11 @@ def test_demo_groups_ipv6_by_64_prefix(tmp_path):
     assert (first.status_code, other.status_code) == (200, 429)
 
 
-def test_demo_page_can_be_embedded_by_hugging_face(tmp_path):
-    # o Space mostra a app num iframe em huggingface.co; frame-ancestors 'none' a deixaria em branco
-    csp = demo_client(tmp_path).get("/").headers["content-security-policy"]
-    assert "frame-ancestors https://huggingface.co" in csp
-    assert (
-        "frame-ancestors 'none'"
-        in make_client(tmp_path).get("/").headers["content-security-policy"]
-    )
+def test_demo_page_cannot_be_framed_by_other_sites(tmp_path):
+    # demo aberta ou não, nenhum site pode pôr a página num iframe (clickjacking)
+    for client in (demo_client(tmp_path), make_client(tmp_path)):
+        csp = client.get("/").headers["content-security-policy"]
+        assert "frame-ancestors 'none'" in csp
 
 
 def test_delete_memory_erases_the_user_data(tmp_path):

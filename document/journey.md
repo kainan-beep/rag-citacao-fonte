@@ -425,11 +425,10 @@ na máquina (`multilingual-e5-large`, [decisão 0005](decisions/0005-local-embed
 - **GIF no README:** gravado no navegador com o servidor só no índice público (28 trechos), sem
   marca d'água: pergunta → resposta com fonte → trecho com o inciso XLII → "não encontrei".
 
-## 2026-12-05 — Demo pública (Hugging Face Spaces)
+## 2026-12-05 — Demo pública
 
 - **O que fiz:** modo `RAG_PUBLIC_DEMO=1`: sem chave, 5 perguntas/min por IP, teto de 200/dia
-  (depois 503 `demo_paused` até 00:00 UTC), memória desligada para visitantes. Card do Space e
-  passo a passo em `deploy/huggingface/`. Decisão 0008.
+  (depois 503 `demo_paused` até 00:00 UTC), memória desligada para visitantes. Decisão 0008.
 - **Problema:** o IP do visitante. O primeiro item do `X-Forwarded-For` vem do cliente e pode ser
   inventado: cada pergunta fugiria do limite com um "IP" novo.
 - **Solução:** usar o último item (o que o proxy acrescentou), com teste do ataque.
@@ -440,12 +439,8 @@ na máquina (`multilingual-e5-large`, [decisão 0005](decisions/0005-local-embed
 - **Limpo:** nenhum segredo, `.env`, banco ou material privado no histórico; autor sempre o noreply.
   O único PDF versionado é o sintético de `scripts/make_sample_pdf.py`. CI verde nos últimos commits.
 - **Achados e correções (com teste):**
-  - a página travaria em branco dentro do Space: `frame-ancestors 'none'` proíbe o iframe do
-    huggingface.co. Na demo, só ele pode emoldurar.
   - IPv6: um acesso tem 2^64 endereços; o limite por IP agora conta pelo prefixo /64.
   - o limitador nunca esquecia um IP: memória crescendo sem fim na demo. Agora limpa a cada janela.
-  - o passo a passo do Space usava `git archive | tar`, que o PowerShell 5.1 corrompe, e não
-    tinha Git LFS (o Hugging Face recusa binário sem ele).
   - architecture.md sem `src/api`, `src/agents` e `src/memory`; CI agora confere o uid 1000.
 - **Número:** 251 → 254 testes.
 
