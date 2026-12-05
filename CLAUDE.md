@@ -156,7 +156,7 @@ Princípios:
 - 2026-12-04 — O limite do "não sei" também depende do acervo: com os PDFs privados (3.167 pedaços) o 0,184 deixava passar perguntas de fora. Índice grande usa `RAG_DISTANCE_LIMIT` (no `.env`); eval/PoC/calibração zeram a variável com "" (não `pop`: o `load_dotenv()` posterior a recolocaria). Reranker testado e descartado (document/results/rerank-2026-12-04.json).
 - 2026-12-04 — Numeração de lei: ordinal só de 1 a 9 ("Art. 9º", "Art. 10"), milhar com ponto ("Art. 1.000") e artigo inserido com letra ("Art. 5º-A"). O regex antigo errava os três; ver `article_reference`.
 - 2026-12-04 — Teste de concorrência em Python pode passar mesmo com o bug: o GIL troca de thread raramente. Usar `sys.setswitchinterval(1e-6)` e conferir que o teste FALHA sem a correção.
-- 2026-12-05 — Atrás de proxy, o IP do visitante é o ÚLTIMO item do `X-Forwarded-For`; o primeiro é do cliente e pode ser forjado. Hugging Face Spaces roda o container com uid 1000.
+- 2026-12-05 — Atrás de proxy, o IP do visitante é o ÚLTIMO item do `X-Forwarded-For`; o primeiro é do cliente e pode ser forjado.
 - 2026-12-05 — Filtro de prompt injection precisa de padrão estreito: "system prompt" sozinho pegou 7 trechos legítimos de aula de IA. Medir no acervo inteiro antes de mudar padrão.
 - 2026-11-27 — Hooks do pre-commit usam `language: system`: ative o venv antes de `git commit`, senão dá "Executable not found".
 

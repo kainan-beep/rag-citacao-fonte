@@ -445,8 +445,8 @@ pytest                             # 322 tests, no API calls
 | Concern | How the project handles it | Proof |
 |---|---|---|
 | **Minimization** | Memory stores only a client-chosen id (letters, digits, `-`, `_`), no name, e-mail or tax id; the API docs ask for fictitious ids | [`schemas.py`](src/api/schemas.py) |
-| **Right to erasure** (art. 18, VI) | `DELETE /memory/{user_id}` erases that id's conversation, study history and pending quizzes, and only that id's; SQLite overwrites what it deletes (`secure_delete`) | [test](tests/test_memory.py#L95), [API test](tests/test_api.py#L363) |
-| **Anonymous visitors** | In the public demo memory is off: nothing about visitors is stored, and without a key nobody can erase someone else's memory | [test](tests/test_api.py#L320), [test](tests/test_api.py#L371) |
+| **Right to erasure** (art. 18, VI) | `DELETE /memory/{user_id}` erases that id's conversation, study history and pending quizzes, and only that id's; SQLite overwrites what it deletes (`secure_delete`) | [test](tests/test_memory.py#L95), [API test](tests/test_api.py#L360) |
+| **Anonymous visitors** | In the public demo memory is off: nothing about visitors is stored, and without a key nobody can erase someone else's memory | [test](tests/test_api.py#L320), [test](tests/test_api.py#L368) |
 | **Text stays on the machine** | Embeddings run locally; only the question and the chunks used (at most 5) go to the LLM | [decision 0005](document/decisions/0005-local-embeddings.md) |
 | **Third-party material** | Copyrighted PDFs live in `assets/data/private/`, outside Git and the Docker image (CI checks it) | [`.gitignore`](.gitignore), [CI](.github/workflows/ci.yml) |
 | **Secrets** | Keys only in `.env` (outside Git); the API key is compared in constant time and never echoed in errors | [`auth.py`](src/api/auth.py) |

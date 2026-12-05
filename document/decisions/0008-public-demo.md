@@ -9,8 +9,8 @@ fora da máquina (decisão 0007), e cada pergunta gasta a cota (grátis e finita
 
 ## Decisão
 
-- Hospedagem: **Hugging Face Spaces** (Docker, CPU grátis, 16 GB de RAM). Render e Fly grátis
-  não comportam o modelo de embedding (~3 GB de RAM).
+- Hospedagem: a definir. O host precisa rodar o container com ~3 GB de RAM (o modelo de
+  embedding), atrás de um proxy com HTTPS.
 - `RAG_PUBLIC_DEMO=1` abre a API sem chave, com três freios:
   1. **limite por IP** (`RAG_DEMO_RATE`, padrão 5/min). O IP é o **último** item do
      `X-Forwarded-For` (o que o proxy acrescentou); os primeiros vêm do visitante e podem ser
@@ -24,5 +24,5 @@ fora da máquina (decisão 0007), e cada pergunta gasta a cota (grátis e finita
 ## Consequências
 
 - O gasto máximo por dia é conhecido (200 perguntas ≈ 200–400 chamadas ao LLM).
-- O Space indexa só o material público do Git (`git archive`): nada privado sai da máquina.
-- Contadores ficam em memória: reiniciar o Space zera o teto do dia. Aceito para uma demo.
+- A imagem leva só o material público do Git: nada privado sai da máquina.
+- Contadores ficam em memória: reiniciar o servidor zera o teto do dia. Aceito para uma demo.

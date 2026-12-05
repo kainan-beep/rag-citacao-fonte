@@ -444,8 +444,8 @@ pytest                             # 322 testes, sem chamar a API
 | Cuidado | Como o projeto faz | Prova |
 |---|---|---|
 | **Minimização** | A memória guarda só um id escolhido pelo cliente (letras, números, `-` e `_`), sem nome, e-mail ou CPF; a documentação da API pede ids fictícios | [`schemas.py`](src/api/schemas.py) |
-| **Direito de eliminação** (art. 18, VI) | `DELETE /memory/{user_id}` apaga a conversa, o histórico de estudo e as questões pendentes daquele id, e só dele; o SQLite sobrescreve o que apaga (`secure_delete`) | [teste](tests/test_memory.py#L95), [teste da API](tests/test_api.py#L363) |
-| **Visitante anônimo** | Na demo pública a memória fica desligada: nada de quem visita é gravado, e sem chave ninguém apaga a memória de outro | [teste](tests/test_api.py#L320), [teste](tests/test_api.py#L371) |
+| **Direito de eliminação** (art. 18, VI) | `DELETE /memory/{user_id}` apaga a conversa, o histórico de estudo e as questões pendentes daquele id, e só dele; o SQLite sobrescreve o que apaga (`secure_delete`) | [teste](tests/test_memory.py#L95), [teste da API](tests/test_api.py#L360) |
+| **Visitante anônimo** | Na demo pública a memória fica desligada: nada de quem visita é gravado, e sem chave ninguém apaga a memória de outro | [teste](tests/test_api.py#L320), [teste](tests/test_api.py#L368) |
 | **Texto não sai da máquina** | O embedding roda localmente; ao LLM só vão a pergunta e os trechos usados (no máximo 5) | [decisão 0005](document/decisions/0005-local-embeddings.md) |
 | **Material de terceiros** | PDFs com direito autoral ficam em `assets/data/private/`, fora do Git e da imagem Docker (o CI confere) | [`.gitignore`](.gitignore), [CI](.github/workflows/ci.yml) |
 | **Segredos** | Chaves só no `.env` (fora do Git); chave de API comparada em tempo constante e nunca repetida em mensagem de erro | [`auth.py`](src/api/auth.py) |

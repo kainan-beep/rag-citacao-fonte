@@ -60,8 +60,6 @@ CSP = (
     "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
     "connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 )
-# o Hugging Face Spaces mostra a app num iframe da página do Space: só ele pode emoldurar
-DEMO_CSP = CSP.replace("frame-ancestors 'none'", "frame-ancestors https://huggingface.co")
 DEFAULT_RATE = "30/min"  # por chave; cada /ask chama o LLM, e a cota dele é finita
 DEMO_RATE = "5/min"  # por IP, na demo pública
 DEMO_DAILY_CAP = "200"  # perguntas por dia, somando todos os visitantes
@@ -170,7 +168,7 @@ def create_app(services: Services) -> FastAPI:
         return FileResponse(
             STATIC_DIR / "index.html",
             headers={
-                "Content-Security-Policy": DEMO_CSP if services.public_demo else CSP,
+                "Content-Security-Policy": CSP,
                 "X-Content-Type-Options": "nosniff",
             },
         )
@@ -369,7 +367,7 @@ def metric_route(path: str) -> str | None:
 
 
 def client_ip(request: Request) -> str:
-    """IP do visitante atrás do proxy do Space: o ÚLTIMO item do X-Forwarded-For.
+    """IP do visitante atrás do proxy: o ÚLTIMO item do X-Forwarded-For.
 
     O proxy acrescenta o IP real no fim; o começo da lista vem do próprio visitante e pode ser
     inventado. Contar pelo primeiro deixaria cada requisição fugir do limite com um "IP" novo.
