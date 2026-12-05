@@ -15,6 +15,7 @@ def ignore_local_distance_limit(monkeypatch):
     monkeypatch.setenv("RAG_DISTANCE_LIMIT", "")
     monkeypatch.setenv("RAG_API_KEYS", "")  # idem para as chaves da API do .env local
     monkeypatch.setenv("RAG_PUBLIC_DEMO", "")
+    monkeypatch.setenv("RAG_MEMORY_KEY", "")
 
 
 @pytest.fixture(autouse=True)

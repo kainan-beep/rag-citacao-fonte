@@ -524,3 +524,15 @@ na máquina (`multilingual-e5-large`, [decisão 0005](decisions/0005-local-embed
   contadores que nunca diminuem (ele calcula taxas pela diferença entre leituras). Histograma
   separado, cumulativo, com teste.
 - **Número:** 310 → 314 testes.
+
+## 2026-12-05 — Memória criptografada em repouso
+
+- **O que fiz:** `RAG_MEMORY_KEY` (opcional): conversa cifrada com Fernet e `user_id` como
+  pseudônimo (HMAC com chave derivada). Banco antigo em texto puro é migrado na 1ª abertura,
+  com `secure_delete` + `VACUUM` para não sobrar texto em página livre. A API confere a chave
+  na subida.
+- **Problema achado no teste:** com a chave errada, o pseudônimo muda e a busca volta vazia: a
+  memória pareceria só vazia, sem erro. **Solução:** um valor conhecido guardado cifrado; não
+  decifrou, a chave é outra, e o erro aparece na abertura.
+- **Revisão do PR #8:** dois processos abrindo o banco antigo juntos migrariam duas vezes (texto cifrado duas vezes). `BEGIN IMMEDIATE` + versão conferida dentro da transação.
+- **Número:** 314 → 322 testes. Dependência nova: `cryptography` (já vinha no ambiente de dev).

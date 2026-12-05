@@ -450,6 +450,8 @@ def build_services() -> Services:
     rate_var, rate_default = (
         ("RAG_DEMO_RATE", DEMO_RATE) if demo else ("RAG_RATE_LIMIT", DEFAULT_RATE)
     )
+    # confere a chave da memória na subida: chave errada falha agora, não na 1ª pergunta
+    MemoryStore("memory.db").close()
     embedder = make_embedder()
     vectors_path, _ = storage_paths()
     rag, rag_model = rag_chat()
