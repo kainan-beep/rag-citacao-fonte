@@ -27,6 +27,18 @@ DISTANCE_LIMITS = {
 }
 
 
+# k dinâmico: até onde, a partir do melhor trecho, os outros também vão ao LLM. Depende da
+# escala de distância de cada modelo, como o limite acima; modelo fora daqui usa o k fixo.
+# e5: calibrado nas 27 perguntas do eval (document/results/dynamic-k-2026-12-05.json).
+DYNAMIC_K_WINDOWS = {
+    "intfloat/multilingual-e5-large": 0.03,
+}
+
+
+def window_for(model: str) -> float | None:
+    return DYNAMIC_K_WINDOWS.get(model)
+
+
 class UncalibratedModel(ValueError):
     """Modelo de embedding sem limite de distância medido para ele."""
 

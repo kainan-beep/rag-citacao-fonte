@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/kainan-beep/rag-citacao-fonte/actions/workflows/ci.yml/badge.svg)](https://github.com/kainan-beep/rag-citacao-fonte/actions/workflows/ci.yml)
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
-![Testes](https://img.shields.io/badge/testes-287-brightgreen)
+![Testes](https://img.shields.io/badge/testes-293-brightgreen)
 ![Cobertura](https://img.shields.io/badge/cobertura-86%25-brightgreen)
 
 **Português** · [English](README.en.md)
@@ -22,7 +22,7 @@
 | **Qualidade** | citação certa em **96%** das 30 perguntas do eval; pergunta fora do material → avisa que não encontrou, sem inventar, em **100%** |
 | **Custo** | **US$ 0,96** por 1.000 perguntas · resposta típica em **0,78 s** |
 | **Privacidade** | embedding roda na máquina: o material não sai dela na indexação |
-| **Engenharia** | 287 testes sem rede · CI em todo commit · imagem Docker testada no CI · `pip-audit` com 0 vulnerabilidades |
+| **Engenharia** | 293 testes sem rede · CI em todo commit · imagem Docker testada no CI · `pip-audit` com 0 vulnerabilidades |
 
 Cada número tem fonte: veja [De onde vem cada número](document/detalhes.md#de-onde-vem-cada-número).
 
@@ -126,7 +126,7 @@ SEQUÊNCIA: uma pergunta do começo ao fim (POST /ask)
      │                 │ pergunta ──────────────►│                        │
      │                 │                         │ embedding local        │
      │                 │                         │ (texto não sai daqui)  │
-     │                 │◄──── 3 trechos + dist. ─┤                        │
+     │                 │◄─ até 5 trechos + dist.┤                        │
      │                 │ nenhum perto o bastante?│                        │
      │◄─ "não sei" ────┤ (sem chamar o LLM)      │                        │
      │                 │ prompt: regras + trechos (como dados) + pergunta►│
@@ -216,7 +216,7 @@ O sistema faz duas coisas, em dois momentos diferentes:
   └─────────┬─────────┘  (outro modelo = outra régua: não dá para comparar)
             ▼
   ┌───────────────────┐
-  │ 2. Retrieval      │  pega os 3 pedaços mais próximos no banco vetorial
+  │ 2. Retrieval      │  pega até 5 pedaços: os que estão perto do mais próximo
   └─────────┬─────────┘  (StudyRetriever: um BaseRetriever do LangChain sobre o sqlite-vec)
             │
             ├── nenhum pedaço com distância até 0,184? ──► "Não sei com base no material."
@@ -268,7 +268,7 @@ O elo entre as duas etapas é o **banco vetorial**: a etapa ① guarda os pedaç
 | ① | **Embedding** | Transforma o texto numa lista de números; textos com significado parecido viram números parecidos. Roda na própria máquina (`multilingual-e5-large`); o Gemini é opcional | [`embeddings.py`](src/embeddings.py) |
 | ① | **Banco vetorial** | Guarda esses números e sabe achar rápido os mais parecidos com outros | [`retrieval/store.py`](src/retrieval/store.py) |
 | ② | **Query embedding** | A pergunta passa pelo mesmo processo e vira números também | [`lc/retriever.py`](src/lc/retriever.py) |
-| ② | **Retrieval** (busca por similaridade) | Acha os 3 pedaços mais próximos da pergunta; se nenhum estiver abaixo do limite calibrado para o modelo, responde "não sei" | [`lc/retriever.py`](src/lc/retriever.py) |
+| ② | **Retrieval** (busca por similaridade) | Acha os pedaços mais próximos da pergunta: se o melhor não estiver abaixo do limite calibrado para o modelo, responde "não sei"; senão, manda ao LLM os que estão a até 0,03 dele (no máximo 5) | [`lc/retriever.py`](src/lc/retriever.py) |
 | ② | **Prompt** | Monta a mensagem para o modelo: as regras, os pedaços (como dados, não como ordens) e a pergunta | [`config/prompts/answer.md`](config/prompts/answer.md) |
 | ② | **LLM** | O modelo (Gemini por padrão; ou Groq, OpenAI e Azure OpenAI, que falam o mesmo formato `/chat/completions` e usam um cliente só) escreve a resposta usando só os pedaços que recebeu. Troca com `RAG_PROVIDER` no `.env` ([teste](tests/test_openai_compat.py#L34)) | [`lc/chain.py`](src/lc/chain.py), [`openai_compat.py`](src/openai_compat.py) |
 | ② | **Grounding** (citação) | A resposta cita a fonte no texto, e a lista de citações é montada a partir dos trechos usados, sem depender do modelo | [`lc/chain.py`](src/lc/chain.py) |
@@ -280,7 +280,7 @@ Os três caminhos de dados (indexar, perguntar e avaliar), com um diagrama para 
 | Escolha | Por quê | Evidência |
 |---|---|---|
 | **Cortar por estrutura** (artigo, seção, página), não por tamanho | A citação fica exata e um pedaço nunca mistura dois artigos. Artigo gigante é dividido por incisos, sempre com o caput | Dividir o Art. 5º levou a citação certa de 89% para 96% ([limitações](document/rag-limitations.md)) |
-| **3 trechos por pergunta** (k = 3) | Cabe o artigo certo e vizinhos, e o prompt fica pequeno: a entrada é 76% do custo | k fixo é uma limitação conhecida; o próximo passo é k dinâmico ([limitações](document/rag-limitations.md)) |
+| **k dinâmico**: até 5 trechos, só os que estão a até 0,03 do melhor | Pergunta com um vencedor claro manda 1 trecho (mais barato); pergunta sobre artigo dividido manda as partes vizinhas. Com k = 3 fixo, a resposta de "casa à noite" (inciso XI, em 5º lugar) não chegava ao LLM ([teste](tests/test_dynamic_k.py#L38)) | Referência certa 26 → **27** de 27, resposta do Art. 5º no contexto 3/5 → **5/5**, custo igual: 2,19 → 2,22 trechos por pergunta ([experimento](document/results/dynamic-k-2026-12-05.json)) |
 | **Limite do "não sei" de 0,184** | Ponto entre a pior pergunta do material (0,182) e a melhor de fora (0,187), medido com o modelo atual | [`python -m src.cli calibrate`](document/results/threshold-intfloat_multilingual-e5-large.json) e [teste](tests/test_embeddings.py#L64) |
 | **Embedding local** `multilingual-e5-large` | O texto não sai da máquina (material com direito autoral), sem cota de API. Lê até 512 tokens: uma página inteira; modelos menores cortam em 128 | [decisão 0005](document/decisions/0005-local-embeddings.md) |
 | **Temperatura 0** no RAG | A mesma pergunta dá a mesma resposta, o que torna o eval comparável entre rodadas | [`lc/chain.py`](src/lc/chain.py) |
@@ -293,7 +293,7 @@ Os três caminhos de dados (indexar, perguntar e avaliar), com um diagrama para 
 | Editar 1 seção com o monitor ligado | **1 atualizado, 17 ignorados** (medido quando o material tinha 18 trechos, antes do PDF), e a próxima pergunta já usa o texto novo |
 | Perguntas fora do material | "não sei" **sem chamar o LLM** |
 | Vulnerabilidades em dependências (`pip-audit`) | **0**, sem nenhum ignore (troquei o Chroma pelo sqlite-vec, ver [decisão 0003](document/decisions/0003-chromadb-server-vulns.md)) |
-| Testes | **287**, rodam em ~6 s sem gastar API, cobertura de 86% |
+| Testes | **293**, rodam em ~6 s sem gastar API, cobertura de 86% |
 | Avaliação LLM-as-a-Judge (30 perguntas) | acerto **4,67** · citação **4,67** · fidelidade **5,0** (notas de 1 a 5). RAG Qwen e juiz gpt-oss, de outra família, na Groq ([decisão 0004](document/decisions/0004-groq-for-eval.md), [relatório](assets/eval-report.md), [histórico das rodadas](document/detalhes.md#de-onde-vem-cada-número)) |
 | Citação certa, medida sem LLM | **89% → 96%** depois de dividir o Art. 5º · pergunta fora do material → avisa que não encontrou, sem inventar, em **100%** |
 | "Não sei" indevido | **2** de 27 perguntas do material: a busca trouxe trechos do Art. 5º, mas não o inciso certo ([limitações](document/rag-limitations.md)) |
@@ -376,7 +376,7 @@ RAG não é mágica: troca "o modelo inventa" por "o modelo responde com o que a
 |---|---|---|
 | A busca pode trazer o trecho errado | chunk por estrutura, filtro por matéria, eval mede a citação | busca híbrida e reranker testados: ganho só no índice pequeno ou nenhum ([híbrida](document/results/hybrid-2026-12-04.json), [escala](#e-com-3167-pedaços)) |
 | Limite do "não sei" depende do modelo e do acervo | limite calibrado por modelo; sem calibração, erro na hora; `RAG_DISTANCE_LIMIT` para índice maior ([escala](#e-com-3167-pedaços)) | nenhum limite separa os grupos com 3.167 pedaços; reranker testado e descartado (lento, não separou): mais perguntas de calibração do acervo |
-| Só 3 trechos podem não bastar para perguntas amplas | k configurável; o juiz aponta respostas incompletas | k dinâmico conforme o tipo de pergunta |
+| Poucos trechos podem não bastar para perguntas amplas | k dinâmico (até 5, janela de 0,03 sobre o melhor), calibrado por modelo | calibrar com mais perguntas: 27 é pouco, e a janela pode estar ajustada a elas |
 | Pedaços desiguais (Art. 5º: 13.464 caracteres) | artigo longo dividido por incisos, com o caput | medir tokens por pedaço; 2 perguntas do Art. 5º ainda falham |
 | O LLM ainda pode inventar | "só com os trechos", "não sei" sem LLM, juiz mede fidelidade | mais notas humanas para calibrar o juiz |
 | Documento malicioso ("ignore as regras") | trechos tratados como dados, delimitados, com teste | filtro de conteúdo suspeito na ingestão |
@@ -403,7 +403,7 @@ python -m src.cli eval             # LLM-as-a-Judge nas 30 perguntas (índice s�
 python -m src.cli poc              # custo, tokens e latência de 10 perguntas
 python -m src.cli calibrate        # mede o limite do "não sei" do modelo de embedding
 python -m src.cli serve            # sobe a API (documentação em http://127.0.0.1:8000/docs)
-pytest                             # 287 testes, sem chamar a API
+pytest                             # 293 testes, sem chamar a API
 ```
 
 ## Para aprofundar
@@ -423,7 +423,7 @@ pytest                             # 287 testes, sem chamar a API
 | **Minimização** | A memória guarda só um id escolhido pelo cliente (letras, números, `-` e `_`), sem nome, e-mail ou CPF; a documentação da API pede ids fictícios | [`schemas.py`](src/api/schemas.py) |
 | **Direito de eliminação** (art. 18, VI) | `DELETE /memory/{user_id}` apaga a conversa, o histórico de estudo e as questões pendentes daquele id, e só dele; o SQLite sobrescreve o que apaga (`secure_delete`) | [teste](tests/test_memory.py#L95), [teste da API](tests/test_api.py#L363) |
 | **Visitante anônimo** | Na demo pública a memória fica desligada: nada de quem visita é gravado, e sem chave ninguém apaga a memória de outro | [teste](tests/test_api.py#L320), [teste](tests/test_api.py#L371) |
-| **Texto não sai da máquina** | O embedding roda localmente; ao LLM só vão a pergunta e os 3 trechos usados | [decisão 0005](document/decisions/0005-local-embeddings.md) |
+| **Texto não sai da máquina** | O embedding roda localmente; ao LLM só vão a pergunta e os trechos usados (no máximo 5) | [decisão 0005](document/decisions/0005-local-embeddings.md) |
 | **Material de terceiros** | PDFs com direito autoral ficam em `assets/data/private/`, fora do Git e da imagem Docker (o CI confere) | [`.gitignore`](.gitignore), [CI](.github/workflows/ci.yml) |
 | **Segredos** | Chaves só no `.env` (fora do Git); chave de API comparada em tempo constante e nunca repetida em mensagem de erro | [`auth.py`](src/api/auth.py) |
 

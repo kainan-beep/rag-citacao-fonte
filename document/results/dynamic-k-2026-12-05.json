@@ -1,0 +1,311 @@
+{
+  "date": "2026-12-05",
+  "chosen": {
+    "kmax": 5,
+    "window": 0.03
+  },
+  "public_index": {
+    "questions": 27,
+    "art5_questions": 5,
+    "limit": 0.184,
+    "baseline_k3": {
+      "hit": 26,
+      "art5_answer": 3,
+      "chunks_per_question": 2.19
+    },
+    "grid": [
+      {
+        "kmax": 4,
+        "window": 0.005,
+        "hit": 25,
+        "art5_answer": 3,
+        "chunks_per_question": 1.11
+      },
+      {
+        "kmax": 4,
+        "window": 0.01,
+        "hit": 26,
+        "art5_answer": 4,
+        "chunks_per_question": 1.41
+      },
+      {
+        "kmax": 4,
+        "window": 0.015,
+        "hit": 26,
+        "art5_answer": 4,
+        "chunks_per_question": 1.52
+      },
+      {
+        "kmax": 4,
+        "window": 0.02,
+        "hit": 26,
+        "art5_answer": 4,
+        "chunks_per_question": 1.63
+      },
+      {
+        "kmax": 4,
+        "window": 0.03,
+        "hit": 27,
+        "art5_answer": 4,
+        "chunks_per_question": 2.0
+      },
+      {
+        "kmax": 5,
+        "window": 0.005,
+        "hit": 25,
+        "art5_answer": 3,
+        "chunks_per_question": 1.11
+      },
+      {
+        "kmax": 5,
+        "window": 0.01,
+        "hit": 26,
+        "art5_answer": 4,
+        "chunks_per_question": 1.44
+      },
+      {
+        "kmax": 5,
+        "window": 0.015,
+        "hit": 26,
+        "art5_answer": 5,
+        "chunks_per_question": 1.63
+      },
+      {
+        "kmax": 5,
+        "window": 0.02,
+        "hit": 26,
+        "art5_answer": 5,
+        "chunks_per_question": 1.78
+      },
+      {
+        "kmax": 5,
+        "window": 0.03,
+        "hit": 27,
+        "art5_answer": 5,
+        "chunks_per_question": 2.22
+      },
+      {
+        "kmax": 6,
+        "window": 0.005,
+        "hit": 25,
+        "art5_answer": 3,
+        "chunks_per_question": 1.11
+      },
+      {
+        "kmax": 6,
+        "window": 0.01,
+        "hit": 26,
+        "art5_answer": 4,
+        "chunks_per_question": 1.44
+      },
+      {
+        "kmax": 6,
+        "window": 0.015,
+        "hit": 26,
+        "art5_answer": 5,
+        "chunks_per_question": 1.67
+      },
+      {
+        "kmax": 6,
+        "window": 0.02,
+        "hit": 26,
+        "art5_answer": 5,
+        "chunks_per_question": 1.89
+      },
+      {
+        "kmax": 6,
+        "window": 0.03,
+        "hit": 27,
+        "art5_answer": 5,
+        "chunks_per_question": 2.44
+      },
+      {
+        "kmax": 8,
+        "window": 0.005,
+        "hit": 25,
+        "art5_answer": 3,
+        "chunks_per_question": 1.11
+      },
+      {
+        "kmax": 8,
+        "window": 0.01,
+        "hit": 26,
+        "art5_answer": 4,
+        "chunks_per_question": 1.44
+      },
+      {
+        "kmax": 8,
+        "window": 0.015,
+        "hit": 26,
+        "art5_answer": 5,
+        "chunks_per_question": 1.67
+      },
+      {
+        "kmax": 8,
+        "window": 0.02,
+        "hit": 26,
+        "art5_answer": 5,
+        "chunks_per_question": 1.96
+      },
+      {
+        "kmax": 8,
+        "window": 0.03,
+        "hit": 27,
+        "art5_answer": 5,
+        "chunks_per_question": 2.85
+      }
+    ]
+  },
+  "full_index_with_private_pdfs": {
+    "questions": 27,
+    "art5_questions": 5,
+    "limit": 0.17,
+    "baseline_k3": {
+      "hit": 24,
+      "art5_answer": 3,
+      "chunks_per_question": 1.78
+    },
+    "grid": [
+      {
+        "kmax": 4,
+        "window": 0.005,
+        "hit": 23,
+        "art5_answer": 3,
+        "chunks_per_question": 1.04
+      },
+      {
+        "kmax": 4,
+        "window": 0.01,
+        "hit": 23,
+        "art5_answer": 3,
+        "chunks_per_question": 1.15
+      },
+      {
+        "kmax": 4,
+        "window": 0.015,
+        "hit": 23,
+        "art5_answer": 4,
+        "chunks_per_question": 1.33
+      },
+      {
+        "kmax": 4,
+        "window": 0.02,
+        "hit": 23,
+        "art5_answer": 4,
+        "chunks_per_question": 1.44
+      },
+      {
+        "kmax": 4,
+        "window": 0.03,
+        "hit": 24,
+        "art5_answer": 4,
+        "chunks_per_question": 1.85
+      },
+      {
+        "kmax": 5,
+        "window": 0.005,
+        "hit": 23,
+        "art5_answer": 3,
+        "chunks_per_question": 1.04
+      },
+      {
+        "kmax": 5,
+        "window": 0.01,
+        "hit": 23,
+        "art5_answer": 3,
+        "chunks_per_question": 1.15
+      },
+      {
+        "kmax": 5,
+        "window": 0.015,
+        "hit": 23,
+        "art5_answer": 4,
+        "chunks_per_question": 1.44
+      },
+      {
+        "kmax": 5,
+        "window": 0.02,
+        "hit": 23,
+        "art5_answer": 4,
+        "chunks_per_question": 1.56
+      },
+      {
+        "kmax": 5,
+        "window": 0.03,
+        "hit": 24,
+        "art5_answer": 4,
+        "chunks_per_question": 2.04
+      },
+      {
+        "kmax": 6,
+        "window": 0.005,
+        "hit": 23,
+        "art5_answer": 3,
+        "chunks_per_question": 1.04
+      },
+      {
+        "kmax": 6,
+        "window": 0.01,
+        "hit": 23,
+        "art5_answer": 3,
+        "chunks_per_question": 1.15
+      },
+      {
+        "kmax": 6,
+        "window": 0.015,
+        "hit": 23,
+        "art5_answer": 4,
+        "chunks_per_question": 1.48
+      },
+      {
+        "kmax": 6,
+        "window": 0.02,
+        "hit": 23,
+        "art5_answer": 4,
+        "chunks_per_question": 1.67
+      },
+      {
+        "kmax": 6,
+        "window": 0.03,
+        "hit": 24,
+        "art5_answer": 4,
+        "chunks_per_question": 2.22
+      },
+      {
+        "kmax": 8,
+        "window": 0.005,
+        "hit": 23,
+        "art5_answer": 3,
+        "chunks_per_question": 1.04
+      },
+      {
+        "kmax": 8,
+        "window": 0.01,
+        "hit": 23,
+        "art5_answer": 3,
+        "chunks_per_question": 1.15
+      },
+      {
+        "kmax": 8,
+        "window": 0.015,
+        "hit": 23,
+        "art5_answer": 4,
+        "chunks_per_question": 1.48
+      },
+      {
+        "kmax": 8,
+        "window": 0.02,
+        "hit": 23,
+        "art5_answer": 4,
+        "chunks_per_question": 1.81
+      },
+      {
+        "kmax": 8,
+        "window": 0.03,
+        "hit": 24,
+        "art5_answer": 4,
+        "chunks_per_question": 2.59
+      }
+    ]
+  }
+}
