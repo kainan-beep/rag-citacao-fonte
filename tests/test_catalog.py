@@ -113,3 +113,14 @@ def per_request(tmp_path):
             s.close()
 
     return catalog
+
+
+def test_content_question_does_not_scan_the_catalog(tmp_path):
+    # achado na revisão do PR #4: o inventário (varredura do índice todo) rodava em toda
+    # pergunta; só deve rodar quando a pergunta é sobre o acervo
+    from tests.test_api import ASK, make_client
+
+    calls = []
+    client = make_client(tmp_path, catalog=lambda subject: calls.append(subject) or [])
+    client.post("/ask", json=ASK)
+    assert calls == []

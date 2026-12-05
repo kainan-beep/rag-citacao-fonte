@@ -487,4 +487,5 @@ na máquina (`multilingual-e5-large`, [decisão 0005](decisions/0005-local-embed
 - **Solução:** regra estreita: "quantos/liste" + o que contar + só palavras de "no material".
   Qualquer assunto a mais → RAG. A tabela vec0 com chave de texto não expõe `rowid`: ordem por
   sort natural ("Art. 2º" antes de "Art. 10").
-- **Número:** 271 → 286 testes. No índice público: 6 artigos, 4 matérias, 28 trechos.
+- **Revisão do PR #4:** o inventário varria o índice em toda pergunta; agora a regex decide antes (com teste).
+- **Número:** 271 → 287 testes. No índice público: 6 artigos, 4 matérias, 28 trechos.

@@ -25,7 +25,7 @@ from fastapi.staticfiles import StaticFiles
 from langchain_core.retrievers import BaseRetriever
 from langchain_core.runnables import Runnable
 
-from src.agents.catalog import answer_catalog
+from src.agents.catalog import answer_catalog, is_catalog_question
 from src.agents.grader import GradeResult, grade_choice, grade_open
 from src.agents.json_call import AgentError
 from src.agents.quiz import generate_quiz
@@ -198,11 +198,12 @@ def create_app(services: Services) -> FastAPI:
     def ask(body: AskRequest, request: Request) -> AskResponse:
         """Explica, citando a fonte. Com user_id, usa a memória (histórico e erros)."""
         admit_visitor(request, body.user_id, services.daily_cap)
-        if services.catalog:  # "quantos artigos tem?": SQL nos metadados, sem LLM
+        # "quantos artigos tem?": SQL nos metadados, sem LLM. A regex decide antes: a consulta
+        # varre o índice todo e não pode rodar em toda pergunta
+        if services.catalog and is_catalog_question(body.question):
             inventory = answer_catalog(body.question, services.catalog(body.subject))
-            if inventory:
-                request.state.not_found = False
-                return AskResponse(answer=inventory, citations=[], agent="catalogo")
+            request.state.not_found = False
+            return AskResponse(answer=inventory, citations=[], agent="catalogo")
         retriever = services.retriever(body.subject)
         if body.user_id is None:
             result = lc_ask(body.question, retriever, services.rag)

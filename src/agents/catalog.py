@@ -83,6 +83,11 @@ def _items(kind: str, entries: list[CatalogEntry]) -> list[str]:
     return []
 
 
+def is_catalog_question(question: str) -> bool:
+    """Barato (só regex): decide antes de varrer o índice."""
+    return _parse(question) is not None
+
+
 def answer_catalog(question: str, entries: list[CatalogEntry]) -> str | None:
     parsed = _parse(question)
     if parsed is None:
