@@ -15,6 +15,7 @@ import ipaddress
 import logging
 import math
 import os
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -28,6 +29,7 @@ from src.agents.grader import GradeResult, grade_choice, grade_open
 from src.agents.json_call import AgentError
 from src.agents.quiz import generate_quiz
 from src.api.auth import is_valid_key
+from src.api.metrics import Metrics
 from src.api.pending import PendingQuizzes, QuizNotFound, QuizOwnedByAnother
 from src.api.ratelimit import DailyCap, RateLimiter
 from src.api.schemas import (
@@ -95,6 +97,23 @@ def create_app(services: Services) -> FastAPI:
     # a questão lembra para quem foi criada: /grade registra o resultado na memória certa
     # mesmo que o cliente não repita o user_id.
     quizzes = PendingQuizzes(MAX_PENDING_QUIZZES)
+    metrics = Metrics()
+
+    @app.middleware("http")
+    async def measure(request: Request, call_next):
+        start = time.perf_counter()
+        status = 500  # erro inesperado sobe como exceção daqui e vira 500 mais fora
+        try:
+            response = await call_next(request)
+            status = response.status_code
+            return response
+        finally:
+            route = metric_route(request.url.path)
+            if route:
+                seconds = time.perf_counter() - start
+                not_found = getattr(request.state, "not_found", None)
+                metrics.record(route, status, seconds, not_found)
+                log.info("%s %s %d %.0f ms", request.method, route, status, seconds * 1000)
 
     # --- erros: cada tipo vira um status claro ---------------------------------------------
 
@@ -152,6 +171,13 @@ def create_app(services: Services) -> FastAPI:
             },
         )
 
+    @app.get("/metrics", tags=["sistema"])
+    def get_metrics() -> dict:
+        """Por endpoint: requisições, status, latência (p50/p95/max, em ms, das últimas 1.000)
+        e, no /ask, a taxa de "não encontrei". Sem dado de usuário, por isso aberto como /health.
+        """
+        return metrics.snapshot()
+
     @app.get("/health", response_model=HealthResponse, tags=["sistema"])
     def health() -> HealthResponse:
         return HealthResponse(
@@ -174,7 +200,7 @@ def create_app(services: Services) -> FastAPI:
             return AskResponse(
                 answer=result.answer,
                 citations=_cites(result.citations),
-                not_found=_not_found(result.answer),
+                not_found=_mark_not_found(request, result.answer),
             )
         with _session(body.user_id, retriever) as session:
             result = session.ask(body.question)
@@ -184,7 +210,7 @@ def create_app(services: Services) -> FastAPI:
             return AskResponse(
                 answer=result.answer,
                 citations=_cites(result.citations),
-                not_found=_not_found(result.answer),
+                not_found=_mark_not_found(request, result.answer),
                 understood_as=understood,
             )
 
@@ -303,6 +329,25 @@ def create_app(services: Services) -> FastAPI:
             store.close()
 
     return app
+
+
+MEASURED = {"/ask", "/quiz", "/grade", "/health"}
+
+
+def _mark_not_found(request: Request, answer: str) -> bool:
+    """Calcula o not_found da resposta e o deixa no request para a métrica do middleware."""
+    request.state.not_found = _not_found(answer)
+    return request.state.not_found
+
+
+def metric_route(path: str) -> str | None:
+    """Rota "molde" para a métrica. URL desconhecida não conta: cada caminho inventado por
+    robô viraria uma linha nova, e a memória cresceria sem fim. /metrics não mede a si mesmo."""
+    if path in MEASURED:
+        return path
+    if path.startswith("/memory/"):
+        return "/memory/{user_id}"  # sem o id: a métrica não guarda quem pediu
+    return None
 
 
 def client_ip(request: Request) -> str:

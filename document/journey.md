@@ -457,3 +457,12 @@ na máquina (`multilingual-e5-large`, [decisão 0005](decisions/0005-local-embed
 - **Mudança de processo:** a partir daqui, mudança nova entra por branch + pull request.
 - **Revisão do PR #1:** a questão pendente lembrava a dona e regravaria dados depois da exclusão; e o DELETE do SQLite deixava o texto legível no arquivo (agora `secure_delete`). Os dois com teste.
 - **Número:** 254 → 259 testes.
+
+## 2026-12-05 — Métricas (`GET /metrics`)
+
+- **O que fiz:** por endpoint, requisições, status, latência p50/p95/máx (últimas 1.000) e taxa de
+  "não encontrei" no `/ask`; uma linha de log por requisição. Em memória, sem dependência nova.
+- **Problema:** no primeiro desenho, o erro 500 sumia da métrica: a exceção sai do middleware
+  antes de virar resposta. Achado escrevendo o teste do caso difícil.
+- **Solução:** `try/finally` no middleware, contando 500 quando a exceção passa.
+- **Número:** 259 → 265 testes.
