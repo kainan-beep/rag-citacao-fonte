@@ -20,7 +20,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Path, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from langchain_core.retrievers import BaseRetriever
 from langchain_core.runnables import Runnable
@@ -181,6 +181,14 @@ def create_app(services: Services) -> FastAPI:
         e, no /ask, a taxa de "não encontrei". Sem dado de usuário, por isso aberto como /health.
         """
         return metrics.snapshot()
+
+    @app.get("/metrics/prometheus", tags=["sistema"], response_class=PlainTextResponse)
+    def get_prometheus() -> PlainTextResponse:
+        """As mesmas métricas no formato que o Prometheus coleta (contadores e histograma
+        cumulativos). Configure um scrape_config apontando para esta rota."""
+        return PlainTextResponse(
+            metrics.prometheus(), media_type="text/plain; version=0.0.4; charset=utf-8"
+        )
 
     @app.get("/health", response_model=HealthResponse, tags=["sistema"])
     def health() -> HealthResponse:

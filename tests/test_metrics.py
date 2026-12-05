@@ -57,3 +57,54 @@ def test_metrics_counts_unexpected_errors(tmp_path):
     client = make_client(tmp_path, rag=RunnableLambda(boom))
     assert client.post("/ask", json=ASK).status_code == 500
     assert client.get("/metrics").json()["/ask"]["status"] == {"500": 1}
+
+
+# --- formato Prometheus -------------------------------------------------------------------
+
+
+def test_prometheus_text_has_counters_and_histogram():
+    m = Metrics()
+    m.record("/ask", 200, 0.3, not_found=False)
+    m.record("/ask", 200, 2.0, not_found=True)
+    m.record("/ask", 429, 0.001)
+    text = m.prometheus()
+    assert "# TYPE rag_requests_total counter" in text
+    assert 'rag_requests_total{route="/ask",status="200"} 2' in text
+    assert 'rag_requests_total{route="/ask",status="429"} 1' in text
+    assert "# TYPE rag_request_duration_seconds histogram" in text
+    # buckets cumulativos: 0,001 ≤ 0,1; 0,3 ≤ 0,5; 2,0 ≤ 2,5; +Inf conta todos
+    assert 'rag_request_duration_seconds_bucket{route="/ask",le="0.1"} 1' in text
+    assert 'rag_request_duration_seconds_bucket{route="/ask",le="0.5"} 2' in text
+    assert 'rag_request_duration_seconds_bucket{route="/ask",le="2.5"} 3' in text
+    assert 'rag_request_duration_seconds_bucket{route="/ask",le="+Inf"} 3' in text
+    assert 'rag_request_duration_seconds_count{route="/ask"} 3' in text
+    assert 'rag_request_duration_seconds_sum{route="/ask"} 2.301' in text
+    assert 'rag_answers_total{route="/ask",not_found="true"} 1' in text
+    assert 'rag_answers_total{route="/ask",not_found="false"} 1' in text
+    assert text.endswith("\n")
+
+
+def test_histogram_is_cumulative_since_start_not_windowed():
+    # o Prometheus calcula taxas e percentis pela diferença entre leituras: o contador não
+    # pode "esquecer" como a janela de latência do JSON
+    m = Metrics(window=1)
+    for _ in range(3):
+        m.record("/ask", 200, 0.2)
+    assert 'rag_request_duration_seconds_count{route="/ask"} 3' in m.prometheus()
+
+
+def test_api_serves_prometheus_text(tmp_path):
+    client = make_client(tmp_path)
+    client.post("/ask", json=ASK)
+    r = client.get("/metrics/prometheus")
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("text/plain; version=0.0.4")
+    assert 'rag_requests_total{route="/ask",status="200"} 1' in r.text
+
+
+def test_request_slower_than_every_bucket_counts_only_in_inf():
+    m = Metrics()
+    m.record("/ask", 200, 45.0)  # LLM travado
+    text = m.prometheus()
+    assert 'rag_request_duration_seconds_bucket{route="/ask",le="30"} 0' in text
+    assert 'rag_request_duration_seconds_bucket{route="/ask",le="+Inf"} 1' in text
