@@ -177,7 +177,40 @@ Beyond the choices in [Why these choices](../README.en.md#why-these-choices):
 - **"Global" is cheaper but spreads data:** Azure's global deployment may process in any geography. For personal data of customers or staff, prefer regional.
 - **Marketing isn't a contract:** the signed terms are what count. The table above summarizes documentation; it doesn't replace legal review.
 
-**What it would take in code:** the project already has the `LLMClient` interface ([decision 0004](decisions/0004-groq-for-eval.md) switched the judge's provider without touching anything else). It would need one new class (e.g. `BedrockClient`) and `RAG_PROVIDER=bedrock` in `.env`. Then rerun the 30-question eval and the PoC, because a new model can change quality, cost and latency.
+**What it would take in code:** the project already has the `LLMClient` interface ([decision 0004](decisions/0004-groq-for-eval.md) switched the judge's provider without touching anything else). After switching, rerun the 30-question eval and the PoC, because a new model can change quality, cost and latency.
+
+### Research: how to plug in AWS Bedrock (not implemented; checked on 2026-12-05)
+
+**Main finding:** Bedrock has an **OpenAI-compatible** endpoint (`/chat/completions`) at `https://bedrock-runtime.{region}.amazonaws.com/openai/v1`, authenticated with a key in the `Authorization: Bearer` header ([source](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-chat-completions.html)). That is the same format and header `ChatCompletionsClient` ([src/openai_compat.py](../src/openai_compat.py)) already uses for OpenAI. So Bedrock would likely be **one more branch** in `client_from_env`, with no `boto3` and no SigV4 signing, which were the reasons it was left out.
+
+```text
+  RAG_PROVIDER=bedrock
+        │
+        ▼
+  ChatCompletionsClient (same as OpenAI and Azure)
+        │  POST /openai/v1/chat/completions
+        │  Authorization: Bearer <Bedrock key>
+        ▼
+  bedrock-runtime.<region>.amazonaws.com  →  chosen model (e.g. gpt-oss-120b)
+```
+
+**Steps (for someone with an AWS account):**
+1. Create the AWS account (needs a card).
+2. In the Bedrock console, under **API keys**, generate a key. AWS recommends **short-term** keys (up to 12 h) for production and **long-term** keys only for exploration ([source](https://docs.aws.amazon.com/bedrock/latest/userguide/api-keys.html)).
+3. Pick model and region. Many models are enabled by default; third-party ones subscribe on first call (up to 15 min), and some Anthropic models need a use-case form first ([source](https://docs.aws.amazon.com/bedrock/latest/userguide/model-access.html)).
+4. In code: add `bedrock` to `client_from_env`, URL and model from `.env`, tested with a fake transport like OpenAI and Azure.
+5. Rerun the eval and the PoC with the new model.
+
+**Cost:** pay per token (price per 1M input and output tokens, varies by model and region) ([source](https://aws.amazon.com/bedrock/pricing/)). New accounts get up to US$ 200 in credits for 6 months and Bedrock is listed on the free plan; the page doesn't explicitly say the credits cover Bedrock usage ([source](https://aws.amazon.com/free/)). Check before using.
+
+**Advantages over what the project uses today (free Gemini and Groq):**
+- data stays in the company's account, under contract, chosen region and configurable retention (table above);
+- several model makers behind one account: switching models is changing a name in `.env`;
+- billing and permissions live with the rest of the company's cloud (IAM, invoicing).
+
+**Drawbacks:** needs an account with a card and costs per use; not every model is in every region; the `bedrock-runtime` endpoint doesn't list models (`GET /models`) ([source](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-chat-completions.html)).
+
+**Why it isn't implemented:** without an AWS account the real call couldn't be tested. Recorded as a next step.
 
 ## Docker: the same environment on my PC, in CI and on the server
 
