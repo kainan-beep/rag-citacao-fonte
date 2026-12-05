@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/kainan-beep/rag-citacao-fonte/actions/workflows/ci.yml/badge.svg)](https://github.com/kainan-beep/rag-citacao-fonte/actions/workflows/ci.yml)
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
-![Testes](https://img.shields.io/badge/testes-293-brightgreen)
+![Testes](https://img.shields.io/badge/testes-310-brightgreen)
 ![Cobertura](https://img.shields.io/badge/cobertura-86%25-brightgreen)
 
 **Português** · [English](README.en.md)
@@ -22,7 +22,7 @@
 | **Qualidade** | citação certa em **96%** das 30 perguntas do eval; pergunta fora do material → avisa que não encontrou, sem inventar, em **100%** |
 | **Custo** | **US$ 0,96** por 1.000 perguntas · resposta típica em **0,78 s** |
 | **Privacidade** | embedding roda na máquina: o material não sai dela na indexação |
-| **Engenharia** | 293 testes sem rede · CI em todo commit · imagem Docker testada no CI · `pip-audit` com 0 vulnerabilidades |
+| **Engenharia** | 310 testes sem rede · CI em todo commit · imagem Docker testada no CI · `pip-audit` com 0 vulnerabilidades |
 
 Cada número tem fonte: veja [De onde vem cada número](document/detalhes.md#de-onde-vem-cada-número).
 
@@ -293,7 +293,7 @@ Os três caminhos de dados (indexar, perguntar e avaliar), com um diagrama para 
 | Editar 1 seção com o monitor ligado | **1 atualizado, 17 ignorados** (medido quando o material tinha 18 trechos, antes do PDF), e a próxima pergunta já usa o texto novo |
 | Perguntas fora do material | "não sei" **sem chamar o LLM** |
 | Vulnerabilidades em dependências (`pip-audit`) | **0**, sem nenhum ignore (troquei o Chroma pelo sqlite-vec, ver [decisão 0003](document/decisions/0003-chromadb-server-vulns.md)) |
-| Testes | **293**, rodam em ~6 s sem gastar API, cobertura de 86% |
+| Testes | **310**, rodam em ~6 s sem gastar API, cobertura de 86% |
 | Avaliação LLM-as-a-Judge (30 perguntas) | acerto **4,67** · citação **4,67** · fidelidade **5,0** (notas de 1 a 5). RAG Qwen e juiz gpt-oss, de outra família, na Groq ([decisão 0004](document/decisions/0004-groq-for-eval.md), [relatório](assets/eval-report.md), [histórico das rodadas](document/detalhes.md#de-onde-vem-cada-número)) |
 | Citação certa, medida sem LLM | **89% → 96%** depois de dividir o Art. 5º · pergunta fora do material → avisa que não encontrou, sem inventar, em **100%** |
 | "Não sei" indevido | **2** de 27 perguntas do material: a busca trouxe trechos do Art. 5º, mas não o inciso certo ([limitações](document/rag-limitations.md)) |
@@ -379,7 +379,7 @@ RAG não é mágica: troca "o modelo inventa" por "o modelo responde com o que a
 | Poucos trechos podem não bastar para perguntas amplas | k dinâmico (até 5, janela de 0,03 sobre o melhor), calibrado por modelo | calibrar com mais perguntas: 27 é pouco, e a janela pode estar ajustada a elas |
 | Pedaços desiguais (Art. 5º: 13.464 caracteres) | artigo longo dividido por incisos, com o caput | medir tokens por pedaço; 2 perguntas do Art. 5º ainda falham |
 | O LLM ainda pode inventar | "só com os trechos", "não sei" sem LLM, juiz mede fidelidade | mais notas humanas para calibrar o juiz |
-| Documento malicioso ("ignore as regras") | trechos tratados como dados, delimitados, com teste | filtro de conteúdo suspeito na ingestão |
+| Documento malicioso ("ignore as regras") | trechos tratados como dados, delimitados, com teste; e na ingestão, trecho com cara de ordem ao modelo fica em quarentena, fora do índice ([teste](tests/test_screening.py#L30)). Padrões estreitos: 0 falsos positivos em 3.167 trechos ([teste](tests/test_screening.py#L50)) | ataque reescrito com outras palavras passa pelo filtro: a 1ª camada (prompt) continua necessária |
 | Material desatualizado | indexação incremental + monitor de pasta | — |
 | Depende de serviços externos | embedding local; Gemini, Groq, OpenAI ou Azure OpenAI pelo `.env`; nova tentativa em 429/503 | Bedrock ou LLM local (Ollama) |
 | Pergunta que não é de busca ("quantos artigos há?") | reconhecida por regra estreita e respondida com SQL nos metadados, sem LLM ([teste](tests/test_catalog.py#L79)); com assunto ("quantos artigos tratam de X?") continua no RAG ([teste](tests/test_catalog.py#L70)) | contar por assunto (exige ler o conteúdo); listar incisos |
@@ -403,7 +403,7 @@ python -m src.cli eval             # LLM-as-a-Judge nas 30 perguntas (índice s�
 python -m src.cli poc              # custo, tokens e latência de 10 perguntas
 python -m src.cli calibrate        # mede o limite do "não sei" do modelo de embedding
 python -m src.cli serve            # sobe a API (documentação em http://127.0.0.1:8000/docs)
-pytest                             # 293 testes, sem chamar a API
+pytest                             # 310 testes, sem chamar a API
 ```
 
 ## Para aprofundar

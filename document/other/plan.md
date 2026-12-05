@@ -129,3 +129,4 @@ Cada etapa termina com: código funcionando + testes + `scripts/check.ps1` verde
 | 2026-12-05 | 8 | Provedores OpenAI e Azure OpenAI pelo cliente único de `/chat/completions` | AWS Bedrock (boto3) |
 | 2026-12-05 | 8 | Perguntas sobre o acervo ("quantos artigos?") com SQL nos metadados, sem LLM (limitação 8) | Contar por assunto; listar incisos |
 | 2026-12-05 | 8 | k dinâmico (até 5, janela 0,03 por modelo): "casa à noite" resolvida; citação por parte do artigo | Calibrar com mais perguntas |
+| 2026-12-05 | 8 | Quarentena de prompt injection na ingestão (0 falsos positivos em 3.167 trechos) | Ataque reescrito passa: 1ª camada continua no prompt |
