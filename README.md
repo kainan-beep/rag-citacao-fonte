@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/kainan-beep/rag-citacao-fonte/actions/workflows/ci.yml/badge.svg)](https://github.com/kainan-beep/rag-citacao-fonte/actions/workflows/ci.yml)
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
-![Testes](https://img.shields.io/badge/testes-314-brightgreen)
+![Testes](https://img.shields.io/badge/testes-321-brightgreen)
 ![Cobertura](https://img.shields.io/badge/cobertura-86%25-brightgreen)
 
 **Português** · [English](README.en.md)
@@ -22,7 +22,7 @@
 | **Qualidade** | citação certa em **96%** das 30 perguntas do eval; pergunta fora do material → avisa que não encontrou, sem inventar, em **100%** |
 | **Custo** | **US$ 0,96** por 1.000 perguntas · resposta típica em **0,78 s** |
 | **Privacidade** | embedding roda na máquina: o material não sai dela na indexação |
-| **Engenharia** | 314 testes sem rede · CI em todo commit · imagem Docker testada no CI · `pip-audit` com 0 vulnerabilidades |
+| **Engenharia** | 321 testes sem rede · CI em todo commit · imagem Docker testada no CI · `pip-audit` com 0 vulnerabilidades |
 
 Cada número tem fonte: veja [De onde vem cada número](document/detalhes.md#de-onde-vem-cada-número).
 
@@ -294,7 +294,7 @@ Os três caminhos de dados (indexar, perguntar e avaliar), com um diagrama para 
 | Editar 1 seção com o monitor ligado | **1 atualizado, 17 ignorados** (medido quando o material tinha 18 trechos, antes do PDF), e a próxima pergunta já usa o texto novo |
 | Perguntas fora do material | "não sei" **sem chamar o LLM** |
 | Vulnerabilidades em dependências (`pip-audit`) | **0**, sem nenhum ignore (troquei o Chroma pelo sqlite-vec, ver [decisão 0003](document/decisions/0003-chromadb-server-vulns.md)) |
-| Testes | **314**, rodam em ~6 s sem gastar API, cobertura de 86% |
+| Testes | **321**, rodam em ~6 s sem gastar API, cobertura de 86% |
 | Avaliação LLM-as-a-Judge (30 perguntas) | acerto **4,67** · citação **4,67** · fidelidade **5,0** (notas de 1 a 5). RAG Qwen e juiz gpt-oss, de outra família, na Groq ([decisão 0004](document/decisions/0004-groq-for-eval.md), [relatório](assets/eval-report.md), [histórico das rodadas](document/detalhes.md#de-onde-vem-cada-número)) |
 | Citação certa, medida sem LLM | **89% → 96%** depois de dividir o Art. 5º · pergunta fora do material → avisa que não encontrou, sem inventar, em **100%** |
 | "Não sei" indevido | **2** de 27 perguntas do material: a busca trouxe trechos do Art. 5º, mas não o inciso certo ([limitações](document/rag-limitations.md)) |
@@ -404,7 +404,7 @@ python -m src.cli eval             # LLM-as-a-Judge nas 30 perguntas (índice s�
 python -m src.cli poc              # custo, tokens e latência de 10 perguntas
 python -m src.cli calibrate        # mede o limite do "não sei" do modelo de embedding
 python -m src.cli serve            # sobe a API (documentação em http://127.0.0.1:8000/docs)
-pytest                             # 314 testes, sem chamar a API
+pytest                             # 321 testes, sem chamar a API
 ```
 
 ## Para aprofundar
@@ -427,8 +427,9 @@ pytest                             # 314 testes, sem chamar a API
 | **Texto não sai da máquina** | O embedding roda localmente; ao LLM só vão a pergunta e os trechos usados (no máximo 5) | [decisão 0005](document/decisions/0005-local-embeddings.md) |
 | **Material de terceiros** | PDFs com direito autoral ficam em `assets/data/private/`, fora do Git e da imagem Docker (o CI confere) | [`.gitignore`](.gitignore), [CI](.github/workflows/ci.yml) |
 | **Segredos** | Chaves só no `.env` (fora do Git); chave de API comparada em tempo constante e nunca repetida em mensagem de erro | [`auth.py`](src/api/auth.py) |
+| **Criptografia em repouso** | Com `RAG_MEMORY_KEY`, a conversa é cifrada (Fernet) e o `user_id` vira pseudônimo (HMAC): o arquivo não mostra o que foi dito nem quem disse ([teste](tests/test_memory_crypto.py#L26)). Banco antigo é migrado na 1ª abertura, sem sobrar texto em página livre ([teste](tests/test_memory_crypto.py#L37)); chave errada falha na abertura, em vez de a memória parecer vazia ([teste](tests/test_memory_crypto.py#L57)) | [`store.py`](src/memory/store.py) |
 
-Limite conhecido: `memory.db` não é criptografado no disco. Em produção com dados reais, o próximo passo seria criptografia em repouso e prazo de retenção.
+Limite conhecido: sem prazo de retenção (a memória fica até o aluno pedir para apagar), e a criptografia é opcional: sem `RAG_MEMORY_KEY`, o arquivo fica em texto puro. Perder a chave é perder a memória.
 
 ## Dados
 No repositório, só material livre: legislação (sem direito autoral, Lei 9.610/98, art. 8º, IV) e textos sintéticos escritos para o projeto. Material com direito autoral (apostilas, PDFs de curso) fica só em `assets/data/private/`, ignorado pelo Git; ele só é indexado com `--include-private`, e o eval, a PoC e a calibração usam um índice só público. Detalhes em [assets/data/README.md](assets/data/README.md).

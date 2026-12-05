@@ -124,9 +124,10 @@ Cada etapa termina com: código funcionando + testes + `scripts/check.ps1` verde
 | 2026-12-04 | 8 | Página de demonstração em `/` (HTML/JS puros, CSP estrito), `/ask` com trecho original e `not_found` | |
 | 2026-12-04 | 8 | GIF da página no topo do README (gravado com o índice só público) | |
 | 2026-12-05 | 8 | Demo pública: `RAG_PUBLIC_DEMO=1` (5/min por IP, 200/dia, sem memória), card e passo a passo do Hugging Face Spaces ([decisão 0008](../decisions/0008-public-demo.md)) | Publicar o Space (conta e segredos são do dono) |
-| 2026-12-05 | 8 | LGPD: `DELETE /memory/{user_id}`, seção de privacidade; diagrama de sequência; mudanças por PR | Criptografia em repouso do `memory.db` |
+| 2026-12-05 | 8 | LGPD: `DELETE /memory/{user_id}`, seção de privacidade; diagrama de sequência; mudanças por PR | |
 | 2026-12-05 | 8 | `GET /metrics`: status, latência p50/p95 e taxa de "não encontrei"; log por requisição | |
 | 2026-12-05 | 8 | `GET /metrics/prometheus`: contadores e histograma cumulativos | Dashboard (Grafana) |
+| 2026-12-05 | 8 | Memória criptografada em repouso (`RAG_MEMORY_KEY`), com migração e conferência da chave | Prazo de retenção |
 | 2026-12-05 | 8 | Provedores OpenAI e Azure OpenAI pelo cliente único de `/chat/completions` | AWS Bedrock (boto3) |
 | 2026-12-05 | 8 | Perguntas sobre o acervo ("quantos artigos?") com SQL nos metadados, sem LLM (limitação 8) | Contar por assunto; listar incisos |
 | 2026-12-05 | 8 | k dinâmico (até 5, janela 0,03 por modelo): "casa à noite" resolvida; citação por parte do artigo | Calibrar com mais perguntas |
