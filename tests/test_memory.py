@@ -90,3 +90,14 @@ def test_prompt_marks_student_block_as_context_not_source():
     assert "<aluno>\nerrou Art. 5º\n</aluno>" in prompt
     assert "não é fonte" in prompt
     assert prompt.index("<aluno>") < prompt.index("<trechos>")
+
+
+def test_forget_erases_everything_about_one_user_only(tmp_path):
+    # LGPD, art. 18, VI: o titular pode pedir a eliminação dos seus dados
+    store = MemoryStore(str(tmp_path / "m.db"))
+    store.add_message("ana", "human", "oi")
+    store.log_study("ana", "constitucional", "Art. 5º", "mistake")
+    store.add_message("bia", "human", "olá")
+    assert store.forget("ana") == 2
+    assert store.recent_messages("ana") == [] and store.profile("ana").is_empty()
+    assert store.recent_messages("bia") == [("human", "olá")]

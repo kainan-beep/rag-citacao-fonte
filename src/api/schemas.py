@@ -129,3 +129,8 @@ class HealthResponse(BaseModel):
 class ErrorResponse(BaseModel):
     error: str = Field(description="Código curto e estável, para quem consome a API.")
     detail: str = Field(description="Explicação para pessoas.")
+
+
+class ForgetResponse(BaseModel):
+    user_id: str
+    deleted: int = Field(description="Linhas apagadas (mensagens + histórico de estudo)")
