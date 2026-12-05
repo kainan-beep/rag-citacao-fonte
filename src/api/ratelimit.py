@@ -37,6 +37,7 @@ class RateLimiter:
         self._clock = clock or time.monotonic
         self._hits: dict[str, deque[float]] = {}
         self._lock = threading.Lock()  # o FastAPI atende cada requisição numa thread
+        self._last_sweep = self._clock()
 
     def check(self, key: str) -> float | None:
         """None = pode passar (e conta). Senão, segundos até poder tentar de novo.
@@ -45,6 +46,7 @@ class RateLimiter:
         """
         now = self._clock()
         with self._lock:
+            self._sweep(now)
             hits = self._hits.setdefault(key, deque())
             while hits and hits[0] <= now - self.window:
                 hits.popleft()
@@ -52,6 +54,16 @@ class RateLimiter:
                 return hits[0] + self.window - now
             hits.append(now)
             return None
+
+    def _sweep(self, now: float) -> None:
+        # uma vez por janela, esquece quem não pediu nada nela: na demo cada IP vira uma
+        # chave, e sem isso o dicionário cresceria para sempre
+        if now - self._last_sweep < self.window:
+            return
+        self._last_sweep = now
+        idle = [k for k, h in self._hits.items() if not h or h[-1] <= now - self.window]
+        for key in idle:
+            del self._hits[key]
 
 
 class DailyCap:

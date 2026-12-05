@@ -11,6 +11,7 @@ Desenho:
   inesperado é registrado com o traceback completo no log.
 """
 
+import ipaddress
 import logging
 import math
 import os
@@ -54,6 +55,8 @@ CSP = (
     "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
     "connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 )
+# o Hugging Face Spaces mostra a app num iframe da página do Space: só ele pode emoldurar
+DEMO_CSP = CSP.replace("frame-ancestors 'none'", "frame-ancestors https://huggingface.co")
 DEFAULT_RATE = "30/min"  # por chave; cada /ask chama o LLM, e a cota dele é finita
 DEMO_RATE = "5/min"  # por IP, na demo pública
 DEMO_DAILY_CAP = "200"  # perguntas por dia, somando todos os visitantes
@@ -142,7 +145,10 @@ def create_app(services: Services) -> FastAPI:
         """Página de demonstração: sem dado nenhum, por isso sem chave (o /ask pede)."""
         return FileResponse(
             STATIC_DIR / "index.html",
-            headers={"Content-Security-Policy": CSP, "X-Content-Type-Options": "nosniff"},
+            headers={
+                "Content-Security-Policy": DEMO_CSP if services.public_demo else CSP,
+                "X-Content-Type-Options": "nosniff",
+            },
         )
 
     @app.get("/health", response_model=HealthResponse, tags=["sistema"])
@@ -284,9 +290,20 @@ def client_ip(request: Request) -> str:
     """
     forwarded = request.headers.get("x-forwarded-for", "")
     hops = [h.strip() for h in forwarded.split(",") if h.strip()]
-    if hops:
-        return hops[-1]
-    return request.client.host if request.client else "desconhecido"
+    ip = hops[-1] if hops else (request.client.host if request.client else "desconhecido")
+    return ip_bucket(ip)
+
+
+def ip_bucket(ip: str) -> str:
+    """IPv6 conta pelo prefixo /64: um único acesso recebe 2^64 endereços, e contar por
+    endereço deixaria a mesma pessoa trocar de IP a cada pergunta. IPv4 conta por endereço."""
+    try:
+        addr = ipaddress.ip_address(ip)
+    except ValueError:
+        return ip
+    if addr.version == 6:
+        return str(ipaddress.ip_network(f"{addr}/64", strict=False))
+    return str(addr)
 
 
 def admit_visitor(request: Request, user_id: str | None, cap: DailyCap | None) -> None:

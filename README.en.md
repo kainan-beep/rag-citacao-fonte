@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/kainan-beep/rag-citacao-fonte/actions/workflows/ci.yml/badge.svg)](https://github.com/kainan-beep/rag-citacao-fonte/actions/workflows/ci.yml)
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
-![Tests](https://img.shields.io/badge/tests-251-brightgreen)
+![Tests](https://img.shields.io/badge/tests-254-brightgreen)
 ![Coverage](https://img.shields.io/badge/coverage-86%25-brightgreen)
 
 [Português](README.md) · **English**
@@ -22,7 +22,7 @@
 | **Quality** | correct citation in **96%** of the 30 eval questions; off-material question → says it couldn't find it, without making things up, in **100%** |
 | **Cost** | **US$ 0.96** per 1,000 questions · typical answer in **0.78 s** |
 | **Privacy** | embedding runs on the machine: the material doesn't leave it during indexing |
-| **Engineering** | 251 tests with no network · CI on every commit · Docker image tested in CI · `pip-audit` with 0 vulnerabilities |
+| **Engineering** | 254 tests with no network · CI on every commit · Docker image tested in CI · `pip-audit` with 0 vulnerabilities |
 
 Every number is sourced: see [Where each number comes from](document/details.en.md#where-each-number-comes-from).
 
@@ -274,7 +274,7 @@ The three data paths (indexing, asking and evaluating), each with its own diagra
 | Editing 1 section with the folder watcher on | **1 updated, 17 skipped** (measured when the material had 18 chunks, before the PDF), and the next question already uses the new text |
 | Questions outside the material | "I don't know" **without calling the LLM** |
 | Dependency vulnerabilities (`pip-audit`) | **0**, with no ignores (Chroma was replaced by sqlite-vec, see [decision 0003](document/decisions/0003-chromadb-server-vulns.md)) |
-| Tests | **251**, run in ~6 s without any API calls, 86% coverage |
+| Tests | **254**, run in ~6 s without any API calls, 86% coverage |
 | LLM-as-a-Judge evaluation (30 questions) | correctness **4.67** · citation **4.67** · faithfulness **5.0** (1–5 scale). Qwen RAG and a gpt-oss judge, from another model family, on Groq ([decision 0004](document/decisions/0004-groq-for-eval.md), [report](assets/eval-report.md), [run history](document/details.en.md#where-each-number-comes-from)) |
 | Correct citation, measured without an LLM | **89% → 96%** after splitting Art. 5 · off-material questions → "I don't know" in **100%** |
 | Wrong "I don't know" answers | **2** out of 27 in-material questions: retrieval brought Art. 5 passages, but not the right clause ([limitations](document/rag-limitations.md)) |
@@ -381,7 +381,7 @@ python -m src.cli serve            # start the API (docs at http://127.0.0.1:800
 python -m src.cli eval             # LLM-as-a-Judge on the 30 questions (public-only index)
 python -m src.cli poc              # cost, tokens and latency of 10 questions
 python -m src.cli calibrate        # measure the "I don't know" threshold for the embedding model
-pytest                             # 251 tests, no API calls
+pytest                             # 254 tests, no API calls
 ```
 
 ## Going deeper

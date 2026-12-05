@@ -340,3 +340,21 @@ def test_demo_refused_request_does_not_spend_daily_cap(tmp_path):
     headers = {"X-Forwarded-For": "1.1.1.1"}
     client.post("/ask", json=ASK | {"user_id": "visitante"}, headers=headers)
     assert client.post("/ask", json=ASK, headers=headers).status_code == 200
+
+
+def test_demo_groups_ipv6_by_64_prefix(tmp_path):
+    # um único acesso IPv6 recebe 2^64 endereços: contar por endereço não limitaria ninguém
+    client = demo_client(tmp_path, per_ip=1)
+    first = client.post("/ask", json=ASK, headers={"X-Forwarded-For": "2001:db8:1:2::1"})
+    other = client.post("/ask", json=ASK, headers={"X-Forwarded-For": "2001:db8:1:2::ffff"})
+    assert (first.status_code, other.status_code) == (200, 429)
+
+
+def test_demo_page_can_be_embedded_by_hugging_face(tmp_path):
+    # o Space mostra a app num iframe em huggingface.co; frame-ancestors 'none' a deixaria em branco
+    csp = demo_client(tmp_path).get("/").headers["content-security-policy"]
+    assert "frame-ancestors https://huggingface.co" in csp
+    assert (
+        "frame-ancestors 'none'"
+        in make_client(tmp_path).get("/").headers["content-security-policy"]
+    )

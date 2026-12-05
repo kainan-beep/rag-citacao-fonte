@@ -115,6 +115,9 @@ juiz.
 | `src/llm_client.py` | ponte com o Gemini, com retentativa para 429/503 |
 | `src/embeddings.py` | embedding local (padrão) e o limite do "não sei" calibrado por modelo |
 | `src/lc/` | RAG com LangChain: retriever + cadeia LCEL + citações |
+| `src/agents/` | roteador + agentes: explicador, gerador de questões e corretor |
+| `src/memory/` | memória por usuário (SQLite) e reescrita de perguntas de continuação |
+| `src/api/` | FastAPI: endpoints, chave de API, limite por chave/IP, demo pública e a página em `/` |
 | `src/eval/` | LLM-as-a-Judge e relatório |
 | `config/prompts/` | prompts versionados: um commit por ajuste |
 | `tests/` | testes com LLM falso: rápidos, grátis e determinísticos |

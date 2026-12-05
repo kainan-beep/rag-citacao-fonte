@@ -71,3 +71,14 @@ def test_daily_cap_pauses_until_next_utc_midnight():
     assert cap.check() == 60  # 1 min até a meia-noite UTC
     now["t"] = datetime(2026, 12, 6, 0, 0, 1, tzinfo=UTC)  # dia novo: zera
     assert cap.check() is None
+
+
+def test_rate_limiter_forgets_idle_keys():
+    # demo pública: cada IP novo vira uma chave; sem limpeza, a memória cresce para sempre
+    now = [0.0]
+    limiter = RateLimiter(max_requests=1, window=60, clock=lambda: now[0])
+    for i in range(100):
+        limiter.check(f"ip:{i}")
+    now[0] = 61.0
+    limiter.check("ip:novo")
+    assert len(limiter._hits) == 1

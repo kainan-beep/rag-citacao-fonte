@@ -434,3 +434,17 @@ na máquina (`multilingual-e5-large`, [decisão 0005](decisions/0005-local-embed
   inventado: cada pergunta fugiria do limite com um "IP" novo.
 - **Solução:** usar o último item (o que o proxy acrescentou), com teste do ataque.
 - **Número:** 241 → 250 testes.
+
+## 2026-12-05 — Auditoria geral
+
+- **Limpo:** nenhum segredo, `.env`, banco ou material privado no histórico; autor sempre o noreply.
+  O único PDF versionado é o sintético de `scripts/make_sample_pdf.py`. CI verde nos últimos commits.
+- **Achados e correções (com teste):**
+  - a página travaria em branco dentro do Space: `frame-ancestors 'none'` proíbe o iframe do
+    huggingface.co. Na demo, só ele pode emoldurar.
+  - IPv6: um acesso tem 2^64 endereços; o limite por IP agora conta pelo prefixo /64.
+  - o limitador nunca esquecia um IP: memória crescendo sem fim na demo. Agora limpa a cada janela.
+  - o passo a passo do Space usava `git archive | tar`, que o PowerShell 5.1 corrompe, e não
+    tinha Git LFS (o Hugging Face recusa binário sem ele).
+  - architecture.md sem `src/api`, `src/agents` e `src/memory`; CI agora confere o uid 1000.
+- **Número:** 251 → 254 testes.
