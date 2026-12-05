@@ -121,4 +121,5 @@ Cada etapa termina com: código funcionando + testes + `scripts/check.ps1` verde
 | 2026-12-04 | 8 | `## ` dentro de bloco de código corrigido; busca híbrida (FTS5 + RRF) testada: 27/27 no índice público, 26/27 no grande → não adotada ([resultado](../results/hybrid-2026-12-04.json)) | |
 | 2026-12-04 | 8 | Autenticação da API por chave (`X-API-Key`), `serve` recusa host exposto sem chave ([decisão 0007](../decisions/0007-api-key-auth.md)) | |
 | 2026-12-04 | 8 | HTTPS obrigatório em host exposto (certificado ou `--behind-tls-proxy`) e limite de 30 requisições/min por chave (429 + `Retry-After`) | Limite por processo (vários workers → Redis) |
-| 2026-12-04 | 8 | Página de demonstração em `/` (HTML/JS puros, CSP estrito), `/ask` com trecho original e `not_found` | GIF para o README |
+| 2026-12-04 | 8 | Página de demonstração em `/` (HTML/JS puros, CSP estrito), `/ask` com trecho original e `not_found` | |
+| 2026-12-04 | 8 | GIF da página no topo do README (gravado com o índice só público) | |

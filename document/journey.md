@@ -422,4 +422,5 @@ na máquina (`multilingual-e5-large`, [decisão 0005](decisions/0005-local-embed
   rolagem na tela. Teste automático não pegaria: o corte era "válido", só inútil.
 - **Cuidado de privacidade:** a conferência no navegador rodou com o índice só público, para
   nenhum trecho dos PDFs privados aparecer na tela.
-
+- **GIF no README:** gravado no navegador com o servidor só no índice público (28 trechos), sem
+  marca d'água: pergunta → resposta com fonte → trecho com o inciso XLII → "não encontrei".

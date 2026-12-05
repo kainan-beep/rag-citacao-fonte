@@ -9,6 +9,10 @@
 
 **Português** · [English](README.en.md)
 
+![Demonstração: a pergunta sobre racismo recebe resposta com a fonte (Art. 5º); ao abrir a fonte aparece o inciso XLII; a pergunta sobre bolo de cenoura recebe o aviso de que não foi encontrada nos documentos](assets/demo.gif)
+
+*A página de demonstração em `/`: resposta com a fonte, o trecho original para conferir e o aviso quando o material não traz a resposta.*
+
 ✅ As 7 etapas do [plano](document/other/plan.md) estão concluídas: RAG com citação, indexação incremental, LangChain, avaliação com LLM-as-a-Judge, memória, agentes e API. O passo a passo, com o que deu errado, está na [jornada](document/journey.md).
 
 ### Em 30 segundos

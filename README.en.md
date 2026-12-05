@@ -9,6 +9,10 @@
 
 [Português](README.md) · **English**
 
+![Demo: the racism question gets an answer citing its source (Art. 5); opening the source shows clause XLII; the carrot cake question gets the notice that it was not found in the documents](assets/demo.gif)
+
+*The demo page at `/` (in Portuguese): answer with its source, the original passage to check it, and the notice when the material has no answer.*
+
 ✅ All 7 stages of the [plan](document/other/plan.md) are done: RAG with citations, incremental indexing, LangChain, LLM-as-a-Judge evaluation, memory, agents and an API. The step-by-step story, including what went wrong, is in the [journey](document/journey.md) (in Portuguese).
 
 ### In 30 seconds
