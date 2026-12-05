@@ -192,7 +192,40 @@ Além das escolhas em [Por que essas escolhas](../README.md#por-que-essas-escolh
 - **"Global" barateia, mas espalha:** a implantação global do Azure pode processar em qualquer geografia. Para dado pessoal de clientes ou da equipe, preferir a regional.
 - **Promessa de marketing não é contrato:** o que vale são os termos assinados. A tabela acima resume a documentação, não substitui o jurídico.
 
-**Como seria no código:** o projeto já tem a interface `LLMClient` ([decisão 0004](decisions/0004-groq-for-eval.md) trocou o juiz de provedor sem mexer no resto). Bastaria uma classe nova (por exemplo `BedrockClient`) e `RAG_PROVIDER=bedrock` no `.env`. Depois, rodar de novo o eval de 30 perguntas e a PoC, porque trocar o modelo pode mudar qualidade, custo e latência.
+**Como seria no código:** o projeto já tem a interface `LLMClient` ([decisão 0004](decisions/0004-groq-for-eval.md) trocou o juiz de provedor sem mexer no resto). Depois de trocar, rodar de novo o eval de 30 perguntas e a PoC, porque trocar o modelo pode mudar qualidade, custo e latência.
+
+### Pesquisa: como ligar o AWS Bedrock (não implementado; consultado em 2026-12-05)
+
+**Achado principal:** o Bedrock tem um endpoint **compatível com o formato da OpenAI** (`/chat/completions`), em `https://bedrock-runtime.{região}.amazonaws.com/openai/v1`, com autenticação por chave no cabeçalho `Authorization: Bearer` ([fonte](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-chat-completions.html)). É o mesmo formato e o mesmo cabeçalho que o `ChatCompletionsClient` ([src/openai_compat.py](../src/openai_compat.py)) já usa para a OpenAI. Então o Bedrock provavelmente entraria como **mais uma linha** em `client_from_env`, sem `boto3` e sem assinatura SigV4, que eram o motivo de ter ficado de fora.
+
+```text
+  RAG_PROVIDER=bedrock
+        │
+        ▼
+  ChatCompletionsClient (o mesmo da OpenAI e da Azure)
+        │  POST /openai/v1/chat/completions
+        │  Authorization: Bearer <chave do Bedrock>
+        ▼
+  bedrock-runtime.<região>.amazonaws.com  →  modelo escolhido (ex.: gpt-oss-120b)
+```
+
+**Passo a passo (o que alguém com conta AWS faria):**
+1. Criar a conta AWS (exige cartão).
+2. No console do Bedrock, em **API keys**, gerar uma chave. A de **curto prazo** dura até 12 h e a AWS a recomenda para produção; a de **longo prazo** a AWS recomenda só para explorar ([fonte](https://docs.aws.amazon.com/bedrock/latest/userguide/api-keys.html)).
+3. Escolher o modelo e a região. Muitos modelos já vêm liberados; os de terceiros assinam sozinhos na 1ª chamada (pode levar até 15 min), e alguns modelos da Anthropic pedem um formulário de uso antes ([fonte](https://docs.aws.amazon.com/bedrock/latest/userguide/model-access.html)).
+4. No código: incluir `bedrock` em `client_from_env`, com URL e modelo vindos do `.env`, e teste com transporte falso, como os de OpenAI e Azure.
+5. Rodar de novo o eval e a PoC com o modelo novo.
+
+**Custo:** cobrança por token (preço por 1 milhão de tokens de entrada e de saída, varia por modelo e região) ([fonte](https://aws.amazon.com/bedrock/pricing/)). Conta nova ganha até US$ 200 em créditos por 6 meses, e o Bedrock aparece no plano grátis; a página não diz com todas as letras que os créditos cobrem o uso do Bedrock ([fonte](https://aws.amazon.com/free/)). Conferir antes de usar.
+
+**Vantagens em relação ao que o projeto usa hoje (Gemini e Groq grátis):**
+- os dados ficam na conta da empresa, com contrato, região escolhida e retenção configurável (tabela acima);
+- vários fabricantes de modelo atrás de uma conta só: trocar de modelo é trocar um nome no `.env`;
+- a cobrança e as permissões entram no mesmo lugar do resto da nuvem da empresa (IAM, faturamento).
+
+**Desvantagens:** exige conta com cartão e custa por uso; nem todo modelo está em toda região; o endpoint `bedrock-runtime` não lista modelos (`GET /models`) ([fonte](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-chat-completions.html)).
+
+**Por que não foi implementado:** sem conta AWS, não daria para testar a chamada real. Fica registrado como próximo passo.
 
 ## Docker: o mesmo ambiente no PC, no CI e no servidor
 
