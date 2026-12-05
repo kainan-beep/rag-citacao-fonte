@@ -18,7 +18,7 @@ import os
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Path, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from langchain_core.retrievers import BaseRetriever
@@ -35,6 +35,7 @@ from src.api.schemas import (
     AskResponse,
     Citation,
     ErrorResponse,
+    ForgetResponse,
     GradeRequest,
     GradeResponse,
     HealthResponse,
@@ -255,6 +256,26 @@ def create_app(services: Services) -> FastAPI:
         return response
 
     # --- auxiliares ------------------------------------------------------------------------
+
+    @app.delete(
+        "/memory/{user_id}",
+        response_model=ForgetResponse,
+        responses=_docs(401, 403, 429),
+        dependencies=protected,
+        tags=["privacidade"],
+    )
+    def forget(
+        request: Request,
+        user_id: str = Path(max_length=64, pattern=r"^[a-zA-Z0-9_-]+$"),
+    ) -> ForgetResponse:
+        """Apaga a memória de um aluno: conversa e histórico de estudo (LGPD, art. 18, VI)."""
+        if getattr(request.state, "visitor", False):
+            raise HTTPException(403, "na demo pública não há memória; apagar exige chave")
+        store = MemoryStore(services.memory_path)
+        try:
+            return ForgetResponse(user_id=user_id, deleted=store.forget(user_id))
+        finally:
+            store.close()
 
     class _session:  # noqa: N801 (usado como "with _session(...) as s")
         def __init__(self, user_id: str, retriever: BaseRetriever) -> None:

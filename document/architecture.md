@@ -106,6 +106,28 @@ juiz.
 | `BaseRetriever` | `invoke(pergunta) → documentos` | o nosso banco virou peça do LangChain |
 | `Chunk` | `text`, `metadata`, `id` | lei, resumo, aula e PDF no mesmo formato |
 
+## Sequência de uma pergunta
+
+```text
+SEQUÊNCIA: uma pergunta do começo ao fim (POST /ask)
+
+ Navegador        API (FastAPI)        Retriever + sqlite-vec      LLM (Gemini/Groq)
+     │                 │                         │                        │
+     │ POST /ask ─────►│                         │                        │
+     │                 │ chave? limite? teto?    │                        │
+     │◄── 401/429/503 ─┤ (se barrar, para aqui)  │                        │
+     │                 │ pergunta ──────────────►│                        │
+     │                 │                         │ embedding local        │
+     │                 │                         │ (texto não sai daqui)  │
+     │                 │◄──── 3 trechos + dist. ─┤                        │
+     │                 │ nenhum perto o bastante?│                        │
+     │◄─ "não sei" ────┤ (sem chamar o LLM)      │                        │
+     │                 │ prompt: regras + trechos (como dados) + pergunta►│
+     │                 │◄──────────────────────── resposta com [Art. 5º] ─┤
+     │                 │ citações montadas da busca, não do modelo        │
+     │◄── 200 ─────────┤ resposta + citações + trecho original            │
+```
+
 ## Onde está cada coisa
 
 | Pasta/arquivo | Papel |

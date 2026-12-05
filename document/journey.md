@@ -448,3 +448,11 @@ na máquina (`multilingual-e5-large`, [decisão 0005](decisions/0005-local-embed
     tinha Git LFS (o Hugging Face recusa binário sem ele).
   - architecture.md sem `src/api`, `src/agents` e `src/memory`; CI agora confere o uid 1000.
 - **Número:** 251 → 254 testes.
+
+## 2026-12-05 — Privacidade (LGPD), diagrama de sequência e fluxo por PR
+
+- **O que fiz:** `DELETE /memory/{user_id}` (direito de eliminação, art. 18, VI), seção de
+  privacidade no README com prova para cada item, diagrama de sequência de uma pergunta.
+- **Problema:** a memória guardava dados por usuário sem nenhum jeito de apagar.
+- **Mudança de processo:** a partir daqui, mudança nova entra por branch + pull request.
+- **Número:** 254 → 257 testes.

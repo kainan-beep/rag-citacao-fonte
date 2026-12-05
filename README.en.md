@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/kainan-beep/rag-citacao-fonte/actions/workflows/ci.yml/badge.svg)](https://github.com/kainan-beep/rag-citacao-fonte/actions/workflows/ci.yml)
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
-![Tests](https://img.shields.io/badge/tests-254-brightgreen)
+![Tests](https://img.shields.io/badge/tests-257-brightgreen)
 ![Coverage](https://img.shields.io/badge/coverage-86%25-brightgreen)
 
 [Português](README.md) · **English**
@@ -22,7 +22,7 @@
 | **Quality** | correct citation in **96%** of the 30 eval questions; off-material question → says it couldn't find it, without making things up, in **100%** |
 | **Cost** | **US$ 0.96** per 1,000 questions · typical answer in **0.78 s** |
 | **Privacy** | embedding runs on the machine: the material doesn't leave it during indexing |
-| **Engineering** | 254 tests with no network · CI on every commit · Docker image tested in CI · `pip-audit` with 0 vulnerabilities |
+| **Engineering** | 257 tests with no network · CI on every commit · Docker image tested in CI · `pip-audit` with 0 vulnerabilities |
 
 Every number is sourced: see [Where each number comes from](document/details.en.md#where-each-number-comes-from).
 
@@ -115,7 +115,28 @@ One question, **two sources of different kinds** (a law and a lecture transcript
 | `POST /ask` | `question` (3 to 500 chars), optional `subject` and `user_id` | answer, citations, agent and how the question was understood |
 | `POST /quiz` | `topic`, optional `user_id` | a multiple-choice question **without the answer key**, plus a `quiz_id` |
 | `POST /grade` | `quiz_id` + `choice`, **or** `answer` (a free-form claim) | verdict, explanation with source and the correct option |
+| `DELETE /memory/{user_id}` | — | erases that id's memory (LGPD); needs a key |
 | `GET /health` | — | status, indexed chunks and RAG model |
+
+```text
+SEQUENCE: one question end to end (POST /ask)
+
+ Browser          API (FastAPI)        Retriever + sqlite-vec      LLM (Gemini/Groq)
+     │                 │                         │                        │
+     │ POST /ask ─────►│                         │                        │
+     │                 │ key? rate? daily cap?   │                        │
+     │◄── 401/429/503 ─┤ (if blocked, stops here)│                        │
+     │                 │ question ──────────────►│                        │
+     │                 │                         │ local embedding        │
+     │                 │                         │ (text stays here)      │
+     │                 │◄──── 3 chunks + dist. ──┤                        │
+     │                 │ none close enough?      │                        │
+     │◄─ "don't know" ─┤ (no LLM call)           │                        │
+     │                 │ prompt: rules + chunks (as data) + question ────►│
+     │                 │◄─────────────────────── answer with [Art. 5º] ───┤
+     │                 │ citations built from the search, not the model   │
+     │◄── 200 ─────────┤ answer + citations + original excerpt            │
+```
 
 ```text
 API: the answer key never leaves the server
@@ -274,7 +295,7 @@ The three data paths (indexing, asking and evaluating), each with its own diagra
 | Editing 1 section with the folder watcher on | **1 updated, 17 skipped** (measured when the material had 18 chunks, before the PDF), and the next question already uses the new text |
 | Questions outside the material | "I don't know" **without calling the LLM** |
 | Dependency vulnerabilities (`pip-audit`) | **0**, with no ignores (Chroma was replaced by sqlite-vec, see [decision 0003](document/decisions/0003-chromadb-server-vulns.md)) |
-| Tests | **254**, run in ~6 s without any API calls, 86% coverage |
+| Tests | **257**, run in ~6 s without any API calls, 86% coverage |
 | LLM-as-a-Judge evaluation (30 questions) | correctness **4.67** · citation **4.67** · faithfulness **5.0** (1–5 scale). Qwen RAG and a gpt-oss judge, from another model family, on Groq ([decision 0004](document/decisions/0004-groq-for-eval.md), [report](assets/eval-report.md), [run history](document/details.en.md#where-each-number-comes-from)) |
 | Correct citation, measured without an LLM | **89% → 96%** after splitting Art. 5 · off-material questions → "I don't know" in **100%** |
 | Wrong "I don't know" answers | **2** out of 27 in-material questions: retrieval brought Art. 5 passages, but not the right clause ([limitations](document/rag-limitations.md)) |
@@ -381,7 +402,7 @@ python -m src.cli serve            # start the API (docs at http://127.0.0.1:800
 python -m src.cli eval             # LLM-as-a-Judge on the 30 questions (public-only index)
 python -m src.cli poc              # cost, tokens and latency of 10 questions
 python -m src.cli calibrate        # measure the "I don't know" threshold for the embedding model
-pytest                             # 254 tests, no API calls
+pytest                             # 257 tests, no API calls
 ```
 
 ## Going deeper
@@ -393,6 +414,19 @@ pytest                             # 254 tests, no API calls
 - [Where each number comes from](document/details.en.md#where-each-number-comes-from): the source of every number in this README.
 - [The journey, stage by stage](document/details.en.md#the-journey-stage-by-stage): the 8 stages, including what went wrong.
 - [Technical decisions](document/details.en.md#technical-decisions): why an explicit router, own indexing and a store behind an interface.
+
+## Privacy and LGPD (Brazil's data protection law)
+
+| Concern | How the project handles it | Proof |
+|---|---|---|
+| **Minimization** | Memory stores only a client-chosen id (letters, digits, `-`, `_`), no name, e-mail or tax id; the API docs ask for fictitious ids | [`schemas.py`](src/api/schemas.py) |
+| **Right to erasure** (art. 18, VI) | `DELETE /memory/{user_id}` erases that id's conversation and study history, and only that id's | [test](tests/test_memory.py#L95), [API test](tests/test_api.py#L363) |
+| **Anonymous visitors** | In the public demo memory is off: nothing about visitors is stored, and without a key nobody can erase someone else's memory | [test](tests/test_api.py#L320), [test](tests/test_api.py#L371) |
+| **Text stays on the machine** | Embeddings run locally; only the question and the 3 chunks used go to the LLM | [decision 0005](document/decisions/0005-local-embeddings.md) |
+| **Third-party material** | Copyrighted PDFs live in `assets/data/private/`, outside Git and the Docker image (CI checks it) | [`.gitignore`](.gitignore), [CI](.github/workflows/ci.yml) |
+| **Secrets** | Keys only in `.env` (outside Git); the API key is compared in constant time and never echoed in errors | [`auth.py`](src/api/auth.py) |
+
+Known limit: `memory.db` is not encrypted at rest. In production with real data, the next step would be encryption at rest and a retention period.
 
 ## Data
 In the repository, only free material: Brazilian legislation (not copyrighted, Law 9,610/98, art. 8, IV) and synthetic texts written for this project. Copyrighted material (course handouts and PDFs) stays only in `assets/data/private/`, ignored by Git; it is indexed only with `--include-private`, and the eval, PoC and calibration use a public-only index. Details in [assets/data/README.md](assets/data/README.md).

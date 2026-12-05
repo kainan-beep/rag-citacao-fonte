@@ -358,3 +358,17 @@ def test_demo_page_can_be_embedded_by_hugging_face(tmp_path):
         "frame-ancestors 'none'"
         in make_client(tmp_path).get("/").headers["content-security-policy"]
     )
+
+
+def test_delete_memory_erases_the_user_data(tmp_path):
+    client = make_client(tmp_path)
+    client.post("/ask", json=ASK | {"user_id": "ana"})
+    r = client.delete("/memory/ana")
+    assert r.status_code == 200 and r.json()["deleted"] >= 2
+    assert client.delete("/memory/ana").json()["deleted"] == 0
+
+
+def test_delete_memory_is_closed_to_demo_visitors(tmp_path):
+    # visitante não tem memória, e sem chave não pode apagar a de ninguém
+    r = demo_client(tmp_path).delete("/memory/ana", headers={"X-Forwarded-For": "1.1.1.1"})
+    assert r.status_code == 403

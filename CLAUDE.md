@@ -96,7 +96,7 @@ Nenhum commit sem passar, nesta ordem:
 
 Princípios:
 - **TDD:** teste antes ou junto com o código. Com IA, TDD importa mais, não menos.
-- **Commits pequenos** (conventional commits). Cada commit na `main` passa no CI.
+- **Commits pequenos** (conventional commits). Mudança nova vai por **branch + pull request** (CI verde e revisão antes do merge); nada direto na `main`.
 - **Sem trailer `Co-Authored-By`** nem atribuição de IA nos commits. A transparência sobre uso de LLM fica só no README.
 - **Autor dos commits:** e-mail noreply do GitHub (`270157999+kainan-beep@users.noreply.github.com`), já configurado no repositório. Nunca o e-mail pessoal.
 - **Refatorar sempre** — não deixar o código empilhar. Commits `refactor:` explícitos.
