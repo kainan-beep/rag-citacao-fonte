@@ -126,3 +126,4 @@ Cada etapa termina com: código funcionando + testes + `scripts/check.ps1` verde
 | 2026-12-05 | 8 | Demo pública: `RAG_PUBLIC_DEMO=1` (5/min por IP, 200/dia, sem memória), card e passo a passo do Hugging Face Spaces ([decisão 0008](../decisions/0008-public-demo.md)) | Publicar o Space (conta e segredos são do dono) |
 | 2026-12-05 | 8 | LGPD: `DELETE /memory/{user_id}`, seção de privacidade; diagrama de sequência; mudanças por PR | Criptografia em repouso do `memory.db` |
 | 2026-12-05 | 8 | `GET /metrics`: status, latência p50/p95 e taxa de "não encontrei"; log por requisição | Exportar para Prometheus (histórico) |
+| 2026-12-05 | 8 | Provedores OpenAI e Azure OpenAI pelo cliente único de `/chat/completions` | AWS Bedrock (boto3) |

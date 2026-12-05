@@ -33,7 +33,7 @@ do README ficam em `document/detalhes.md` / `document/details.en.md`.
 | Peça | Escolha |
 |---|---|
 | Linguagem | Python 3.12+ (máquina atual tem 3.13), venv, `requirements.txt` com versões fixadas |
-| LLM | Gemini (cota grátis) atrás de `LLMClient` (trocável por Claude) |
+| LLM | Gemini (cota grátis) por padrão; Groq, OpenAI e Azure OpenAI pelo cliente único de `/chat/completions` (`src/openai_compat.py`), escolhidos por `RAG_PROVIDER` |
 | Embeddings | local com fastembed + `multilingual-e5-large` (padrão, decisão 0005) ou `gemini-embedding-001` (`EMBED_PROVIDER=gemini`); cada provedor com os seus `*.db` |
 | Vetores | sqlite-vec (extensão do SQLite), arquivo `vectors-local.db` (ou `vectors.db` com Gemini) — trocou o Chroma, ver decisão 0003 |
 | Registro de hashes | SQLite (`index_registry-local.db` ou `index_registry.db` com Gemini) |
