@@ -5,7 +5,7 @@
 [![CI](https://github.com/kainan-beep/rag-citacao-fonte/actions/workflows/ci.yml/badge.svg)](https://github.com/kainan-beep/rag-citacao-fonte/actions/workflows/ci.yml)
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
 ![Testes](https://img.shields.io/badge/testes-322-brightgreen)
-![Cobertura](https://img.shields.io/badge/cobertura-86%25-brightgreen)
+![Cobertura](https://img.shields.io/badge/cobertura-89%25-brightgreen)
 
 **Português** · [English](README.en.md)
 
@@ -13,7 +13,7 @@
 
 *A página de demonstração em `/`: resposta com a fonte, o trecho original para conferir e o aviso quando o material não traz a resposta.*
 
-✅ As 7 etapas do [plano](document/other/plan.md) estão concluídas: RAG com citação, indexação incremental, LangChain, avaliação com LLM-as-a-Judge, memória, agentes e API. O passo a passo, com o que deu errado, está na [jornada](document/journey.md).
+✅ As 7 etapas do [plano](document/other/plan.md) estão concluídas: RAG com citação, indexação incremental, LangChain, avaliação com LLM-as-a-Judge, memória, agentes e API. A 8ª, de produção (embedding local, Docker, segurança e métricas), segue com melhorias por pull request. O passo a passo, com o que deu errado, está na [jornada](document/journey.md).
 
 ### Em 30 segundos
 
@@ -119,11 +119,13 @@ Em **`/`** fica uma página de demonstração: pergunta, resposta, fontes clicá
 ```text
 SEQUÊNCIA: uma pergunta do começo ao fim (POST /ask)
 
- Navegador        API (FastAPI)        Retriever + sqlite-vec      LLM (Gemini/Groq)
-     │                 │                         │                        │
+ Navegador        API (FastAPI)        Retriever + sqlite-vec      LLM (Gemini, Groq,
+     │                 │                         │                    OpenAI ou Azure)
      │ POST /ask ─────►│                         │                        │
      │                 │ chave? limite? teto?    │                        │
      │◄── 401/429/503 ─┤ (se barrar, para aqui)  │                        │
+     │                 │ "quantos artigos há?" → SQL nos metadados        │
+     │◄─ contagem ─────┤ (catálogo, sem LLM)     │                        │
      │                 │ pergunta ──────────────►│                        │
      │                 │                         │ embedding local        │
      │                 │                         │ (texto não sai daqui)  │
@@ -166,14 +168,13 @@ httpx.post("http://127.0.0.1:8000/grade", json={"quiz_id": quiz["quiz_id"], "cho
 # formato da resposta: {"verdict": "correto" | "errado", "explanation": "...", "reference": "## Crase", "correct_choice": "C", ...}
 ```
 
-- **O gabarito não sai do servidor:** `/quiz` só devolve o enunciado; a resposta certa aparece em `/grade`, e cada questão é corrigida uma vez ([teste](tests/test_api.py#L67)).
-- **Entrada inválida → 422** dizendo o campo e o motivo ([teste](tests/test_api.py#L61)).
-- **Chave de API:** com `RAG_API_KEYS` no `.env`, `/ask`, `/quiz` e `/grade` exigem o cabeçalho `X-API-Key` (chave ausente ou errada → 401, com a mesma mensagem; comparação em tempo constante) ([teste](tests/test_api.py#L182)). Sem chave configurada, o `serve` se recusa a subir fora de `127.0.0.1` ([teste](tests/test_cli.py#L149)). `/health` fica aberto para o healthcheck.
-- **HTTPS fora da máquina:** em host exposto, o `serve` também exige HTTPS, com `--ssl-certfile`/`--ssl-keyfile` ou `--behind-tls-proxy` quando um proxy faz o HTTPS. Sem isso a chave trafegaria em texto ([teste](tests/test_cli.py#L173)).
-- **Limite por chave:** 30 requisições por minuto por chave (`RAG_RATE_LIMIT`, ex.: `100/h`). Passou disso → 429 com `Retry-After`; uma chave vazada não esgota a cota do LLM dos outros clientes ([teste](tests/test_api.py#L203)).
-- **Demo pública** (`RAG_PUBLIC_DEMO=1`, [decisão 0008](document/decisions/0008-public-demo.md)): aberta sem chave, com 5 perguntas/min por IP ([teste](tests/test_api.py#L288)), IP lido do último item do `X-Forwarded-For`, que é o que o proxy acrescenta ([teste](tests/test_api.py#L297)), teto de 200 perguntas/dia no total, depois 503 `demo_paused` até 00:00 UTC ([teste](tests/test_api.py#L308)), e memória desligada para visitantes ([teste](tests/test_api.py#L320)). Passo a passo: [deploy/huggingface/publish.md](deploy/huggingface/publish.md).
-- **Métricas (`GET /metrics`):** por endpoint, quantas requisições, quais status, latência p50/p95/máx das últimas 1.000 e, no `/ask`, a taxa de "não encontrei" (o acervo cobre o que perguntam?) ([teste](tests/test_metrics.py#L25)). O erro 500 também conta ([teste](tests/test_metrics.py#L50)); URL desconhecida não, senão robô varrendo caminhos faria a memória crescer ([teste](tests/test_metrics.py#L43)). Cada requisição vira uma linha de log com rota, status e tempo. Para histórico, `GET /metrics/prometheus` expõe contadores e histograma cumulativos no formato que o Prometheus coleta, sem biblioteca nova ([teste](tests/test_metrics.py#L65)). O [Prometheus](https://prometheus.io/docs/introduction/overview/) é uma ferramenta gratuita de monitoramento: lê esse endpoint de tempos em tempos e guarda os números ao longo do tempo, para responder "a API ficou lenta ontem às 15h?", montar gráficos (no Grafana, por exemplo) e criar alertas. Ele não faz parte do projeto; a API só deixa os dados prontos.
-- **Falha do LLM não derruba a API:** saída inválida → 502 `llm_invalid_output`; cota esgotada → 503 `llm_quota_exceeded`; erro inesperado → 500, com o traceback no log ([teste](tests/test_api.py#L113)).
+- **Gabarito protegido:** `/quiz` não manda a resposta certa; ela só aparece em `/grade`, uma vez ([teste](tests/test_api.py#L67)).
+- **Acesso:** chave de API (`X-API-Key`) e HTTPS fora da máquina; sem isso, 401 ou o servidor nem sobe ([teste](tests/test_api.py#L182)).
+- **Limites:** 30 perguntas/min por chave → 429 ([teste](tests/test_api.py#L203)). Na demo pública, 5/min por IP e teto de 200/dia ([teste](tests/test_api.py#L308)).
+- **Métricas:** `GET /metrics` mostra latência p50/p95 e taxa de "não encontrei" ([teste](tests/test_metrics.py#L25)); `GET /metrics/prometheus` entrega o mesmo para o [Prometheus](https://prometheus.io/docs/introduction/overview/), ferramenta gratuita que guarda os números ao longo do tempo para gráficos e alertas ([teste](tests/test_metrics.py#L65)).
+- **Erros com código estável:** entrada inválida → 422; LLM com saída ruim → 502; cota do LLM esgotada → 503. A API não cai ([teste](tests/test_api.py#L113)).
+
+Cada garantia em detalhe, com o seu teste: [A API em detalhe](document/detalhes.md#a-api-em-detalhe-segurança-limites-e-métricas).
 
 ## Arquitetura
 
@@ -192,6 +193,10 @@ O sistema faz duas coisas, em dois momentos diferentes:
   ┌───────────────────┐
   │ 2. Chunking       │  corta por estrutura: lei → artigo, resumo → seção,
   └─────────┬─────────┘  aula → parágrafo, PDF → página
+            ▼
+  ┌───────────────────┐
+  │ Quarentena        │  trecho com cara de ordem ao modelo ("ignore as instruções")
+  └─────────┬─────────┘  não entra no índice; o relatório diz arquivo e motivo
             ▼
   ┌───────────────────┐
   │ 3. Hash           │  SHA-256 + data + modelo: igual à última vez? pula
@@ -256,7 +261,14 @@ Na frente das duas fica a API:
   │ 3. Demo           │  visitante pediu memória? 403 · teto do dia (200)? 503
   └─────────┬─────────┘  só pedido aceito gasta vaga do teto
             ▼
+  ┌───────────────────┐
+  │ 4. Catálogo       │  "quantos artigos há?" → SQL nos metadados, sem LLM
+  └─────────┬─────────┘  o resto segue para o RAG
+            ▼
        etapa ② (RAG)  →  resposta + citações com o trecho original
+
+  Toda requisição, aceita ou barrada, vira métrica: status e tempo
+  (GET /metrics em JSON, GET /metrics/prometheus para o Prometheus)
 ```
 
 O elo entre as duas etapas é o **banco vetorial**: a etapa ① guarda os pedaços nele, e a etapa ② busca neles.
@@ -265,9 +277,11 @@ O elo entre as duas etapas é o **banco vetorial**: a etapa ① guarda os pedaç
 |---|---|---|---|
 | ① | **Ingestão** | Lê os arquivos de cada matéria, seja texto ou PDF | [`ingest/loader.py`](src/ingest/loader.py) |
 | ① | **Chunking** | Corta o material em pedaços que fazem sentido sozinhos: um artigo, uma seção, uma página | [`ingest/chunkers.py`](src/ingest/chunkers.py) |
+| ① | **Quarentena** (screening) | Procura frases que dão ordem ao modelo ("ignore as instruções anteriores"); o trecho suspeito fica fora do índice | [`ingest/screening.py`](src/ingest/screening.py) |
 | ① | **Indexação incremental** | Tira uma "impressão digital" (hash SHA-256) de cada pedaço; se for igual à da última vez, pula | [`ingest/incremental.py`](src/ingest/incremental.py) |
 | ① | **Embedding** | Transforma o texto numa lista de números; textos com significado parecido viram números parecidos. Roda na própria máquina (`multilingual-e5-large`); o Gemini é opcional | [`embeddings.py`](src/embeddings.py) |
 | ① | **Banco vetorial** | Guarda esses números e sabe achar rápido os mais parecidos com outros | [`retrieval/store.py`](src/retrieval/store.py) |
+| ② | **Catálogo** | Pergunta de contagem ("quantos artigos há?") é respondida com SQL nos metadados, sem busca e sem LLM | [`agents/catalog.py`](src/agents/catalog.py) |
 | ② | **Query embedding** | A pergunta passa pelo mesmo processo e vira números também | [`lc/retriever.py`](src/lc/retriever.py) |
 | ② | **Retrieval** (busca por similaridade) | Acha os pedaços mais próximos da pergunta: se o melhor não estiver abaixo do limite calibrado para o modelo, responde "não sei"; senão, manda ao LLM os que estão a até 0,03 dele (no máximo 5) | [`lc/retriever.py`](src/lc/retriever.py) |
 | ② | **Prompt** | Monta a mensagem para o modelo: as regras, os pedaços (como dados, não como ordens) e a pergunta | [`config/prompts/answer.md`](config/prompts/answer.md) |
@@ -294,7 +308,7 @@ Os três caminhos de dados (indexar, perguntar e avaliar), com um diagrama para 
 | Editar 1 seção com o monitor ligado | **1 atualizado, 17 ignorados** (medido quando o material tinha 18 trechos, antes do PDF), e a próxima pergunta já usa o texto novo |
 | Perguntas fora do material | "não sei" **sem chamar o LLM** |
 | Vulnerabilidades em dependências (`pip-audit`) | **0**, sem nenhum ignore (troquei o Chroma pelo sqlite-vec, ver [decisão 0003](document/decisions/0003-chromadb-server-vulns.md)) |
-| Testes | **322**, rodam em ~6 s sem gastar API, cobertura de 86% |
+| Testes | **322**, rodam sem gastar API, cobertura de 89% |
 | Avaliação LLM-as-a-Judge (30 perguntas) | acerto **4,67** · citação **4,67** · fidelidade **5,0** (notas de 1 a 5). RAG Qwen e juiz gpt-oss, de outra família, na Groq ([decisão 0004](document/decisions/0004-groq-for-eval.md), [relatório](assets/eval-report.md), [histórico das rodadas](document/detalhes.md#de-onde-vem-cada-número)) |
 | Citação certa, medida sem LLM | **89% → 96%** depois de dividir o Art. 5º · pergunta fora do material → avisa que não encontrou, sem inventar, em **100%** |
 | "Não sei" indevido | **2** de 27 perguntas do material: a busca trouxe trechos do Art. 5º, mas não o inciso certo ([limitações](document/rag-limitations.md)) |
@@ -382,10 +396,17 @@ RAG não é mágica: troca "o modelo inventa" por "o modelo responde com o que a
 | O LLM ainda pode inventar | "só com os trechos", "não sei" sem LLM, juiz mede fidelidade | mais notas humanas para calibrar o juiz |
 | Documento malicioso ("ignore as regras") | trechos tratados como dados, delimitados, com teste; e na ingestão, trecho com cara de ordem ao modelo fica em quarentena, fora do índice ([teste](tests/test_screening.py#L30)). Padrões estreitos: 0 falsos positivos em 3.167 trechos ([teste](tests/test_screening.py#L50)) | ataque reescrito com outras palavras passa pelo filtro: a 1ª camada (prompt) continua necessária |
 | Material desatualizado | indexação incremental + monitor de pasta | — |
-| Depende de serviços externos | embedding local; Gemini, Groq, OpenAI ou Azure OpenAI pelo `.env`; nova tentativa em 429/503 | Bedrock ou LLM local (Ollama) |
+| Depende de serviços externos | embedding local; Gemini, Groq, OpenAI ou Azure OpenAI pelo `.env`; nova tentativa em 429/503 | Bedrock ([pesquisa feita](document/detalhes.md#pesquisa-como-ligar-o-aws-bedrock-não-implementado-consultado-em-2026-12-05)) ou LLM local (Ollama) |
 | Pergunta que não é de busca ("quantos artigos há?") | reconhecida por regra estreita e respondida com SQL nos metadados, sem LLM ([teste](tests/test_catalog.py#L79)); com assunto ("quantos artigos tratam de X?") continua no RAG ([teste](tests/test_catalog.py#L70)) | contar por assunto (exige ler o conteúdo); listar incisos |
 
-**Prova real, com antes e depois:** na primeira avaliação, as 3 falhas foram perguntas sobre o Art. 5º. A busca achava o artigo certo em 1º lugar, mas, com 13.464 caracteres, o vetor dele ficava "diluído" (distância 0,36 a 0,40, acima do limite de 0,35 que o Gemini usava). Dividi artigos longos em grupos de incisos, cada um com o caput, e juntei o parágrafo de 74 caracteres ao anterior. Resultado: citação certa de **89% para 96%**, falhas de **3 para 1**, sem mexer no limite. A pergunta que ainda falhava ("casa à noite", distância 0,377) ficou registrada como próximo passo; com o embedding local, são 2 falhas, ambas no Art. 5º. Detalhes em [document/rag-limitations.md](document/rag-limitations.md).
+**Prova real, com antes e depois (Art. 5º):**
+
+| | Problema | O que mudou | Resultado |
+|---|---|---|---|
+| 1 | O Art. 5º tem 13.464 caracteres: o vetor dele ficava "diluído" e as 3 falhas do 1º eval eram dele | artigo longo dividido em grupos de incisos, cada um com o caput | citação certa **89% → 96%**, falhas **3 → 1** |
+| 2 | "Casa à noite" ainda falhava: o inciso certo vinha em 5º lugar e só iam 3 trechos ao LLM | k dinâmico: vão até 5 trechos, os que estão perto do melhor | resposta certa no contexto **3/5 → 5/5**, custo quase igual |
+
+Detalhes em [document/rag-limitations.md](document/rag-limitations.md) e no [experimento do k dinâmico](document/results/dynamic-k-2026-12-05.json).
 
 ## Como rodar
 
@@ -412,6 +433,7 @@ pytest                             # 322 testes, sem chamar a API
 - [Por que indexação incremental com hash?](document/detalhes.md#por-que-indexação-incremental-com-hash): economia, qualidade e integridade, com um teste para cada promessa.
 - [Por que não se troca o modelo de embedding à toa](document/detalhes.md#por-que-não-se-troca-o-modelo-de-embedding-à-toa): ida e volta pelo mesmo modelo e o exemplo do "bolo de cenoura".
 - [Melhoria: o LLM numa nuvem corporativa (Azure OpenAI ou AWS Bedrock)](document/detalhes.md#melhoria-o-llm-numa-nuvem-corporativa-azure-openai-ou-aws-bedrock): Azure × Bedrock com fontes oficiais e a ligação com a LGPD.
+- [A API em detalhe](document/detalhes.md#a-api-em-detalhe-segurança-limites-e-métricas): chave, HTTPS, limites, demo pública e métricas, cada uma com o seu teste.
 - [Docker: o mesmo ambiente no PC, no CI e no servidor](document/detalhes.md#docker-o-mesmo-ambiente-no-pc-no-ci-e-no-servidor): compatibilidade com o servidor, imagem sem root e sem segredo.
 - [De onde vem cada número](document/detalhes.md#de-onde-vem-cada-número): a fonte de cada número deste README.
 - [A jornada, etapa por etapa](document/detalhes.md#a-jornada-etapa-por-etapa): as 8 etapas, com o que deu errado.
