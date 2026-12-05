@@ -489,3 +489,18 @@ na máquina (`multilingual-e5-large`, [decisão 0005](decisions/0005-local-embed
   sort natural ("Art. 2º" antes de "Art. 10").
 - **Revisão do PR #4:** o inventário varria o índice em toda pergunta; agora a regex decide antes (com teste).
 - **Número:** 271 → 287 testes. No índice público: 6 artigos, 4 matérias, 28 trechos.
+
+## 2026-12-05 — k dinâmico (e a pergunta "casa à noite")
+
+- **Diagnóstico:** na pergunta "a polícia pode entrar numa casa à noite com ordem judicial?", o
+  inciso XI estava em 5º lugar (0,196), a 0,014 do 1º (0,182). O limite do "não sei" (0,184)
+  cortava trecho por trecho: só o 1º passava, com os incisos errados do Art. 5º.
+- **O que fiz:** o limite decide só pelo melhor trecho; vão ao LLM os que estão a até 0,03 dele,
+  no máximo 5. A janela é por modelo de embedding (como o limite): Gemini segue com k = 3.
+- **Número:** referência certa 26 → 27 de 27; resposta do Art. 5º no contexto 3/5 → 5/5; custo
+  2,19 → 2,22 trechos por pergunta. Índice completo: 24 → 24 e 3/5 → 4/5. De ponta a ponta, o
+  Gemini respondeu certo citando "Art. 5º, incisos I a XI".
+- **Bug achado no caminho:** a lista de citações juntava as partes do artigo e mostrava o texto
+  da 1ª, não da usada. Corrigido, com teste.
+- **Cuidado:** 27 perguntas é pouco; a janela pode estar ajustada a elas.
+- **Número de testes:** 287 → 293.

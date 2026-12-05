@@ -42,6 +42,14 @@ e o menor pedaço tem **74 caracteres** ("Na próxima aula a gente faz exercíci
 - → A pergunta "a polícia pode entrar numa casa à noite com ordem judicial?" ainda fica a
   0,377. Próximo passo: medir os tokens de cada pedaço e testar grupos menores, conferindo que
   o ganho não é só nesta pergunta.
+- ✓ **Resolvido com k dinâmico (2026-12-05, embedding local):** a parte com o inciso XI estava
+  em 5º lugar, a 0,014 da 1ª, e o limite do "não sei" cortava trecho por trecho. Agora o limite
+  decide só pelo melhor trecho, e vão ao LLM os que estão a até 0,03 dele (no máximo 5). Resposta
+  do Art. 5º no contexto: 3/5 → 5/5, com o mesmo custo
+  ([experimento](results/dynamic-k-2026-12-05.json)). De ponta a ponta, o Gemini respondeu certo
+  ("só durante o dia") citando "Art. 5º, incisos I a XI".
+- ✓ **Bug achado no caminho:** a lista de citações juntava as partes do artigo pela referência e
+  mostrava o texto da 1ª parte, não da usada. Agora cada parte é uma citação.
 
 ## 4. O LLM ainda pode inventar
 Mesmo com os trechos certos, o modelo pode completar com conhecimento próprio.
