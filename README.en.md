@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/kainan-beep/rag-citacao-fonte/actions/workflows/ci.yml/badge.svg)](https://github.com/kainan-beep/rag-citacao-fonte/actions/workflows/ci.yml)
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
-![Tests](https://img.shields.io/badge/tests-265-brightgreen)
+![Tests](https://img.shields.io/badge/tests-271-brightgreen)
 ![Coverage](https://img.shields.io/badge/coverage-86%25-brightgreen)
 
 [Português](README.md) · **English**
@@ -22,7 +22,7 @@
 | **Quality** | correct citation in **96%** of the 30 eval questions; off-material question → says it couldn't find it, without making things up, in **100%** |
 | **Cost** | **US$ 0.96** per 1,000 questions · typical answer in **0.78 s** |
 | **Privacy** | embedding runs on the machine: the material doesn't leave it during indexing |
-| **Engineering** | 265 tests with no network · CI on every commit · Docker image tested in CI · `pip-audit` with 0 vulnerabilities |
+| **Engineering** | 271 tests with no network · CI on every commit · Docker image tested in CI · `pip-audit` with 0 vulnerabilities |
 
 Every number is sourced: see [Where each number comes from](document/details.en.md#where-each-number-comes-from).
 
@@ -274,7 +274,7 @@ The link between them is the **vector store**: stage ① writes the chunks into 
 | ② | **Query embedding** | The question goes through the same process and becomes numbers too | [`lc/retriever.py`](src/lc/retriever.py) |
 | ② | **Retrieval** (similarity search) | Finds the 3 chunks closest to the question; if none is below the threshold calibrated for the model, answers "I don't know" | [`lc/retriever.py`](src/lc/retriever.py) |
 | ② | **Prompt** | Builds the message for the model: rules, chunks (as data, not orders) and the question | [`config/prompts/answer.md`](config/prompts/answer.md) |
-| ② | **LLM** | The model (Gemini by default, or an open model on Groq) writes the answer using only the chunks it got | [`lc/chain.py`](src/lc/chain.py) |
+| ② | **LLM** | The model (Gemini by default; or Groq, OpenAI and Azure OpenAI, which share the `/chat/completions` format and one client) writes the answer using only the chunks it got. Switch with `RAG_PROVIDER` in `.env` ([test](tests/test_openai_compat.py#L34)) | [`lc/chain.py`](src/lc/chain.py), [`openai_compat.py`](src/openai_compat.py) |
 | ② | **Grounding** (citation) | The answer cites the source inline, and the citation list is built from the chunks used, not by the model | [`lc/chain.py`](src/lc/chain.py) |
 
 The three data paths (indexing, asking and evaluating), each with its own diagram, are in **[document/architecture.md](document/architecture.md)**.
@@ -297,7 +297,7 @@ The three data paths (indexing, asking and evaluating), each with its own diagra
 | Editing 1 section with the folder watcher on | **1 updated, 17 skipped** (measured when the material had 18 chunks, before the PDF), and the next question already uses the new text |
 | Questions outside the material | "I don't know" **without calling the LLM** |
 | Dependency vulnerabilities (`pip-audit`) | **0**, with no ignores (Chroma was replaced by sqlite-vec, see [decision 0003](document/decisions/0003-chromadb-server-vulns.md)) |
-| Tests | **265**, run in ~6 s without any API calls, 86% coverage |
+| Tests | **271**, run in ~6 s without any API calls, 86% coverage |
 | LLM-as-a-Judge evaluation (30 questions) | correctness **4.67** · citation **4.67** · faithfulness **5.0** (1–5 scale). Qwen RAG and a gpt-oss judge, from another model family, on Groq ([decision 0004](document/decisions/0004-groq-for-eval.md), [report](assets/eval-report.md), [run history](document/details.en.md#where-each-number-comes-from)) |
 | Correct citation, measured without an LLM | **89% → 96%** after splitting Art. 5 · off-material questions → "I don't know" in **100%** |
 | Wrong "I don't know" answers | **2** out of 27 in-material questions: retrieval brought Art. 5 passages, but not the right clause ([limitations](document/rag-limitations.md)) |
@@ -404,7 +404,7 @@ python -m src.cli serve            # start the API (docs at http://127.0.0.1:800
 python -m src.cli eval             # LLM-as-a-Judge on the 30 questions (public-only index)
 python -m src.cli poc              # cost, tokens and latency of 10 questions
 python -m src.cli calibrate        # measure the "I don't know" threshold for the embedding model
-pytest                             # 265 tests, no API calls
+pytest                             # 271 tests, no API calls
 ```
 
 ## Going deeper

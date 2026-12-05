@@ -466,3 +466,13 @@ na máquina (`multilingual-e5-large`, [decisão 0005](decisions/0005-local-embed
   antes de virar resposta. Achado escrevendo o teste do caso difícil.
 - **Solução:** `try/finally` no middleware, contando 500 quando a exceção passa.
 - **Número:** 259 → 265 testes.
+
+## 2026-12-05 — OpenAI e Azure OpenAI como provedores
+
+- **O que fiz:** `RAG_PROVIDER=openai` ou `azure`. Groq, OpenAI e Azure falam o mesmo formato
+  `/chat/completions`: o cliente da Groq virou um cliente genérico (`src/openai_compat.py`), e
+  cada provedor muda só URL e cabeçalho (Azure: deployment na URL, `api-version`, chave em `api-key`).
+- **Decisão:** sem SDK novo (httpx já estava) e sem nome de modelo padrão inventado: o `.env` diz,
+  e faltando, o erro nomeia a variável. Bedrock ficou de fora: exige boto3 e assinatura SigV4.
+- **Limite:** testado com respostas simuladas (sem chave da OpenAI/Azure nesta máquina).
+- **Número:** 265 → 271 testes.

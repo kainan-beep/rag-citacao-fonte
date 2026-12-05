@@ -86,21 +86,36 @@ def groq_default_model() -> str:
     return os.environ.get("GROQ_TUTOR_MODEL", "qwen/qwen3.8-27b")
 
 
+# provedores que falam o formato /chat/completions da OpenAI (src/openai_compat.py)
+OPENAI_FORMAT = ("groq", "openai", "azure")
+
+
+def _openai_format_client():
+    name = provider()
+    if name == "groq":
+        from src.groq_client import GroqClient
+
+        groq = GroqClient.from_env("GROQ_RAG_MODEL", groq_default_model())
+        if groq is None:
+            raise RuntimeError("RAG_PROVIDER=groq, mas GROQ_API_KEY não está no .env")
+        return groq
+    from src.openai_compat import client_from_env
+
+    return client_from_env(name)
+
+
 def rag_chat() -> tuple[BaseChatModel | Runnable, str]:
     """Escolhe o modelo do RAG pelo .env e devolve (modelo, nome para o relatório).
 
     RAG_PROVIDER=gemini (padrão): gemini-3.5-flash, o RAG descrito no README.
     RAG_PROVIDER=groq: modelo aberto na Groq (padrão qwen/qwen3.8-27b). Existe porque a cota
     grátis do Gemini (20 requisições/dia) não cobre o eval de 30 perguntas num dia só.
+    RAG_PROVIDER=openai ou azure: OpenAI ou Azure OpenAI (modelo/deployment no .env).
     """
     load_dotenv()
-    if provider() == "groq":
-        from src.groq_client import GroqClient
-
-        groq = GroqClient.from_env("GROQ_RAG_MODEL", groq_default_model())
-        if groq is None:
-            raise RuntimeError("RAG_PROVIDER=groq, mas GROQ_API_KEY não está no .env")
-        return groq.as_runnable(), f"groq:{groq.model}"
+    if provider() in OPENAI_FORMAT:
+        client = _openai_format_client()
+        return client.as_runnable(), client.name
     model = gemini_chat()
     return model, f"gemini:{model.model}"
 
@@ -112,13 +127,9 @@ def json_generator() -> tuple[Callable[[str], str], str]:
     quem chama valida o conteúdo com Pydantic, porque JSON válido não é JSON certo.
     """
     load_dotenv()
-    if provider() == "groq":
-        from src.groq_client import GroqClient
-
-        groq = GroqClient.from_env("GROQ_RAG_MODEL", groq_default_model())
-        if groq is None:
-            raise RuntimeError("RAG_PROVIDER=groq, mas GROQ_API_KEY não está no .env")
-        return groq.generate_json, f"groq:{groq.model}"
+    if provider() in OPENAI_FORMAT:
+        client = _openai_format_client()
+        return client.generate_json, client.name
     from src.llm_client import GeminiClient
 
     gemini = GeminiClient()
