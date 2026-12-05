@@ -227,6 +227,20 @@ Além das escolhas em [Por que essas escolhas](../README.md#por-que-essas-escolh
 
 **Por que não foi implementado:** sem conta AWS, não daria para testar a chamada real. Fica registrado como próximo passo.
 
+## A API em detalhe: segurança, limites e métricas
+
+Resumo no [README](../README.md#api); aqui, cada garantia com o seu teste.
+
+- **O gabarito não sai do servidor:** `/quiz` só devolve o enunciado; a resposta certa aparece em `/grade`, e cada questão é corrigida uma vez ([teste](../tests/test_api.py#L67)).
+- **Entrada inválida → 422** dizendo o campo e o motivo ([teste](../tests/test_api.py#L61)).
+- **Chave de API:** com `RAG_API_KEYS` no `.env`, `/ask`, `/quiz` e `/grade` exigem o cabeçalho `X-API-Key` (chave ausente ou errada → 401, com a mesma mensagem; comparação em tempo constante) ([teste](../tests/test_api.py#L182)). Sem chave configurada, o `serve` se recusa a subir fora de `127.0.0.1` ([teste](../tests/test_cli.py#L149)). `/health` fica aberto para o healthcheck.
+- **HTTPS fora da máquina:** em host exposto, o `serve` também exige HTTPS, com `--ssl-certfile`/`--ssl-keyfile` ou `--behind-tls-proxy` quando um proxy faz o HTTPS. Sem isso a chave trafegaria em texto ([teste](../tests/test_cli.py#L173)).
+- **Limite por chave:** 30 requisições por minuto por chave (`RAG_RATE_LIMIT`, ex.: `100/h`). Passou disso → 429 com `Retry-After`; uma chave vazada não esgota a cota do LLM dos outros clientes ([teste](../tests/test_api.py#L203)).
+- **Demo pública** (`RAG_PUBLIC_DEMO=1`, [decisão 0008](decisions/0008-public-demo.md)): aberta sem chave, com 5 perguntas/min por IP ([teste](../tests/test_api.py#L288)), IP lido do último item do `X-Forwarded-For`, que é o que o proxy acrescenta ([teste](../tests/test_api.py#L297)), teto de 200 perguntas/dia no total, depois 503 `demo_paused` até 00:00 UTC ([teste](../tests/test_api.py#L308)), e memória desligada para visitantes ([teste](../tests/test_api.py#L320)). Passo a passo: [deploy/huggingface/publish.md](../deploy/huggingface/publish.md).
+- **Métricas (`GET /metrics`):** por endpoint, quantas requisições, quais status, latência p50/p95/máx das últimas 1.000 e, no `/ask`, a taxa de "não encontrei" ([teste](../tests/test_metrics.py#L25)). O erro 500 também conta ([teste](../tests/test_metrics.py#L50)); URL desconhecida não, senão robô varrendo caminhos faria a memória crescer ([teste](../tests/test_metrics.py#L43)). Cada requisição vira uma linha de log com rota, status e tempo.
+- **Prometheus (`GET /metrics/prometheus`):** contadores e histograma cumulativos no formato que o Prometheus coleta, sem biblioteca nova ([teste](../tests/test_metrics.py#L65)). O [Prometheus](https://prometheus.io/docs/introduction/overview/) é uma ferramenta gratuita de monitoramento: lê esse endpoint de tempos em tempos e guarda os números ao longo do tempo, para responder "a API ficou lenta ontem às 15h?", montar gráficos (no Grafana, por exemplo) e criar alertas. Ele não faz parte do projeto; a API só deixa os dados prontos.
+- **Falha do LLM não derruba a API:** saída inválida → 502 `llm_invalid_output`; cota esgotada → 503 `llm_quota_exceeded`; erro inesperado → 500, com o traceback no log ([teste](../tests/test_api.py#L113)).
+
 ## Docker: o mesmo ambiente no PC, no CI e no servidor
 
 **O problema que o Docker resolve:** o projeto roda no meu Windows com Python 3.13, mas o servidor costuma ser Linux, com outra versão do Python e outras bibliotecas do sistema. O `sqlite-vec` e o `fastembed` usam código nativo (compilado para cada sistema), então "funciona na minha máquina" não garante que funcione no servidor.
