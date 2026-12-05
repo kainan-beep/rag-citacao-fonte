@@ -13,6 +13,8 @@ import threading
 import time
 from collections import deque
 from collections.abc import Callable
+from datetime import UTC, date, datetime, timedelta
+from datetime import time as dt_time
 
 UNITS = {"s": 1, "min": 60, "h": 3600}
 RATE_RE = re.compile(r"^\s*(\d+)\s*/\s*(s|min|h)\s*$")
@@ -49,4 +51,31 @@ class RateLimiter:
             if len(hits) >= self.max_requests:
                 return hits[0] + self.window - now
             hits.append(now)
+            return None
+
+
+class DailyCap:
+    """Teto total de requisições por dia (UTC), somando todos os visitantes da demo pública.
+
+    O limite por IP segura um visitante; este segura a soma: mesmo com muitos IPs, a cota do
+    LLM gasta por dia tem um máximo conhecido. Passou, a demo pausa até a meia-noite UTC.
+    """
+
+    def __init__(self, limit: int, now: Callable[[], datetime] | None = None) -> None:
+        self.limit = limit
+        self._now = now or (lambda: datetime.now(UTC))
+        self._day: date | None = None
+        self._count = 0
+        self._lock = threading.Lock()
+
+    def check(self) -> float | None:
+        """None = pode passar (e conta). Senão, segundos até a meia-noite UTC."""
+        now = self._now()
+        with self._lock:
+            if now.date() != self._day:
+                self._day, self._count = now.date(), 0
+            if self._count >= self.limit:
+                midnight = datetime.combine(now.date() + timedelta(days=1), dt_time(), UTC)
+                return (midnight - now).total_seconds()
+            self._count += 1
             return None

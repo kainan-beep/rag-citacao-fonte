@@ -263,3 +263,72 @@ def test_demo_page_never_writes_api_text_as_html():
 
     script = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
     assert "innerHTML" not in script and "insertAdjacentHTML" not in script
+
+
+# --- demo pública (Hugging Face Spaces) ------------------------------------------------------
+
+
+def demo_client(tmp_path, per_ip=2, daily=100, **over):
+    from datetime import UTC, datetime
+
+    from src.api.ratelimit import DailyCap, RateLimiter
+
+    return make_client(
+        tmp_path,
+        public_demo=True,
+        rate_limiter=RateLimiter(max_requests=per_ip, window=60, clock=lambda: 0.0),
+        daily_cap=DailyCap(limit=daily, now=lambda: datetime(2026, 12, 5, 12, tzinfo=UTC)),
+        **over,
+    )
+
+
+ASK = {"question": "O racismo prescreve?"}
+
+
+def test_demo_needs_no_key_but_limits_each_ip(tmp_path):
+    client = demo_client(tmp_path)
+    ana = {"X-Forwarded-For": "1.1.1.1"}
+    codes = [client.post("/ask", json=ASK, headers=ana).status_code for _ in range(3)]
+    assert codes == [200, 200, 429]
+    # outro visitante não paga pelo excesso do primeiro
+    assert client.post("/ask", json=ASK, headers={"X-Forwarded-For": "2.2.2.2"}).status_code == 200
+
+
+def test_demo_uses_ip_added_by_the_proxy_not_the_one_sent_by_the_client(tmp_path):
+    # o visitante manda "X-Forwarded-For: 9.9.9.9" para fugir do limite; o proxy acrescenta o
+    # IP real no fim. Contar pelo primeiro deixaria cada requisição com um "IP" novo.
+    client = demo_client(tmp_path, per_ip=1)
+    fake = [f"9.9.9.{i}, 1.1.1.1" for i in range(3)]
+    codes = [
+        client.post("/ask", json=ASK, headers={"X-Forwarded-For": f}).status_code for f in fake
+    ]
+    assert codes == [200, 429, 429]
+
+
+def test_demo_pauses_after_daily_cap(tmp_path):
+    client = demo_client(tmp_path, per_ip=100, daily=2)
+    codes = [
+        client.post("/ask", json=ASK, headers={"X-Forwarded-For": f"1.1.1.{i}"}).status_code
+        for i in range(3)
+    ]
+    assert codes == [200, 200, 503]
+    r = client.post("/ask", json=ASK, headers={"X-Forwarded-For": "1.1.1.9"})
+    assert r.json()["error"] == "demo_paused"
+    assert int(r.headers["Retry-After"]) == 12 * 3600  # meio-dia → meia-noite UTC
+
+
+def test_demo_turns_memory_off_for_visitors(tmp_path):
+    # nada de visitante gravado no disco do servidor público
+    client = demo_client(tmp_path)
+    r = client.post(
+        "/ask", json=ASK | {"user_id": "visitante"}, headers={"X-Forwarded-For": "1.1.1.1"}
+    )
+    assert r.status_code == 403
+    assert not (tmp_path / "memory.db").exists()
+
+
+def test_demo_still_accepts_a_key_and_skips_demo_limits(tmp_path):
+    client = demo_client(tmp_path, per_ip=1, daily=1, api_keys=frozenset({KEY}))
+    headers = {"X-API-Key": KEY, "X-Forwarded-For": "1.1.1.1"}
+    codes = [client.post("/ask", json=ASK, headers=headers).status_code for _ in range(3)]
+    assert codes == [200, 200, 200]

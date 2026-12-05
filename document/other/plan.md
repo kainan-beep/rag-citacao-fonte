@@ -123,3 +123,4 @@ Cada etapa termina com: código funcionando + testes + `scripts/check.ps1` verde
 | 2026-12-04 | 8 | HTTPS obrigatório em host exposto (certificado ou `--behind-tls-proxy`) e limite de 30 requisições/min por chave (429 + `Retry-After`) | Limite por processo (vários workers → Redis) |
 | 2026-12-04 | 8 | Página de demonstração em `/` (HTML/JS puros, CSP estrito), `/ask` com trecho original e `not_found` | |
 | 2026-12-04 | 8 | GIF da página no topo do README (gravado com o índice só público) | |
+| 2026-12-05 | 8 | Demo pública: `RAG_PUBLIC_DEMO=1` (5/min por IP, 200/dia, sem memória), card e passo a passo do Hugging Face Spaces ([decisão 0008](../decisions/0008-public-demo.md)) | Publicar o Space (conta e segredos são do dono) |

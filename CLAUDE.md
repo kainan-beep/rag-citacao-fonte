@@ -67,7 +67,7 @@ src/lc/             camada LangChain: retriever sobre o nosso banco + cadeia LCE
 src/agents/         router.py (atalho + LLM), quiz.py, grader.py, orchestrator.py, json_call.py (JSON validado)
 src/memory/         memória por usuário: store.py (SQLite), history.py (interface LangChain), personalize.py, session.py, rewrite.py
 src/eval/           LLM-as-Judge, PoC e avaliação do roteador
-src/api/            FastAPI: schemas.py (contratos Pydantic), app.py (endpoints, erros, injeção de serviços), pending.py (questões pendentes, com trava), auth.py (chave de API), ratelimit.py (limite por chave), static/ (página de demonstração em /)
+src/api/            FastAPI: schemas.py (contratos Pydantic), app.py (endpoints, erros, injeção de serviços), pending.py (questões pendentes, com trava), auth.py (chave de API), ratelimit.py (limite por chave/IP e teto diário da demo), static/ (página de demonstração em /)
 src/paths.py        caminhos do projeto num lugar só
 tests/              pytest (espelha src/)
 ```
@@ -156,6 +156,7 @@ Princípios:
 - 2026-12-04 — O limite do "não sei" também depende do acervo: com os PDFs privados (3.167 pedaços) o 0,184 deixava passar perguntas de fora. Índice grande usa `RAG_DISTANCE_LIMIT` (no `.env`); eval/PoC/calibração zeram a variável com "" (não `pop`: o `load_dotenv()` posterior a recolocaria). Reranker testado e descartado (document/results/rerank-2026-12-04.json).
 - 2026-12-04 — Numeração de lei: ordinal só de 1 a 9 ("Art. 9º", "Art. 10"), milhar com ponto ("Art. 1.000") e artigo inserido com letra ("Art. 5º-A"). O regex antigo errava os três; ver `article_reference`.
 - 2026-12-04 — Teste de concorrência em Python pode passar mesmo com o bug: o GIL troca de thread raramente. Usar `sys.setswitchinterval(1e-6)` e conferir que o teste FALHA sem a correção.
+- 2026-12-05 — Atrás de proxy, o IP do visitante é o ÚLTIMO item do `X-Forwarded-For`; o primeiro é do cliente e pode ser forjado. Hugging Face Spaces roda o container com uid 1000.
 - 2026-11-27 — Hooks do pre-commit usam `language: system`: ative o venv antes de `git commit`, senão dá "Executable not found".
 
 ## Padrões de projeto

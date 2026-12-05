@@ -28,7 +28,7 @@ from src.agents.json_call import AgentError
 from src.agents.quiz import generate_quiz
 from src.api.auth import is_valid_key
 from src.api.pending import PendingQuizzes, QuizNotFound, QuizOwnedByAnother
-from src.api.ratelimit import RateLimiter
+from src.api.ratelimit import DailyCap, RateLimiter
 from src.api.schemas import (
     AskRequest,
     AskResponse,
@@ -55,6 +55,8 @@ CSP = (
     "connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 )
 DEFAULT_RATE = "30/min"  # por chave; cada /ask chama o LLM, e a cota dele é finita
+DEMO_RATE = "5/min"  # por IP, na demo pública
+DEMO_DAILY_CAP = "200"  # perguntas por dia, somando todos os visitantes
 MAX_PENDING_QUIZZES = 1000  # limite de questões guardadas: evita a memória crescer sem fim
 
 
@@ -71,6 +73,9 @@ class Services:
     api_keys: frozenset[str] = frozenset()
     # requisições por chave (sem chave configurada, todas contam juntas); None = sem limite
     rate_limiter: RateLimiter | None = None
+    # demo pública (RAG_PUBLIC_DEMO=1): sem chave, limite por IP, teto diário e memória desligada
+    public_demo: bool = False
+    daily_cap: DailyCap | None = None
 
 
 def create_app(services: Services) -> FastAPI:
@@ -109,16 +114,30 @@ def create_app(services: Services) -> FastAPI:
 
     # --- endpoints -------------------------------------------------------------------------
 
-    def require_key(x_api_key: str | None = Header(default=None)) -> None:
-        if services.api_keys and not is_valid_key(x_api_key, services.api_keys):
+    def require_key(request: Request, x_api_key: str | None = Header(default=None)) -> None:
+        has_key = bool(services.api_keys) and is_valid_key(x_api_key, services.api_keys)
+        visitor = services.public_demo and not has_key
+        request.state.visitor = visitor  # os endpoints desligam a memória para visitantes
+        if services.api_keys and not has_key and not visitor:
             raise HTTPException(401, "chave de API ausente ou inválida")
+        if has_key and services.public_demo:
+            return  # na demo, o limite é por visitante; quem tem chave (o dono) passa direto
         if services.rate_limiter:
             # chave já validada: quem erra a chave leva 401 e não gasta a cota de ninguém
-            wait = services.rate_limiter.check(x_api_key or "local")
+            bucket = f"ip:{client_ip(request)}" if visitor else (x_api_key or "local")
+            wait = services.rate_limiter.check(bucket)
             if wait is not None:
                 raise HTTPException(
                     429,
-                    "limite de requisições desta chave atingido; tente de novo mais tarde",
+                    "limite de requisições atingido; tente de novo mais tarde",
+                    headers={"Retry-After": str(math.ceil(wait))},
+                )
+        if visitor and services.daily_cap:
+            wait = services.daily_cap.check()
+            if wait is not None:
+                raise HTTPException(
+                    503,
+                    "a demo atingiu o limite de perguntas de hoje; volta à meia-noite (UTC)",
                     headers={"Retry-After": str(math.ceil(wait))},
                 )
 
@@ -143,12 +162,13 @@ def create_app(services: Services) -> FastAPI:
     @app.post(
         "/ask",
         response_model=AskResponse,
-        responses=_docs(401, 429, 502, 503),
+        responses=_docs(401, 403, 429, 502, 503),
         dependencies=protected,
         tags=["rag"],
     )
-    def ask(body: AskRequest) -> AskResponse:
+    def ask(body: AskRequest, request: Request) -> AskResponse:
         """Explica, citando a fonte. Com user_id, usa a memória (histórico e erros)."""
+        reject_memory_for_visitors(request, body.user_id)
         retriever = services.retriever(body.subject)
         if body.user_id is None:
             result = lc_ask(body.question, retriever, services.rag)
@@ -172,12 +192,13 @@ def create_app(services: Services) -> FastAPI:
     @app.post(
         "/quiz",
         response_model=QuizResponse,
-        responses=_docs(401, 429, 502, 503),
+        responses=_docs(401, 403, 429, 502, 503),
         dependencies=protected,
         tags=["rag"],
     )
-    def quiz(body: QuizRequest) -> QuizResponse:
+    def quiz(body: QuizRequest, request: Request) -> QuizResponse:
         """Cria uma questão de múltipla escolha. O gabarito fica no servidor."""
+        reject_memory_for_visitors(request, body.user_id)
         q = generate_quiz(body.topic, services.retriever(None), services.generate_json)
         quiz_id = quizzes.add(q, body.user_id)
         if body.user_id:
@@ -193,8 +214,9 @@ def create_app(services: Services) -> FastAPI:
         dependencies=protected,
         tags=["rag"],
     )
-    def grade(body: GradeRequest) -> GradeResponse:
+    def grade(body: GradeRequest, request: Request) -> GradeResponse:
         """Corrige a resposta de uma questão (quiz_id + choice) ou uma afirmação (answer)."""
+        reject_memory_for_visitors(request, body.user_id)
         correct_choice = None
         user_id = body.user_id
         if body.quiz_id is not None:
@@ -223,7 +245,13 @@ def create_app(services: Services) -> FastAPI:
 
     @app.exception_handler(HTTPException)
     async def http_error(_: Request, exc: HTTPException) -> JSONResponse:
-        codes = {401: "unauthorized", 403: "forbidden", 404: "not_found", 429: "rate_limited"}
+        codes = {
+            401: "unauthorized",
+            403: "forbidden",
+            404: "not_found",
+            429: "rate_limited",
+            503: "demo_paused",
+        }
         response = error(exc.status_code, codes.get(exc.status_code, "http_error"), str(exc.detail))
         response.headers.update(exc.headers or {})  # ex.: Retry-After no 429
         return response
@@ -256,6 +284,24 @@ def create_app(services: Services) -> FastAPI:
     return app
 
 
+def client_ip(request: Request) -> str:
+    """IP do visitante atrás do proxy do Space: o ÚLTIMO item do X-Forwarded-For.
+
+    O proxy acrescenta o IP real no fim; o começo da lista vem do próprio visitante e pode ser
+    inventado. Contar pelo primeiro deixaria cada requisição fugir do limite com um "IP" novo.
+    """
+    forwarded = request.headers.get("x-forwarded-for", "")
+    hops = [h.strip() for h in forwarded.split(",") if h.strip()]
+    if hops:
+        return hops[-1]
+    return request.client.host if request.client else "desconhecido"
+
+
+def reject_memory_for_visitors(request: Request, user_id: str | None) -> None:
+    if user_id and getattr(request.state, "visitor", False):
+        raise HTTPException(403, "memória por usuário desligada na demo pública")
+
+
 def error(status: int, code: str, detail: str) -> JSONResponse:
     return JSONResponse(status_code=status, content={"error": code, "detail": detail})
 
@@ -283,7 +329,7 @@ def _docs(*statuses: int) -> dict:
 
 def build_services() -> Services:
     """Serviços reais, a partir do .env (os mesmos do comando chat)."""
-    from src.api.auth import load_api_keys
+    from src.api.auth import is_public_demo, load_api_keys
     from src.api.ratelimit import parse_rate
     from src.embeddings import make_embedder, storage_paths
     from src.lc.chain import json_generator, rag_chat
@@ -291,6 +337,11 @@ def build_services() -> Services:
     from src.memory.rewrite import rewrite_question
     from src.retrieval.store import VectorStore
 
+    demo = is_public_demo()
+    # na demo o limite vale por IP (RAG_DEMO_RATE); fora dela, por chave (RAG_RATE_LIMIT)
+    rate_var, rate_default = (
+        ("RAG_DEMO_RATE", DEMO_RATE) if demo else ("RAG_RATE_LIMIT", DEFAULT_RATE)
+    )
     embedder = make_embedder()
     vectors_path, _ = storage_paths()
     rag, rag_model = rag_chat()
@@ -316,7 +367,11 @@ def build_services() -> Services:
         memory_path="memory.db",
         indexed_chunks=count,
         api_keys=load_api_keys(),
-        rate_limiter=RateLimiter(*parse_rate(os.environ.get("RAG_RATE_LIMIT", DEFAULT_RATE))),
+        rate_limiter=RateLimiter(*parse_rate(os.environ.get(rate_var, rate_default))),
+        public_demo=demo,
+        daily_cap=DailyCap(int(os.environ.get("RAG_DEMO_DAILY_CAP", DEMO_DAILY_CAP)))
+        if demo
+        else None,
     )
 
 

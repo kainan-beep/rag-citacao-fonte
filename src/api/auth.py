@@ -35,3 +35,8 @@ def is_valid_key(given: str | None, keys: frozenset[str]) -> bool:
 
 def is_local_host(host: str) -> bool:
     return host in LOCAL_HOSTS
+
+
+def is_public_demo() -> bool:
+    """RAG_PUBLIC_DEMO=1: demo aberta (sem chave), com limite por IP e teto diário."""
+    return os.environ.get("RAG_PUBLIC_DEMO", "").strip() == "1"

@@ -329,7 +329,7 @@ def serve_options(args) -> dict:
     """
     from pathlib import Path
 
-    from src.api.auth import is_local_host, load_api_keys
+    from src.api.auth import is_local_host, is_public_demo, load_api_keys
 
     tls_files = (args.ssl_certfile, args.ssl_keyfile)
     if any(tls_files) and not all(tls_files):
@@ -338,7 +338,8 @@ def serve_options(args) -> dict:
     if missing:
         raise SystemExit(f"arquivo de ssl não encontrado: {missing[0]}")
     if not is_local_host(args.host):
-        if not load_api_keys():
+        # demo pública: aberta de propósito, com limite por IP e teto diário (decisão 0008)
+        if not load_api_keys() and not is_public_demo():
             raise SystemExit(
                 f"--host {args.host} expõe a API na rede: configure RAG_API_KEYS no .env "
                 "(ou use --host 127.0.0.1)"

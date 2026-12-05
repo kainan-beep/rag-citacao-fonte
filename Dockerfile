@@ -23,7 +23,8 @@ COPY config/prompts/ config/prompts/
 COPY assets/data/ assets/data/
 
 # Usuário sem privilégio: se alguém invadir a API, não é root no container
-RUN useradd --create-home rag && mkdir -p /cache && chown -R rag /app /cache
+# uid 1000: o Hugging Face Spaces roda o container com esse usuário
+RUN useradd --create-home --uid 1000 rag && mkdir -p /cache && chown -R rag /app /cache
 USER rag
 
 EXPOSE 8000

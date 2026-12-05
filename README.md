@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/kainan-beep/rag-citacao-fonte/actions/workflows/ci.yml/badge.svg)](https://github.com/kainan-beep/rag-citacao-fonte/actions/workflows/ci.yml)
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
-![Testes](https://img.shields.io/badge/testes-241-brightgreen)
+![Testes](https://img.shields.io/badge/testes-250-brightgreen)
 ![Cobertura](https://img.shields.io/badge/cobertura-86%25-brightgreen)
 
 **Português** · [English](README.en.md)
@@ -22,7 +22,7 @@
 | **Qualidade** | citação certa em **96%** das 30 perguntas do eval; pergunta fora do material → avisa que não encontrou, sem inventar, em **100%** |
 | **Custo** | **US$ 0,96** por 1.000 perguntas · resposta típica em **0,78 s** |
 | **Privacidade** | embedding roda na máquina: o material não sai dela na indexação |
-| **Engenharia** | 241 testes sem rede · CI em todo commit · imagem Docker testada no CI · `pip-audit` com 0 vulnerabilidades |
+| **Engenharia** | 250 testes sem rede · CI em todo commit · imagem Docker testada no CI · `pip-audit` com 0 vulnerabilidades |
 
 Cada número tem fonte: veja [De onde vem cada número](document/detalhes.md#de-onde-vem-cada-número).
 
@@ -147,6 +147,7 @@ httpx.post("http://127.0.0.1:8000/grade", json={"quiz_id": quiz["quiz_id"], "cho
 - **Chave de API:** com `RAG_API_KEYS` no `.env`, `/ask`, `/quiz` e `/grade` exigem o cabeçalho `X-API-Key` (chave ausente ou errada → 401, com a mesma mensagem; comparação em tempo constante) ([teste](tests/test_api.py#L182)). Sem chave configurada, o `serve` se recusa a subir fora de `127.0.0.1` ([teste](tests/test_cli.py#L149)). `/health` fica aberto para o healthcheck.
 - **HTTPS fora da máquina:** em host exposto, o `serve` também exige HTTPS, com `--ssl-certfile`/`--ssl-keyfile` ou `--behind-tls-proxy` quando um proxy faz o HTTPS. Sem isso a chave trafegaria em texto ([teste](tests/test_cli.py#L173)).
 - **Limite por chave:** 30 requisições por minuto por chave (`RAG_RATE_LIMIT`, ex.: `100/h`). Passou disso → 429 com `Retry-After`; uma chave vazada não esgota a cota do LLM dos outros clientes ([teste](tests/test_api.py#L203)).
+- **Demo pública** (`RAG_PUBLIC_DEMO=1`, [decisão 0008](document/decisions/0008-public-demo.md)): aberta sem chave, com 5 perguntas/min por IP ([teste](tests/test_api.py#L288)), IP lido do último item do `X-Forwarded-For`, que é o que o proxy acrescenta ([teste](tests/test_api.py#L297)), teto de 200 perguntas/dia no total, depois 503 `demo_paused` até 00:00 UTC ([teste](tests/test_api.py#L308)), e memória desligada para visitantes ([teste](tests/test_api.py#L320)). Passo a passo: [deploy/huggingface/publish.md](deploy/huggingface/publish.md).
 - **Falha do LLM não derruba a API:** saída inválida → 502 `llm_invalid_output`; cota esgotada → 503 `llm_quota_exceeded`; erro inesperado → 500, com o traceback no log ([teste](tests/test_api.py#L113)).
 
 ## Arquitetura
@@ -245,7 +246,7 @@ Os três caminhos de dados (indexar, perguntar e avaliar), com um diagrama para 
 | Editar 1 seção com o monitor ligado | **1 atualizado, 17 ignorados** (medido quando o material tinha 18 trechos, antes do PDF), e a próxima pergunta já usa o texto novo |
 | Perguntas fora do material | "não sei" **sem chamar o LLM** |
 | Vulnerabilidades em dependências (`pip-audit`) | **0**, sem nenhum ignore (troquei o Chroma pelo sqlite-vec, ver [decisão 0003](document/decisions/0003-chromadb-server-vulns.md)) |
-| Testes | **241**, rodam em ~6 s sem gastar API, cobertura de 86% |
+| Testes | **250**, rodam em ~6 s sem gastar API, cobertura de 86% |
 | Avaliação LLM-as-a-Judge (30 perguntas) | acerto **4,67** · citação **4,67** · fidelidade **5,0** (notas de 1 a 5). RAG Qwen e juiz gpt-oss, de outra família, na Groq ([decisão 0004](document/decisions/0004-groq-for-eval.md), [relatório](assets/eval-report.md), [histórico das rodadas](document/detalhes.md#de-onde-vem-cada-número)) |
 | Citação certa, medida sem LLM | **89% → 96%** depois de dividir o Art. 5º · pergunta fora do material → avisa que não encontrou, sem inventar, em **100%** |
 | "Não sei" indevido | **2** de 27 perguntas do material: a busca trouxe trechos do Art. 5º, mas não o inciso certo ([limitações](document/rag-limitations.md)) |
@@ -355,7 +356,7 @@ python -m src.cli eval             # LLM-as-a-Judge nas 30 perguntas (índice s�
 python -m src.cli poc              # custo, tokens e latência de 10 perguntas
 python -m src.cli calibrate        # mede o limite do "não sei" do modelo de embedding
 python -m src.cli serve            # sobe a API (documentação em http://127.0.0.1:8000/docs)
-pytest                             # 241 testes, sem chamar a API
+pytest                             # 250 testes, sem chamar a API
 ```
 
 ## Para aprofundar

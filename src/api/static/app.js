@@ -65,6 +65,10 @@ async function ask(question) {
     let message = MESSAGES[response.status] || `Erro ${response.status} no servidor.`;
     if (response.status === 429 && wait) message = `Muitas perguntas seguidas. Tente de novo em ${wait} s.`;
     if (response.status === 401) $("key-box").open = true;
+    if (response.status === 503) {
+      const body = await response.json().catch(() => ({}));
+      if (body.error === "demo_paused") message = "A demo atingiu o limite de perguntas de hoje. Volta à meia-noite (UTC).";
+    }
     throw new Error(message);
   }
   return response.json();

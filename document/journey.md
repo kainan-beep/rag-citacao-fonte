@@ -424,3 +424,13 @@ na máquina (`multilingual-e5-large`, [decisão 0005](decisions/0005-local-embed
   nenhum trecho dos PDFs privados aparecer na tela.
 - **GIF no README:** gravado no navegador com o servidor só no índice público (28 trechos), sem
   marca d'água: pergunta → resposta com fonte → trecho com o inciso XLII → "não encontrei".
+
+## 2026-12-05 — Demo pública (Hugging Face Spaces)
+
+- **O que fiz:** modo `RAG_PUBLIC_DEMO=1`: sem chave, 5 perguntas/min por IP, teto de 200/dia
+  (depois 503 `demo_paused` até 00:00 UTC), memória desligada para visitantes. Card do Space e
+  passo a passo em `deploy/huggingface/`. Decisão 0008.
+- **Problema:** o IP do visitante. O primeiro item do `X-Forwarded-For` vem do cliente e pode ser
+  inventado: cada pergunta fugiria do limite com um "IP" novo.
+- **Solução:** usar o último item (o que o proxy acrescentou), com teste do ataque.
+- **Número:** 241 → 250 testes.

@@ -55,3 +55,19 @@ def test_parse_rate(text, expected):
 def test_parse_rate_rejects_nonsense(bad):
     with pytest.raises(ValueError, match="RAG_RATE_LIMIT"):
         parse_rate(bad)
+
+
+# --- teto diário da demo pública -----------------------------------------------------------
+
+
+def test_daily_cap_pauses_until_next_utc_midnight():
+    from datetime import UTC, datetime
+
+    from src.api.ratelimit import DailyCap
+
+    now = {"t": datetime(2026, 12, 5, 23, 59, 0, tzinfo=UTC)}
+    cap = DailyCap(limit=2, now=lambda: now["t"])
+    assert [cap.check(), cap.check()] == [None, None]
+    assert cap.check() == 60  # 1 min até a meia-noite UTC
+    now["t"] = datetime(2026, 12, 6, 0, 0, 1, tzinfo=UTC)  # dia novo: zera
+    assert cap.check() is None

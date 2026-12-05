@@ -213,3 +213,11 @@ def test_serve_behind_tls_proxy_is_explicit(workdir, monkeypatch):
     monkeypatch.setenv("RAG_API_KEYS", "x" * 32)
     run(monkeypatch, "serve", "--host", "10.0.0.5", "--behind-tls-proxy")
     assert calls == [{"host": "10.0.0.5", "port": 8000}]
+
+
+def test_serve_exposed_public_demo_needs_no_key(workdir, monkeypatch):
+    calls = fake_uvicorn(monkeypatch)
+    monkeypatch.setenv("RAG_API_KEYS", "")
+    monkeypatch.setenv("RAG_PUBLIC_DEMO", "1")
+    run(monkeypatch, "serve", "--host", "10.0.0.5", "--behind-tls-proxy")
+    assert calls == [{"host": "10.0.0.5", "port": 8000}]
