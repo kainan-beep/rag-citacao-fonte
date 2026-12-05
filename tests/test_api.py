@@ -372,3 +372,23 @@ def test_delete_memory_is_closed_to_demo_visitors(tmp_path):
     # visitante não tem memória, e sem chave não pode apagar a de ninguém
     r = demo_client(tmp_path).delete("/memory/ana", headers={"X-Forwarded-For": "1.1.1.1"})
     assert r.status_code == 403
+
+
+def test_delete_memory_also_drops_pending_quizzes_so_nothing_comes_back(tmp_path):
+    # achado na revisão do PR #1: a questão pendente lembrava a dona; corrigida depois da
+    # exclusão, gravaria de novo um acerto/erro de quem pediu para ser esquecida
+    client = make_client(tmp_path, json_replies=[QUIZ])
+    quiz_id = client.post("/quiz", json={"topic": "racismo", "user_id": "ana"}).json()["quiz_id"]
+    client.delete("/memory/ana")
+    assert client.post("/grade", json={"quiz_id": quiz_id, "choice": "A"}).status_code == 404
+    assert client.delete("/memory/ana").json()["deleted"] == 0
+
+
+def test_forget_overwrites_deleted_rows_on_disk(tmp_path):
+    # DELETE comum só marca a página como livre: o texto continuaria legível no arquivo
+    path = tmp_path / "m.db"
+    store = MemoryStore(str(path))
+    store.add_message("ana", "human", "segredo-da-ana-123")
+    store.forget("ana")
+    store.close()
+    assert b"segredo-da-ana-123" not in path.read_bytes()

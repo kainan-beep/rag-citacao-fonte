@@ -255,8 +255,6 @@ def create_app(services: Services) -> FastAPI:
         response.headers.update(exc.headers or {})  # ex.: Retry-After no 429
         return response
 
-    # --- auxiliares ------------------------------------------------------------------------
-
     @app.delete(
         "/memory/{user_id}",
         response_model=ForgetResponse,
@@ -271,11 +269,15 @@ def create_app(services: Services) -> FastAPI:
         """Apaga a memória de um aluno: conversa e histórico de estudo (LGPD, art. 18, VI)."""
         if getattr(request.state, "visitor", False):
             raise HTTPException(403, "na demo pública não há memória; apagar exige chave")
+        # a questão pendente lembra a dona: corrigida depois, gravaria de novo na memória
+        quizzes.drop_owner(user_id)
         store = MemoryStore(services.memory_path)
         try:
             return ForgetResponse(user_id=user_id, deleted=store.forget(user_id))
         finally:
             store.close()
+
+    # --- auxiliares ------------------------------------------------------------------------
 
     class _session:  # noqa: N801 (usado como "with _session(...) as s")
         def __init__(self, user_id: str, retriever: BaseRetriever) -> None:

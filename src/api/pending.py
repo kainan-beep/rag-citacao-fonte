@@ -38,6 +38,14 @@ class PendingQuizzes:
                 self._items.popitem(last=False)  # descarta a mais antiga
         return quiz_id
 
+    def drop_owner(self, owner: str) -> int:
+        """Descarta as questões pendentes de um aluno (exclusão de dados). Devolve quantas."""
+        with self._lock:
+            ids = [qid for qid, (_, o) in self._items.items() if o == owner]
+            for qid in ids:
+                del self._items[qid]
+            return len(ids)
+
     def take(self, quiz_id: str, user_id: str | None) -> tuple[QuizQuestion, str | None]:
         """Entrega a questão uma única vez. Conferir o dono e retirar acontecem juntos."""
         with self._lock:

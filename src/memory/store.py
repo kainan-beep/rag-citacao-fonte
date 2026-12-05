@@ -108,6 +108,9 @@ class MemoryStore:
 
         LGPD, art. 18, VI: o titular pode pedir a eliminação dos seus dados.
         """
+        # secure_delete: o SQLite sobrescreve com zeros o que apaga. Sem isso, o DELETE só
+        # marca a página como livre e o texto continua legível dentro do arquivo
+        self._conn.execute("PRAGMA secure_delete = ON")
         with self._conn:
             deleted = self._conn.execute("DELETE FROM messages WHERE user_id = ?", (user_id,))
             logged = self._conn.execute("DELETE FROM study_log WHERE user_id = ?", (user_id,))

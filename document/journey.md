@@ -455,4 +455,5 @@ na máquina (`multilingual-e5-large`, [decisão 0005](decisions/0005-local-embed
   privacidade no README com prova para cada item, diagrama de sequência de uma pergunta.
 - **Problema:** a memória guardava dados por usuário sem nenhum jeito de apagar.
 - **Mudança de processo:** a partir daqui, mudança nova entra por branch + pull request.
-- **Número:** 254 → 257 testes.
+- **Revisão do PR #1:** a questão pendente lembrava a dona e regravaria dados depois da exclusão; e o DELETE do SQLite deixava o texto legível no arquivo (agora `secure_delete`). Os dois com teste.
+- **Número:** 254 → 259 testes.

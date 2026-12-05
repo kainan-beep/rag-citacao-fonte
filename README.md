@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/kainan-beep/rag-citacao-fonte/actions/workflows/ci.yml/badge.svg)](https://github.com/kainan-beep/rag-citacao-fonte/actions/workflows/ci.yml)
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
-![Testes](https://img.shields.io/badge/testes-257-brightgreen)
+![Testes](https://img.shields.io/badge/testes-259-brightgreen)
 ![Cobertura](https://img.shields.io/badge/cobertura-86%25-brightgreen)
 
 **Português** · [English](README.en.md)
@@ -22,7 +22,7 @@
 | **Qualidade** | citação certa em **96%** das 30 perguntas do eval; pergunta fora do material → avisa que não encontrou, sem inventar, em **100%** |
 | **Custo** | **US$ 0,96** por 1.000 perguntas · resposta típica em **0,78 s** |
 | **Privacidade** | embedding roda na máquina: o material não sai dela na indexação |
-| **Engenharia** | 257 testes sem rede · CI em todo commit · imagem Docker testada no CI · `pip-audit` com 0 vulnerabilidades |
+| **Engenharia** | 259 testes sem rede · CI em todo commit · imagem Docker testada no CI · `pip-audit` com 0 vulnerabilidades |
 
 Cada número tem fonte: veja [De onde vem cada número](document/detalhes.md#de-onde-vem-cada-número).
 
@@ -291,7 +291,7 @@ Os três caminhos de dados (indexar, perguntar e avaliar), com um diagrama para 
 | Editar 1 seção com o monitor ligado | **1 atualizado, 17 ignorados** (medido quando o material tinha 18 trechos, antes do PDF), e a próxima pergunta já usa o texto novo |
 | Perguntas fora do material | "não sei" **sem chamar o LLM** |
 | Vulnerabilidades em dependências (`pip-audit`) | **0**, sem nenhum ignore (troquei o Chroma pelo sqlite-vec, ver [decisão 0003](document/decisions/0003-chromadb-server-vulns.md)) |
-| Testes | **257**, rodam em ~6 s sem gastar API, cobertura de 86% |
+| Testes | **259**, rodam em ~6 s sem gastar API, cobertura de 86% |
 | Avaliação LLM-as-a-Judge (30 perguntas) | acerto **4,67** · citação **4,67** · fidelidade **5,0** (notas de 1 a 5). RAG Qwen e juiz gpt-oss, de outra família, na Groq ([decisão 0004](document/decisions/0004-groq-for-eval.md), [relatório](assets/eval-report.md), [histórico das rodadas](document/detalhes.md#de-onde-vem-cada-número)) |
 | Citação certa, medida sem LLM | **89% → 96%** depois de dividir o Art. 5º · pergunta fora do material → avisa que não encontrou, sem inventar, em **100%** |
 | "Não sei" indevido | **2** de 27 perguntas do material: a busca trouxe trechos do Art. 5º, mas não o inciso certo ([limitações](document/rag-limitations.md)) |
@@ -401,7 +401,7 @@ python -m src.cli eval             # LLM-as-a-Judge nas 30 perguntas (índice s�
 python -m src.cli poc              # custo, tokens e latência de 10 perguntas
 python -m src.cli calibrate        # mede o limite do "não sei" do modelo de embedding
 python -m src.cli serve            # sobe a API (documentação em http://127.0.0.1:8000/docs)
-pytest                             # 257 testes, sem chamar a API
+pytest                             # 259 testes, sem chamar a API
 ```
 
 ## Para aprofundar
@@ -419,7 +419,7 @@ pytest                             # 257 testes, sem chamar a API
 | Cuidado | Como o projeto faz | Prova |
 |---|---|---|
 | **Minimização** | A memória guarda só um id escolhido pelo cliente (letras, números, `-` e `_`), sem nome, e-mail ou CPF; a documentação da API pede ids fictícios | [`schemas.py`](src/api/schemas.py) |
-| **Direito de eliminação** (art. 18, VI) | `DELETE /memory/{user_id}` apaga a conversa e o histórico de estudo daquele id, e só dele | [teste](tests/test_memory.py#L95), [teste da API](tests/test_api.py#L363) |
+| **Direito de eliminação** (art. 18, VI) | `DELETE /memory/{user_id}` apaga a conversa, o histórico de estudo e as questões pendentes daquele id, e só dele; o SQLite sobrescreve o que apaga (`secure_delete`) | [teste](tests/test_memory.py#L95), [teste da API](tests/test_api.py#L363) |
 | **Visitante anônimo** | Na demo pública a memória fica desligada: nada de quem visita é gravado, e sem chave ninguém apaga a memória de outro | [teste](tests/test_api.py#L320), [teste](tests/test_api.py#L371) |
 | **Texto não sai da máquina** | O embedding roda localmente; ao LLM só vão a pergunta e os 3 trechos usados | [decisão 0005](document/decisions/0005-local-embeddings.md) |
 | **Material de terceiros** | PDFs com direito autoral ficam em `assets/data/private/`, fora do Git e da imagem Docker (o CI confere) | [`.gitignore`](.gitignore), [CI](.github/workflows/ci.yml) |
