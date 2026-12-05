@@ -130,6 +130,7 @@ API: o gabarito nunca sai do servidor
 Quando algo dá errado, a API responde com código estável em vez de cair:
   422 entrada inválida · 404 questão já corrigida · 500 erro inesperado (vai para o log)
   403 questão de outro aluno · 502 saída inválida do LLM · 503 cota do LLM esgotada
+  401 sem chave · 429 limite de perguntas · 503 demo_paused (teto do dia da demo)
 ```
 
 ```python
@@ -182,7 +183,7 @@ O sistema faz duas coisas, em dois momentos diferentes:
 ```
 
 ```text
-② RAG: roda a cada pergunta do usuário
+② RAG: roda a cada pergunta do usuário (cadeia LCEL do LangChain)
 
   "Quais são os Poderes da União?"
             │
@@ -193,22 +194,45 @@ O sistema faz duas coisas, em dois momentos diferentes:
             ▼
   ┌───────────────────┐
   │ 2. Retrieval      │  pega os 3 pedaços mais próximos no banco vetorial
-  └─────────┬─────────┘
+  └─────────┬─────────┘  (StudyRetriever: um BaseRetriever do LangChain sobre o sqlite-vec)
             │
             ├── nenhum pedaço com distância até 0,184? ──► "Não sei com base no material."
             │                                              (sem chamar o LLM)
             ▼
   ┌───────────────────┐
   │ 3. Prompt         │  regras + pedaços (como dados, não ordens) + pergunta
-  └─────────┬─────────┘
+  └─────────┬─────────┘  (ChatPromptTemplate do LangChain, texto em config/prompts/)
             ▼
   ┌───────────────────┐
-  │ 4. LLM            │  Qwen3.8-27B na Groq (ou Gemini), temperatura 0
-  └─────────┬─────────┘
+  │ 4. LLM            │  Gemini por padrão, ou Qwen3.8-27B na Groq (o dos números medidos)
+  └─────────┬─────────┘  temperatura 0; trocável sem mexer na cadeia
             ▼
   ┌───────────────────┐
   │ 5. Grounding      │  resposta com [Art. 2º — arquivo]; a lista de citações
   └───────────────────┘  vem da busca, não do modelo
+```
+
+Na frente das duas fica a API:
+
+```text
+③ API: o que acontece antes de uma pergunta chegar ao RAG
+
+  Página em /  ·  app  ·  curl
+            │  POST /ask
+            ▼
+  ┌───────────────────┐
+  │ 1. Chave          │  X-API-Key válida? (RAG_API_KEYS) → dono: passa direto na demo
+  └─────────┬─────────┘  sem chave: 401, a não ser na demo pública (RAG_PUBLIC_DEMO=1)
+            ▼
+  ┌───────────────────┐
+  │ 2. Limite         │  por chave (30/min) ou, na demo, por IP (5/min) → 429
+  └─────────┬─────────┘  IP = último item do X-Forwarded-For (o que o proxy pôs)
+            ▼
+  ┌───────────────────┐
+  │ 3. Demo           │  visitante pediu memória? 403 · teto do dia (200)? 503
+  └─────────┬─────────┘  só pedido aceito gasta vaga do teto
+            ▼
+       etapa ② (RAG)  →  resposta + citações com o trecho original
 ```
 
 O elo entre as duas etapas é o **banco vetorial**: a etapa ① guarda os pedaços nele, e a etapa ② busca neles.

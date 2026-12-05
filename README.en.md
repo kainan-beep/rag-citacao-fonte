@@ -134,6 +134,7 @@ API: the answer key never leaves the server
 When something goes wrong, the API answers with a stable code instead of crashing:
   422 invalid input · 404 already graded · 500 unexpected error (logged)
   403 another student's quiz · 502 invalid LLM output · 503 LLM quota exhausted
+  401 no key · 429 rate limited · 503 demo_paused (demo's daily cap)
 ```
 
 ```python
@@ -186,7 +187,7 @@ The system does two things, at two different moments:
 ```
 
 ```text
-② RAG: runs for every user question
+② RAG: runs for every user question (LangChain LCEL chain)
 
   "Quais são os Poderes da União?" (what are the branches of government?)
             │
@@ -197,22 +198,45 @@ The system does two things, at two different moments:
             ▼
   ┌───────────────────┐
   │ 2. Retrieval      │  takes the 3 nearest chunks from the vector store
-  └─────────┬─────────┘
+  └─────────┬─────────┘  (StudyRetriever: a LangChain BaseRetriever over sqlite-vec)
             │
             ├── no chunk within distance 0.184? ──► "Não sei com base no material."
             │                                        (I don't know; no LLM call)
             ▼
   ┌───────────────────┐
   │ 3. Prompt         │  rules + chunks (as data, not orders) + question
-  └─────────┬─────────┘
+  └─────────┬─────────┘  (LangChain ChatPromptTemplate, text in config/prompts/)
             ▼
   ┌───────────────────┐
-  │ 4. LLM            │  Qwen3.8-27B on Groq (or Gemini), temperature 0
-  └─────────┬─────────┘
+  │ 4. LLM            │  Gemini by default, or Qwen3.8-27B on Groq (used for the measured numbers)
+  └─────────┬─────────┘  temperature 0; swappable without touching the chain
             ▼
   ┌───────────────────┐
   │ 5. Grounding      │  answer with [Art. 2º — file]; the citation list
   └───────────────────┘  comes from retrieval, not from the model
+```
+
+In front of both sits the API:
+
+```text
+③ API: what happens before a question reaches the RAG
+
+  Page at /  ·  app  ·  curl
+            │  POST /ask
+            ▼
+  ┌───────────────────┐
+  │ 1. Key            │  valid X-API-Key? (RAG_API_KEYS) → owner: skips the demo limits
+  └─────────┬─────────┘  no key: 401, unless in the public demo (RAG_PUBLIC_DEMO=1)
+            ▼
+  ┌───────────────────┐
+  │ 2. Rate limit     │  per key (30/min) or, in the demo, per IP (5/min) → 429
+  └─────────┬─────────┘  IP = last X-Forwarded-For entry (the one the proxy added)
+            ▼
+  ┌───────────────────┐
+  │ 3. Demo           │  visitor asked for memory? 403 · daily cap (200)? 503
+  └─────────┬─────────┘  only accepted requests use up the cap
+            ▼
+       stage ② (RAG)  →  answer + citations with the original excerpt
 ```
 
 The link between them is the **vector store**: stage ① writes the chunks into it, and stage ② searches them.
