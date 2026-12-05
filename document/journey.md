@@ -534,4 +534,5 @@ na máquina (`multilingual-e5-large`, [decisão 0005](decisions/0005-local-embed
 - **Problema achado no teste:** com a chave errada, o pseudônimo muda e a busca volta vazia: a
   memória pareceria só vazia, sem erro. **Solução:** um valor conhecido guardado cifrado; não
   decifrou, a chave é outra, e o erro aparece na abertura.
-- **Número:** 314 → 321 testes. Dependência nova: `cryptography` (já vinha no ambiente de dev).
+- **Revisão do PR #8:** dois processos abrindo o banco antigo juntos migrariam duas vezes (texto cifrado duas vezes). `BEGIN IMMEDIATE` + versão conferida dentro da transação.
+- **Número:** 314 → 322 testes. Dependência nova: `cryptography` (já vinha no ambiente de dev).

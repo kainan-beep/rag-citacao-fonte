@@ -89,7 +89,7 @@ class MemoryStore:
             )
         if version == PLAIN and self._fernet:
             self._encrypt_existing_rows()
-        elif version == ENCRYPTED:
+        if self._fernet:  # depois da migração, nossa ou de outro processo: a chave confere?
             self._check_key()
 
     # --- criptografia --------------------------------------------------------------------
@@ -127,8 +127,15 @@ class MemoryStore:
 
     def _encrypt_existing_rows(self) -> None:
         """Texto puro → cifrado, numa transação só; depois VACUUM reescreve o arquivo inteiro,
-        para o texto antigo não sobrar em página livre."""
+        para o texto antigo não sobrar em página livre.
+
+        BEGIN IMMEDIATE trava a escrita, e a versão é conferida de novo lá dentro: se outro
+        processo (API e chat ao mesmo tempo) migrou antes, não cifra pela 2ª vez."""
         with self._conn:
+            self._conn.execute("BEGIN IMMEDIATE")
+            version = self._conn.execute("PRAGMA user_version").fetchone()[0]
+            if version == ENCRYPTED:
+                return  # o "with" fecha a transação vazia
             rows = self._conn.execute("SELECT id, user_id, content FROM messages").fetchall()
             self._conn.executemany(
                 "UPDATE messages SET user_id = ?, content = ? WHERE id = ?",

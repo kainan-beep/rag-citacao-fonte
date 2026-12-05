@@ -81,3 +81,15 @@ def test_key_comes_from_env_by_default(tmp_path, key, monkeypatch):
     fill(store)
     store.close()
     assert PRIVATE_TEXT.encode() not in path.read_bytes()
+
+
+def test_migration_runs_once_even_if_two_processes_race(tmp_path, key):
+    # revisão do PR #8: dois processos (API e chat) abrindo o banco antigo ao mesmo tempo
+    # viam user_version = 0 e migravam os dois: texto cifrado duas vezes, id com HMAC de HMAC.
+    # A migração confere a versão de novo DENTRO da transação exclusiva.
+    path = tmp_path / "m.db"
+    fill(MemoryStore(str(path), key=""))
+    first = MemoryStore(str(path), key=key)  # migrou
+    first._encrypt_existing_rows()  # o 2º processo chegando atrasado: não pode migrar de novo
+    assert first.recent_messages("ana-silva") == [("human", PRIVATE_TEXT)]
+    assert first.profile("ana-silva").open_mistakes == ["Art. 5º"]
