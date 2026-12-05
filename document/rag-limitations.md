@@ -79,5 +79,8 @@ Cota, sobrecarga e mudança de nome de modelo já aconteceram neste projeto (404
 ## 8. Pergunta que não é de busca
 "Quantos artigos tem o material?" ou "liste todos os incisos" não se resolvem buscando os 3
 trechos mais parecidos.
-- → Um roteador que reconheça esse tipo de pergunta e mande para uma consulta estruturada
-  (SQL sobre os metadados). Está previsto na etapa 6 (roteador + agentes).
+- → **Feito (2026-12-05):** `src/agents/catalog.py` reconhece "quantos/liste" + o que contar
+  (artigos, documentos, matérias, páginas, seções, trechos) e responde com SQL nos metadados
+  (`VectorStore.catalog`), sem LLM. A regra é estreita de propósito: com assunto ("quantos
+  artigos tratam de direitos sociais?") a pergunta continua no RAG.
+- Ainda não: contar por assunto e listar incisos de um artigo.

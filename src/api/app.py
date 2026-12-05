@@ -25,6 +25,7 @@ from fastapi.staticfiles import StaticFiles
 from langchain_core.retrievers import BaseRetriever
 from langchain_core.runnables import Runnable
 
+from src.agents.catalog import answer_catalog, is_catalog_question
 from src.agents.grader import GradeResult, grade_choice, grade_open
 from src.agents.json_call import AgentError
 from src.agents.quiz import generate_quiz
@@ -50,6 +51,7 @@ from src.llm_client import DailyQuotaExceeded
 from src.memory.session import RagSession
 from src.memory.store import MemoryStore
 from src.paths import ROOT
+from src.retrieval.store import CatalogEntry
 
 log = logging.getLogger(__name__)
 STATIC_DIR = ROOT / "src" / "api" / "static"
@@ -82,6 +84,8 @@ class Services:
     # demo pública (RAG_PUBLIC_DEMO=1): sem chave, limite por IP, teto diário e memória desligada
     public_demo: bool = False
     daily_cap: DailyCap | None = None
+    # inventário do índice por SQL (matéria ou None → documentos); None = desligado
+    catalog: Callable[[str | None], list[CatalogEntry]] | None = None
 
 
 def create_app(services: Services) -> FastAPI:
@@ -194,6 +198,12 @@ def create_app(services: Services) -> FastAPI:
     def ask(body: AskRequest, request: Request) -> AskResponse:
         """Explica, citando a fonte. Com user_id, usa a memória (histórico e erros)."""
         admit_visitor(request, body.user_id, services.daily_cap)
+        # "quantos artigos tem?": SQL nos metadados, sem LLM. A regex decide antes: a consulta
+        # varre o índice todo e não pode rodar em toda pergunta
+        if services.catalog and is_catalog_question(body.question):
+            inventory = answer_catalog(body.question, services.catalog(body.subject))
+            request.state.not_found = False
+            return AskResponse(answer=inventory, citations=[], agent="catalogo")
         retriever = services.retriever(body.subject)
         if body.user_id is None:
             result = lc_ask(body.question, retriever, services.rag)
@@ -441,6 +451,13 @@ def build_services() -> Services:
         # banco aberto por requisição (ver a docstring do módulo)
         return make_retriever(VectorStore.persistent(vectors_path), embedder, subject=subject)
 
+    def catalog(subject: str | None) -> list[CatalogEntry]:
+        store = VectorStore.persistent(vectors_path)
+        try:
+            return store.catalog(subject)
+        finally:
+            store.close()
+
     def count() -> int:
         store = VectorStore.persistent(vectors_path)
         try:
@@ -456,6 +473,7 @@ def build_services() -> Services:
         rewrite=lambda q, history: rewrite_question(q, history, rag),
         memory_path="memory.db",
         indexed_chunks=count,
+        catalog=catalog,
         api_keys=load_api_keys(),
         rate_limiter=RateLimiter(*parse_rate(os.environ.get(rate_var, rate_default))),
         public_demo=demo,

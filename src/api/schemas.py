@@ -54,7 +54,10 @@ class AskResponse(BaseModel):
     not_found: bool = Field(
         default=False, description="True quando o material não traz a resposta (nada inventado)."
     )
-    agent: Literal["explicador"] = "explicador"
+    agent: Literal["explicador", "catalogo"] = Field(
+        default="explicador",
+        description='"catalogo" = pergunta sobre o acervo ("quantos artigos?"), respondida com SQL',
+    )
     understood_as: str | None = Field(
         default=None, description="A pergunta reescrita com o histórico, quando houver."
     )
