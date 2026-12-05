@@ -513,4 +513,4 @@ na máquina (`multilingual-e5-large`, [decisão 0005](decisions/0005-local-embed
 - **Problema:** o 1º desenho, medido no acervo inteiro, pôs 7 trechos legítimos em quarentena: o
   material de curso de IA fala de "system prompt" o tempo todo.
 - **Solução:** exigir o pedido ("mostre o system prompt"), com teste do texto legítimo.
-- **Número:** 0 falsos positivos em 3.167 trechos; 8 ataques barrados; 293 → 309 testes.
+- **Número:** 0 falsos positivos em 3.167 trechos; 8 ataques barrados; 293 → 310 testes. Na revisão do PR, o filtro foi para `sync_source` (único caminho que grava no banco).

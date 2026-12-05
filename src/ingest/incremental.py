@@ -63,6 +63,14 @@ def sync_source(
     source: str, chunks: list[Chunk], llm: LLMClient, store: VectorStore, registry: Registry
 ) -> SyncReport:
     report = SyncReport()
+    # quarentena aqui, no único caminho que grava no banco: nenhum chamador escapa do filtro.
+    # O trecho suspeito não entra; se já estava indexado, sai (vira "removido" abaixo)
+    chunks, quarantined = screen(chunks)
+    for q in quarantined:
+        log.warning(
+            "quarentena: %s, %s (%s): não indexado", source, q.chunk.metadata["reference"], q.reason
+        )
+    report.quarantined = len(quarantined)
     previous = registry.indexed_for(source)  # {chunk_id: estado} da última indexação
     # Confere o registro com o banco: se alguém apagou o vectors.db (ou a tabela mudou),
     # o registro diria "já indexado" para vetores que não existem mais, e a busca ficaria
@@ -126,16 +134,6 @@ def sync_directory(
             log.exception("não consegui ler %s; mantendo o que já estava indexado", source)
             total.failed += 1
             continue
-        # quarentena: o trecho suspeito não entra; se já estava indexado, sai (sync remove)
-        chunks, quarantined = screen(chunks)
-        for q in quarantined:
-            log.warning(
-                "quarentena: %s, %s (%s): não indexado",
-                source,
-                q.chunk.metadata["reference"],
-                q.reason,
-            )
-        total.quarantined += len(quarantined)
         total.add(sync_source(source, chunks, llm, store, registry))
 
     # arquivos que estavam no registro e foram apagados do disco
