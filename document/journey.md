@@ -476,3 +476,15 @@ na máquina (`multilingual-e5-large`, [decisão 0005](decisions/0005-local-embed
   e faltando, o erro nomeia a variável. Bedrock ficou de fora: exige boto3 e assinatura SigV4.
 - **Limite:** testado com respostas simuladas (sem chave da OpenAI/Azure nesta máquina).
 - **Número:** 265 → 271 testes.
+
+## 2026-12-05 — Perguntas sobre o acervo com SQL
+
+- **O que fiz:** "quantos artigos tem o material?", "quais são as matérias?", "liste os
+  documentos": respondidas com SQL nos metadados (`VectorStore.catalog`, `GROUP BY` +
+  `json_extract`), sem LLM. O `/ask` devolve `agent: "catalogo"`.
+- **Problema:** a busca por semelhança só traz 3 trechos; contar o todo com ela erra sempre
+  (limitação 8). E "quantos artigos tratam de X?" parece igual, mas precisa ler o conteúdo.
+- **Solução:** regra estreita: "quantos/liste" + o que contar + só palavras de "no material".
+  Qualquer assunto a mais → RAG. A tabela vec0 com chave de texto não expõe `rowid`: ordem por
+  sort natural ("Art. 2º" antes de "Art. 10").
+- **Número:** 271 → 286 testes. No índice público: 6 artigos, 4 matérias, 28 trechos.

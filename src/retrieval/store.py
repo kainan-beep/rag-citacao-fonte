@@ -7,6 +7,7 @@ classe não mudou, então o resto do projeto nem percebeu a troca.
 """
 
 import json
+import re
 import sqlite3
 from dataclasses import dataclass
 
@@ -18,6 +19,17 @@ from src.ingest.chunkers import Chunk
 # Tabela nova em vez de alterar a antiga: a sincronização percebe que os vetores sumiram
 # e reindexa sozinha (ver existing_ids e incremental.sync_source).
 TABLE = "study_material_v2"
+
+
+@dataclass
+class CatalogEntry:
+    """Um documento do índice, resumido: base das perguntas sobre o acervo."""
+
+    source: str
+    subject: str
+    doc_type: str
+    chunks: int
+    references: list[str]  # distintas, na ordem em que aparecem no documento
 
 
 @dataclass
@@ -107,6 +119,40 @@ class VectorStore:
             ).fetchall()
         return [SearchResult(doc, json.loads(meta), dist) for doc, meta, dist in rows]
 
+    def catalog(self, subject: str | None = None) -> list[CatalogEntry]:
+        """Inventário do índice com SQL nos metadados (sem embedding, sem LLM).
+
+        Responde "quantos artigos/documentos/páginas tem?", que a busca por semelhança não
+        resolve: ela só traz os 3 trechos mais parecidos, nunca o todo.
+        """
+        if not self._table_exists():
+            return []
+        # subject: NULL = todas as matérias. Artigo dividido em partes tem várias linhas com a
+        # mesma referência; o GROUP BY conta uma vez. A tabela vec0 com chave de texto não
+        # expõe rowid, então a ordem vem de um sort "natural" (Art. 2º antes de Art. 10).
+        rows = self._conn.execute(
+            """
+            SELECT json_extract(metadata, '$.source') AS source,
+                   subject,
+                   json_extract(metadata, '$.doc_type') AS doc_type,
+                   json_extract(metadata, '$.reference') AS reference,
+                   COUNT(*) AS chunks
+            FROM study_material_v2
+            WHERE (? IS NULL OR subject = ?)
+            GROUP BY source, reference
+            ORDER BY source
+            """,
+            (subject, subject),
+        ).fetchall()
+        entries: dict[str, CatalogEntry] = {}
+        for source, subj, doc_type, reference, chunks in rows:
+            entry = entries.setdefault(source, CatalogEntry(source, subj, doc_type, 0, []))
+            entry.chunks += chunks
+            entry.references.append(reference)
+        for entry in entries.values():
+            entry.references.sort(key=_natural)
+        return list(entries.values())
+
     def existing_ids(self, ids: list[str]) -> set[str]:
         """Quais destes ids estão de fato no banco (para conferir com o registro)."""
         if not ids or not self._table_exists():
@@ -145,3 +191,8 @@ class VectorStore:
 
     def close(self) -> None:
         self._conn.close()
+
+
+def _natural(text: str) -> list:
+    # "Art. 10" depois de "Art. 2º": números comparados como números, não como texto
+    return [int(part) if part.isdigit() else part for part in re.split(r"(\d+)", text)]
